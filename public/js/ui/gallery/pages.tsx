@@ -58,9 +58,8 @@ export function Looks({ scope }: ViewProps) {
     <div class="page looks-page">
       <div class="section-head page-head">
         <div><h1 class="page-title">{gallery ? 'Gallery' : 'My looks'}</h1>
-          <p class="lede">{gallery ? 'Looks people have shared. Open one to watch it; edit it and Save makes it your '
-            + 'own copy.' : 'Everything you have saved. Share one to put it in the gallery once a curator approves '
-            + 'it.'}</p>
+          <p class="lede">{gallery ? 'Looks people have shared. Open one to watch it.'
+            : 'Everything you have saved. Share one to put it in the gallery once a curator approves it.'}</p>
           {waiting > 0 && <p class="pane-hint">{`${waiting} shared look${waiting === 1 ? ' waits' : 's wait'} for `
             + `review${approvedOnly ? ': switch Approved off to see them' : ''}.`}</p>}</div>
         <div class="head-actions">
