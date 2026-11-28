@@ -56,7 +56,6 @@ export function automate(st: Studio, p: Range = { label: 'Automation', min: 0, m
   if (Object.keys(result.patch).length) st.edit(() => result.patch);
   if (!st.look.peek().automation?.[result.name]) return false;   // editing a version preview was refused
   st.showDock('timeline');
-  st.setTab('time', { onlyNarrow: true });
   toast(`Automating ${humanize(result.name)}`);
   let tries = 20;
   const reveal = () => {

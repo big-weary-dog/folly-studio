@@ -24,7 +24,7 @@ import { guestSave } from './guest-work.ts';
 export interface Draft { id: string | null; title: string; summary: string; layers: Layer[]; duration: number;
   bpm: number | null; globals?: Globals | null; automation?: Automation | null; shared: boolean;
   owner?: string; ownerName?: string }
-export const TABS = ['layers', 'time', 'look', 'more'] as const;
+export const TABS = ['layers', 'look', 'more'] as const;
 export type Tab = typeof TABS[number];
 export type Dock = 'timeline' | 'look';
 /** The side column, wide: Layers over Settings (split), or one taking it all and the other down to its head. */
@@ -69,8 +69,8 @@ export function createStudio(me: User | null) {
   const narrow = signal(NARROW.matches);
   const knownDock = (d: string | null): Dock => (d === 'look' ? d : 'timeline');
   const dock = signal(knownDock(pref('studio.dock'))), wasFolded = pref('studio.dockFolded');
-  const allowedTab = (id: Tab) => TABS.includes(id) && !(narrow.peek() && id === 'time');
-  const tab = signal<Tab>(allowedTab(pref('studio.tab') as Tab) ? pref('studio.tab') as Tab : 'layers');
+  const knownTab = (id: string | null): Tab => (TABS.includes(id as Tab) ? id as Tab : 'layers');
+  const tab = signal(knownTab(pref('studio.tab')));
   const folded = signal(wasFolded === '1');
   const side = signal<SideView>(['layers', 'params'].includes(pref('studio.side') ?? '')
     ? pref('studio.side') as SideView : 'split');
@@ -187,9 +187,8 @@ export function createStudio(me: User | null) {
       if (!next.delete(id)) next.add(id);
       set.value = next;
     },
-    setTab(id: Tab, { onlyNarrow = false } = {}) {
-      if (onlyNarrow && !narrow.value) return;
-      tab.value = allowedTab(id) ? id : 'layers';
+    setTab(id: Tab) {
+      tab.value = id;
       pref('studio.tab', tab.value);
     },
     showDock(id: Dock, unfold = true) {
@@ -331,10 +330,7 @@ export function createStudio(me: User | null) {
   const failed = (err: unknown, prefix = '') => {
     toast(`${prefix}${(err as Error).message}`, { kind: 'error', timeout: prefix ? 8000 : undefined });
   };
-  const onNarrow = () => {
-    narrow.value = NARROW.matches;
-    if (!allowedTab(tab.peek())) st.setTab('layers');
-  };
+  const onNarrow = () => { narrow.value = NARROW.matches; };
   NARROW.addEventListener('change', onNarrow);
   return Object.assign(st, { dispose: () => {
     open = false;

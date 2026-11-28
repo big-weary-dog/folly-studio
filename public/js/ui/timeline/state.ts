@@ -12,7 +12,7 @@ import {
   addClip, cleanDuration, clock, contentEnd, DEFAULT_DURATION, importLook, removeClip, snapStep,
 } from './model.ts';
 
-const NAMES_W = 112;           // the layer-name column on a wide screen
+const NAMES_W = 112;           // the layer-name column
 export const MAX_PPS = 200;                 // pixels a second, fully zoomed in
 const MAX_WIDTH = 120000;             // and never wider than this
 
@@ -23,7 +23,6 @@ export function createTimeline(st: Studio, pv: Preview) {
   /** A clip being dragged, shown before the look catches up (it does every LIVE_MS, and on release). */
   const drag = signal<{ id: string; clips: Clip[] } | null>(null);
   const duration = computed(() => st.look.value.duration || DEFAULT_DURATION);
-  const namesW = computed(() => (st.narrow.value ? 0 : NAMES_W));
   /** The time the view spans: the look, and any clip past its end. */
   const span = computed(() => Math.max(1, duration.value,
     contentEnd(st.look.value.layers.filter((l) => l.clips?.length), 0)));
@@ -42,7 +41,7 @@ export function createTimeline(st: Studio, pv: Preview) {
   let scroller: HTMLElement | null = null;      // the view's scrolling element, for zoom and focus
 
   const tl = {
-    sel, snap, fit, zoomPps, viewW, drag, duration, namesW, span, pps, contentW, selected, clipsOf,
+    sel, snap, fit, zoomPps, viewW, drag, duration, namesW: NAMES_W, span, pps, contentW, selected, clipsOf,
     setScroller(el: HTMLElement | null) { scroller = el; },
     /** The snap step (s; 0: none). */
     step: () => snapStep(snap.peek(), st.look.peek().bpm),
@@ -52,7 +51,7 @@ export function createTimeline(st: Studio, pv: Preview) {
 
     /** Zoom by `factor`, keeping the time under `anchor` (px into the lanes) in place. */
     zoom(factor: number, anchor = viewW.peek() / 2) {
-      if (st.narrow.peek() || !scroller) return;
+      if (!scroller) return;
       const el = scroller, t = (el.scrollLeft + anchor) / pps.peek(), fitPps = viewW.peek() / span.peek();
       zoomPps.value = Math.max(fitPps, Math.min(MAX_PPS, pps.peek() * factor));
       fit.value = zoomPps.value <= fitPps * 1.001;

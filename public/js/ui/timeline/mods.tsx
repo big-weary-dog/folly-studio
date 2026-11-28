@@ -27,7 +27,7 @@ export function ModLanes({ st, tl }: { st: Studio; tl: TimelineState }) {
   if (!mods.length) return null;
   const uses = macroUses(L), fold = () => { setOpen(!open); pref('studio.modLanes', open ? '0' : '1'); };
   const look = (name: string) => {
-    if (st.narrow.peek()) st.setTab('look'); else st.showDock('look');
+    st.showDock('look');
     let tries = 20;
     const find = () => {
       const card = document.querySelector(`.mod-card[data-name="${name}"]`);

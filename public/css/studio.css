@@ -271,7 +271,6 @@ input.tree-box { width: 16px; height: 16px; margin: 0 4px 0 2px; flex: none; cur
     color: var(--text-2); font-weight: 600; font-size: 14.5px; background: none; border: 0; cursor: pointer; }
   .tab[aria-pressed=true] { color: var(--text); }
   .tab[data-tab=layers] { --tint: var(--amber); }
-  .tab[data-tab=time] { --tint: var(--violet); }
   .tab[data-tab=look] { --tint: var(--dust); }
   .studio .side, .studio .pane-code, .studio .pane-look { display: none; flex: 1 1 0;
     min-height: 0; border: 0; }
