@@ -215,8 +215,7 @@ export function createPreview(st: Studio) {
       st.onEdit = () => {
         if (!baked) return;
         p.playBaked(false);
-        toast('Back to the live preview: the baked frames show the look as it was baked, not your edits.',
-          { timeout: 5000 });
+        toast('Back to the live preview: the baked frames show the look as it was baked, not your edits.');
       };
       document.addEventListener('visibilitychange', onVisibility);
       io = new IntersectionObserver((entries) => {
@@ -259,7 +258,7 @@ export function createPreview(st: Studio) {
       } catch (err) {
         if (!alive || token !== bakedLoad) return;
         msg.value = null;
-        toast((err as Error).message, { kind: 'error', timeout: 7000 });
+        toast((err as Error).message, { kind: 'error' });
       }
     },
 

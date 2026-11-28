@@ -286,7 +286,7 @@ export function createStudio(me: User | null) {
           ({ look: from } = await api.updateLook(L.id as string, { ...b, ...extra }));
           const cleared = hadBake && !from.bake;
           if (live()) toast(cleared ? 'Saved. The old bake was cleared: bake again to check it.' : 'Saved.',
-            { kind: 'ok', timeout: cleared ? 5000 : 1800 });
+            { kind: cleared ? 'info' : 'ok' });
         }
         batch(() => {
           look.value = { ...look.value, id: from.id, ...(rev === since ? { title: b.title } : {}),
@@ -328,7 +328,7 @@ export function createStudio(me: User | null) {
     },
   };
   const failed = (err: unknown, prefix = '') => {
-    toast(`${prefix}${(err as Error).message}`, { kind: 'error', timeout: prefix ? 8000 : undefined });
+    toast(`${prefix}${(err as Error).message}`, { kind: 'error' });
   };
   const onNarrow = () => { narrow.value = NARROW.matches; };
   NARROW.addEventListener('change', onNarrow);

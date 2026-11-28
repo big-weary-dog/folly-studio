@@ -128,8 +128,7 @@ export function createTimeline(st: Studio, pv: Preview) {
       const n = r.layers.length - before.layers.length;
       const ended = r.ended ? ` Layers that played throughout now end at ${clock(r.start)}.` : '';
       toast(`Added ${n} layer${n > 1 ? 's' : ''} from “${other.title || 'a look'}”, ${clock(r.start)}–${clock(r.end)}.`
-        + ended, { timeout: 8000,
-        action: { label: 'Undo', onClick: () => { st.undoStep(step); st.select(before.selected); } } });
+        + ended, { action: { label: 'Undo', onClick: () => { st.undoStep(step); st.select(before.selected); } } });
       return '';
     },
     /** The time now, for "add a clip at the playhead". */

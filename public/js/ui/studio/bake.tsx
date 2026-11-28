@@ -71,7 +71,7 @@ function BakePanel({ st, pv }: { st: Studio; pv: Preview }) {
       st.adopt(fresh);
       if (before !== after && (after === 'ok' || after === 'flagged' || after === 'failed')) {
         toast(after === 'ok' ? 'Baked: the flash check passed.' : `Bake ${after}: ${fresh.bake?.reason || ''}`,
-          { kind: after === 'ok' ? 'ok' : 'error', timeout: 7000 });
+          { kind: after === 'ok' ? 'ok' : 'error' });
       }
     } catch { /* the next poll tries again */ }
     setTick((n) => n + 1);
@@ -104,8 +104,8 @@ function BakePanel({ st, pv }: { st: Studio; pv: Preview }) {
     const now = { ...st.server.peek(), id: st.look.peek().id } as NonNullable<typeof look>;
     const { bake: started } = await api.bake(now.id);
     st.adopt({ ...now, bake: started });
-    toast('Baking in the render box…', { timeout: 2500 });
-  }, (err) => toast(err.message, { kind: err.status === 503 ? 'warn' : 'error', timeout: 8000 })); // 503: no box
+    toast('Baking in the render box…');
+  }, (err) => toast(err.message, { kind: err.status === 503 ? 'warn' : 'error' })); // 503: no box
   const review = async (on: boolean) => {
     if (!look) return;
     // Frames that fail the flash check are approved only with the curator's reason, kept on the look.
@@ -117,7 +117,7 @@ function BakePanel({ st, pv }: { st: Studio; pv: Preview }) {
     }, failedReview);
   };
   const failedReview = (err: ApiError) => {                               // the server's 409 says why
-    toast(err.message, { kind: 'error', timeout: 9000 });
+    toast(err.message, { kind: 'error' });
     if (err.status === 409) setTimeout(poll, 0);   // our copy is stale: catch up
   };
   async function togglePlay() {
@@ -131,7 +131,7 @@ function BakePanel({ st, pv }: { st: Studio; pv: Preview }) {
       }
       await pv.playBaked(!playing);
     } catch (err) {
-      toast((err as Error).message, { kind: 'error', timeout: 7000 });
+      toast((err as Error).message, { kind: 'error' });
     } finally {
       setLoading(false);
     }
