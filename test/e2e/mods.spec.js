@@ -31,7 +31,7 @@ test('modulators on the Look tab and the timeline; the dock keeps one height', a
   page.on('pageerror', (e) => errors.push(String(e)));
   await open(page, studio, 'mods-laptop');
 
-  const dock = page.locator('.pane-code'), height = async () => (await dock.boundingBox()).height;
+  const dock = page.locator('.pane-dock'), height = async () => (await dock.boundingBox()).height;
   const lanes = page.locator('.tl-mod-row');
   await expect(lanes).toHaveCount(1, { timeout: 30_000 });
   const first = await height();

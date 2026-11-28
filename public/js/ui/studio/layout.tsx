@@ -32,7 +32,7 @@ export function StudioLayout({ st, pv, tl, els }: Props & { els: Record<string, 
   // What shows (spec/studio "Simple", "Phones"): a phone's light view, or on a laptop Simple unless Advanced.
   const detail = narrow ? 'light' : advanced.value ? 'full' : 'simple';
   return (
-    <div ref={root} class={cx('studio', st.folded.value && 'code-collapsed', st.dirty.value && 'is-dirty',
+    <div ref={root} class={cx('studio', st.folded.value && 'dock-folded', st.dirty.value && 'is-dirty',
       st.baked.value && 'is-baked', resizing && 'resizing')} data-tab={st.tab.value}
       data-dock={detail === 'simple' ? 'look' : st.dock.value} data-detail={detail} {...phoneAttrs(st, ph)}>
       <Bar st={st} pv={pv} />
@@ -40,7 +40,7 @@ export function StudioLayout({ st, pv, tl, els }: Props & { els: Record<string, 
         {` — “${st.server.value?.title}” by ${st.server.value?.ownerName || 'someone else'}. Play with it freely; `
           + 'Save makes your own copy.'}<AdminDelete st={st} /></div>}
       <PreviewPane st={st} pv={pv} els={els} />
-      <Splitter box={root} pane=".pane-code" prop="--code-h" keep="studio.split" min={15} max={75} rest={36}
+      <Splitter box={root} pane=".pane-dock" prop="--dock-h" keep="studio.split" min={15} max={75} rest={36}
         grows={-1} class="splitter" label="Resize the bottom panel" onResizing={setResizing} />
       <PhoneTabs st={st} ph={ph} />
       <div class="side" data-pane="layers" data-side={narrow ? undefined : st.side.value} ref={side}
@@ -156,7 +156,7 @@ function DockPane({ st, pv, tl }: Props) {
   const narrow = st.narrow.value, simple = !narrow && !advanced.value, ids = [useId(), useId()];
   const dock = simple ? 'look' : st.dock.value, folded = st.folded.value;
   return (
-    <section class="pane pane-code" data-pane="code" aria-label="Timeline and look">
+    <section class="pane pane-dock" data-pane="dock" aria-label="Timeline and look">
       <div class="pane-head dock-head">
         <div class="dock-tabs" role="group" aria-label="Bottom panel">{DOCKS.filter((id) => !simple || id === 'look')
           .map((id) => <button type="button"

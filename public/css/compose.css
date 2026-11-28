@@ -192,12 +192,12 @@ button.mod-tag:hover { color: var(--text); border-color: var(--violet); }
 .look-dock { display: none; }
 @media (min-width: 900px) {
   .studio[data-dock=look] .tl-body, .studio[data-dock=look] .dock-tools { display: none !important; }
-  .studio[data-dock=look]:not(.code-collapsed) .look-dock { display: block; }
+  .studio[data-dock=look]:not(.dock-folded) .look-dock { display: block; }
   /* the palette first, so a short dock shows it */
   .look-dock .look-globals { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
   .look-dock .globals-palette { order: -1; }
   .look-dock .field:has(select) > :first-child { min-width: 0; }   /* the palette select gets the room */
-  .studio[data-dock=look] .pane-code { --tint: var(--dust); }
+  .studio[data-dock=look] .pane-dock { --tint: var(--dust); }
   .dock-tab[data-dock=look] { --tint: var(--dust); }
 }
 /* automation lanes under the layers */
