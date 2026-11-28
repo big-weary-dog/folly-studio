@@ -1,5 +1,5 @@
 // The People page, for admins (spec/http "People"): every account, newest first, with its role, looks and state;
-// an admin changes another's role, disables or enables it, or deletes it after a confirm. Their own row is Account's.
+// an admin changes another's role, disables or enables it, or deletes it after a confirm; their own row only shows.
 import '../../../css/people.css';
 
 import { useEffect, useState } from 'preact/hooks';
@@ -67,7 +67,7 @@ function Person({ a, put, drop }: { a: Account, put: (a: Account) => void, drop:
           title={a.serverRole && `At least ${ROLE_NAMES[a.serverRole].toLowerCase()} by the server's settings`}>
           {ROLES.slice(lowest).map((r) => <option value={r}>{ROLE_NAMES[r]}</option>)}
         </select></label>
-      {mine ? <a class="btn ghost small" href="/account">Account</a> : <div class="people-actions">
+      {!mine && <div class="people-actions">
         <button class="btn ghost small" type="button" disabled={busy}
           onClick={() => change({ disabled: !a.disabled })}>{a.disabled ? 'Enable' : 'Disable'}</button>
         <button class="btn ghost small danger" type="button" disabled={busy} onClick={remove}>Delete…</button>
