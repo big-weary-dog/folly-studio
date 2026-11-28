@@ -18,13 +18,13 @@ test('a report with no draft to open is not the Studio\'s', () => {
 test('what was captured comes back as it was', () => {
   const c = parseCaptured({ draft,
     selection: { layer: 'a', picked: { a: 'm1' }, muted: ['a'], solo: [] },
-    layout: { dock: 'look', tab: 'time', side: 'params', folded: true },
+    layout: { dock: 'look', tab: 'more', side: 'params', folded: true },
     timeline: { sel: { id: 'c1', index: 2 }, fit: false, zoomPps: 40 },
     clock: { t: 12.5, playing: true, speed: 2, baked: true },
     preview: { view: 'front', mode: 'playa', quality: 'lite', venue: false } })!;
   assert.deepEqual(c.draft, draft);
   assert.deepEqual(c.selection, { layer: 'a', picked: { a: 'm1' }, muted: new Set(['a']), solo: new Set() });
-  assert.deepEqual(c.layout, { dock: 'look', tab: 'time', side: 'params', folded: true });
+  assert.deepEqual(c.layout, { dock: 'look', tab: 'more', side: 'params', folded: true });
   assert.deepEqual(c.timeline, { sel: { id: 'c1', index: 2 }, fit: false, zoomPps: 40 });
   assert.deepEqual(c.clock, { t: 12.5, speed: 2, baked: true });
   assert.deepEqual(c.preview, { view: 'front', mode: 'playa', quality: 'lite', venue: false });
