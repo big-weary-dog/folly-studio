@@ -10,6 +10,7 @@ import { can } from '../../../shared/policy.ts';
 import type { User } from '../../../shared/schemas/api.ts';
 import { confirmDialog, cx, toast, Toasts } from './kit.tsx';
 import { canReport, fileBugReport } from './bug-report/bug-report.tsx';
+import { usePhone } from './phone/viewport.ts';
 import { Rose } from './rose.tsx';
 import { openTour, welcomeOnce } from './tour/view.ts';
 import { advanced, HOME, here, leaveGuard, navigate, router, setAdvanced, setTitle, signedIn, user,
@@ -155,7 +156,7 @@ function VisitorWayIn({ where }: { where: 'visitor-box' | 'visitor-menu' }) {
 }
 
 function Header({ me, nav }: { me: User | null; nav?: string }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false), phone = usePhone();
   useLayoutEffect(() => {
     if (!open) return undefined;
     const outside = (e: MouseEvent) => { if (!(e.target as Element).closest?.('.app-header')) setOpen(false); };
@@ -186,8 +187,7 @@ function Header({ me, nav }: { me: User | null; nav?: string }) {
         </nav>
         {!me && <VisitorWayIn where="visitor-menu" />}
         {me && <div class="user-box">
-          <span class="user-name">{me.username}</span>
-          <button class="user-menu-btn" id="user-menu-btn" type="button" popovertarget="user-menu"
+          <button class="user-menu-btn" id="user-menu-btn" type="button" popovertarget="user-menu" disabled={phone}
             aria-haspopup="menu" data-tour="user-menu"><span class="user-name">{me.username}</span></button>
           {me.role === 'admin' ? <span class="tag tag-sapphire">Admin</span>
             : me.role === 'curator' ? <span class="tag tag-amber">Curator</span>
