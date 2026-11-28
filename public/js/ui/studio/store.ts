@@ -286,7 +286,7 @@ export function createStudio(me: User | null) {
           const hadBake = !!server.value?.bake;
           ({ look: from } = await api.updateLook(L.id as string, { ...b, ...extra }));
           const cleared = hadBake && !from.bake;
-          if (live()) toast(cleared ? 'Saved. The old bake was cleared: bake again to check the new code.' : 'Saved.',
+          if (live()) toast(cleared ? 'Saved. The old bake was cleared: bake again to check it.' : 'Saved.',
             { kind: 'ok', timeout: cleared ? 5000 : 1800 });
         }
         batch(() => {

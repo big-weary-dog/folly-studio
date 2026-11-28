@@ -91,7 +91,7 @@ export function createLayerStatus(layerById: (id: string) => Layer | null, silen
     params(layerId: string, m: Module) {
       void rev.value;
       const c = compiled.get(K(layerId, m.id));
-      const note = !c ? 'Compiling…' : c.ok ? '' : 'Fix the code’s error to get its controls.';
+      const note = !c ? 'Compiling…' : c.ok ? '' : 'This pattern has a problem, so its settings cannot show.';
       return { schema: c?.ok ? c.params : null, note, upgraded: c?.ok ? c.upgraded : undefined };
     },
   };

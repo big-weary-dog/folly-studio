@@ -152,7 +152,7 @@ function BakePanel({ st, pv }: { st: Studio; pv: Preview }) {
   const threw = hit && { ...hit, title: st.layerById(hit.id)?.title || hit.id };
   const note = !look ? 'Save the look, then bake it: the render box plays it for real and checks it for flashing and '
     + 'power.'
-    : theirs && edited ? 'This bakes and reviews the look as shared: its saved code, not your edits.'
+    : theirs && edited ? 'This bakes and reviews the look as shared: its saved version, not your edits.'
     : s.kind === 'none' ? 'Bake it in the render box to check it for flashing and power, and to get the frames that '
       + 'will actually play.'
     : s.kind === 'queued' ? 'Waiting for the render box…'
@@ -189,6 +189,6 @@ function BakePanel({ st, pv }: { st: Studio; pv: Preview }) {
         checked={!!look?.reviewed} disabled={busy || !look || (!look.reviewed && !passing && !overridable)}
         onChange={review} title={look?.reviewed ? 'Reviewed: approved to play on the Folly' : passing
           ? 'Mark this look approved for the Folly' : overridable ? 'It fails the flash check: approve it with a reason'
-          : 'Needs a passing render-box bake of the saved code first'} />}
+          : 'Needs a passing render-box bake of the saved look first'} />}
     </section>);
 }

@@ -61,7 +61,7 @@ export function PreviewPane({ st, pv, els }: Props & { els: Record<string, HTMLE
           {msg && !msg.error && <Rose detail="full" class="rose-loader" />}{msg?.text}</div>
         <div class="baked-badge" role="status" hidden={!baked}><span class="baked-dot" aria-hidden="true" />
           <span class="baked-text">{baked && `Baked frames · ${baked.seconds.toFixed(baked.seconds % 1 ? 1 : 0)} s`}
-            <span class="baked-extra">{baked && ` · ${mb(baked.bytes)} · no code running`}</span></span>
+            <span class="baked-extra">{baked && ` · ${mb(baked.bytes)} · recorded, not live`}</span></span>
           <button type="button" class="btn small" onClick={() => pv.playBaked(false)}>Back to live</button></div>
         <FlashBanner pv={pv} />
       </div>
