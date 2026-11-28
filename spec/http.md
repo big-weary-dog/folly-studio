@@ -210,7 +210,7 @@ Anyone with an account may **Report this look** on a card someone else shared: a
 
 Phone Admin keeps quick operator tasks; see [spec/studio "Phones"](studio.md#phones).
 
-Admins' header has one more item, **Admin** (`/admin`, which opens its first tab), where everyone else's has none.
+Admins' header has one more item, **Admin** (`/admin`, which opens its first tab, a phone's Baking), where everyone else's has none.
 Its tabs are pages of their own: Light (`/admin/light`, SPEC "Light and output"), Baking (`/admin/baking`,
 spec/frames "The bake setting"), People (`/admin/people`, People below), Reports (`/admin/reports`, SPEC "Bug
 reports") and Stats (`/admin/stats`, Stats below). `/light` and `/reports` lead to their tab, query kept; `/models`, `/access`, `/admin/models` and

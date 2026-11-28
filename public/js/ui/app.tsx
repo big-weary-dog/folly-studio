@@ -26,7 +26,7 @@ const pages = () => import('./gallery/pages.tsx');
 /** An admin page, under the Admin tabs. */
 const adminTab = (tab: string, load: Route['load']) => () => Promise.all([import('./admin/admin.tsx'), load()])
   .then(([m, Page]) => m.withTabs(Page, tab));
-// /admin opens its first tab; the admin pages' old URLs lead to theirs.
+// /admin opens its first tab (a phone's, Baking); the admin pages' old URLs lead to theirs.
 const MOVED: Record<string, string> = { '/admin': '/admin/light', '/admin/models': '/admin/light',
   '/admin/access': '/admin/light', '/models': '/admin/light', '/access': '/admin/light', '/light': '/admin/light',
   '/reports': '/admin/reports' };
@@ -62,11 +62,11 @@ const ROUTES: Route[] = [
 export const safeNext = (next: string | null) => (next && next.startsWith('/') && !next.startsWith('//')
   && !next.startsWith('/login') ? next : HOME);
 
-/** Where a path leads: a redirect, or a route and its params. */
-export function resolve(path: string, search: string, signedIn: boolean):
+/** Where a path leads, on a `phone` or not: a redirect, or a route and its params. */
+export function resolve(path: string, search: string, signedIn: boolean, phone = false):
   { redirect: string } | { route: Route; params: Record<string, string> } {
   if (path === '/' || path === '') return { redirect: HOME };
-  const moved = MOVED[path.replace(/\/$/, '')];
+  const to = path.replace(/\/$/, ''), moved = phone && to === '/admin' ? '/admin/baking' : MOVED[to];
   if (moved) return { redirect: moved + search };
   for (const route of ROUTES) {
     const m = route.re.exec(path);
@@ -86,7 +86,7 @@ const current = signal<{ route: Route; props: ViewProps; View: ComponentType<Vie
 let renders = 0;
 
 async function show() {
-  const found = resolve(location.pathname, location.search, !!user.value);
+  const found = resolve(location.pathname, location.search, !!user.value, matchMedia('(max-width: 899px)').matches);
   if ('redirect' in found) { history.replaceState(null, '', found.redirect); return show(); }
   const { route, params } = found;
   const token = ++renders;

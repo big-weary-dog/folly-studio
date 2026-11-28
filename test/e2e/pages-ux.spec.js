@@ -16,9 +16,11 @@ for (const width of [1366, 390, 360]) {
       const cookie = await signup(studio.origin, `pages-admin-${width}`);
       await signIn(page.context(), studio.origin, cookie);
       await page.goto(`${studio.origin}/admin`);
-      await expect(page).toHaveURL(/\/admin\/light$/);
+      await expect(page).toHaveURL(width < 900 ? /\/admin\/baking$/ : /\/admin\/light$/);
       if (width < 900) {
-        await page.getByRole('combobox', { name: 'Admin page' }).selectOption('reports');
+        const picker = page.getByRole('combobox', { name: 'Admin page' });
+        await expect(picker.getByRole('option')).toHaveText(['Baking', 'People', 'Stats']);
+        await page.goto(`${studio.origin}/admin/reports`);
         await expect(page.getByRole('button', { name: 'Report a problem', exact: true })).toBeVisible();
         await expect(page.locator('.report-list')).toHaveCount(0);
         return;
