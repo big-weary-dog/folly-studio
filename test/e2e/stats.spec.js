@@ -1,6 +1,5 @@
-// npm run smoke, too: Admin → Stats (spec/http "Stats") at a laptop's and a phone's size: today's counts after a
-// few page loads on laptop, in the table's first row; phone keeps health, queues and Refresh. Screenshots land in STATS_SHOTS when set, else the
-// test's output folder.
+// npm run smoke, too: Admin → Stats (spec/http "Stats") at a laptop's and a phone's size: today's row after a few
+// page loads on laptop; phone keeps health, queues and Refresh. Screenshots go to STATS_SHOTS, else the test's output.
 import path from 'node:path';
 
 import { expect, signupIn, test } from './studio.js';
@@ -27,13 +26,12 @@ for (const width of [390, 1366]) {
       expect(errors).toEqual([]);
       return;
     }
-    // Day, Visitors, Signed in, Pages, Requests, Errors, Slow
     const today = (col) => page.locator('.stats-table tbody tr').first().locator('th, td').nth(col);
-    await expect(today(1)).not.toHaveText('0');
-    await expect(today(3)).not.toHaveText('0');
+    await expect(today(1)).not.toHaveText('0');   // Visitors (0 is Day)
+    await expect(today(3)).not.toHaveText('0');   // Pages
     await expect(page.getByText(/^Up \d+ min/)).toBeVisible();
     await expect(page.locator('.stats-table tbody tr')).toHaveCount(1);
-    const before = Number(await today(4).textContent());
+    const before = Number(await today(4).textContent());   // Requests
     await page.getByRole('button', { name: 'Refresh' }).click();
     await expect(today(4)).not.toHaveText(String(before));
     await expect(page.locator('[data-tab=stats]')).toHaveAttribute('aria-current', 'page');
