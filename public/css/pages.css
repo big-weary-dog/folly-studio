@@ -80,6 +80,7 @@
   object-fit: contain; object-position: 50% 100%; }
 .card:hover .card-art.has-preview { filter: brightness(1.2); }
 .card-body { flex: 1; padding: 14px 16px 6px; }
+.card-body:last-child { padding-bottom: 16px; }
 .card-title { font-size: 18px; }
 .card-title a { display: block; padding: 2px 0; color: var(--text); text-decoration: none; }
 .card-title a:hover { color: var(--sand); }
