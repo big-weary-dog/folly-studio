@@ -177,15 +177,14 @@ function BakePanel({ st, pv }: { st: Studio; pv: Preview }) {
         {`${threw.title} threw while baking: ${threw.error}`}</p>}
       <p class="bake-warning" role="status" hidden={!warning}>{warning}</p>
       <div class="bake-actions">
-        <button type="button" class="btn small wide-only" hidden={!canBake} disabled={busy || active || off}
+        <button type="button" class="btn small" hidden={!canBake} disabled={busy || active || off}
           title={off ? 'An admin turned baking off.' : undefined} onClick={bakeNow}>
           {!look || dirty ? 'Save & bake' : s.kind === 'none' ? 'Bake' : 'Bake again'}</button>
         <button type="button" class="btn small bake-play" aria-pressed={playing} hidden={!hasFrames} disabled={loading}
           onClick={togglePlay}>{playing ? 'Back to live' : `Play baked frames${sized
             && sized.sha === bake?.frames?.sha256 ? ` · ${mb(sized.bytes)}` : ''}`}</button>
       </div>
-      <p class="bake-note narrow-only" hidden={!canBake || !look}>Bake and review from a larger screen.</p>
-      {canReview && <Switch label="Reviewed for the playa" class="share-toggle bake-review wide-only"
+      {canReview && <Switch label="Reviewed for the playa" class="share-toggle bake-review"
         checked={!!look?.reviewed} disabled={busy || !look || (!look.reviewed && !passing && !overridable)}
         onChange={review} title={look?.reviewed ? 'Reviewed: approved to play on the Folly' : passing
           ? 'Mark this look approved for the Folly' : overridable ? 'It fails the flash check: approve it with a reason'

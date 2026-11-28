@@ -233,32 +233,12 @@ for (const [name, device] of Object.entries(SIZES)) {
         }
         const probe = await createRenderBox({ log: quiet }).probe();
         test.skip(!probe.ok, `render box unavailable here: ${probe.reason}`);
-        const checkAndBake = async () => {     // from Export on a laptop, from the Look tab on a phone
-          if (wide) {
-            await page.getByRole('button', { name: 'Export' }).click();
-            await shot('export');
-            await page.getByRole('menuitem', { name: 'Check & bake…' }).click();
-          } else {
-            await open('look', 'Look');
-            await page.getByRole('button', { name: 'Check & bake' }).click();
-          }
-        };
-        await checkAndBake();
+        await page.getByRole('button', { name: 'Export' }).click();
+        await shot('export');
+        await page.getByRole('menuitem', { name: 'Check & bake…' }).click();
         const bake = page.locator('dialog section.bake');
         const pill = bake.locator('.bake-pill');
-        if (wide) {
-          await bake.getByRole('button', { name: BAKE }).click();
-        } else {
-          // The phone bakes nothing itself; the look is baked where the laptop would, then played here.
-          await expect(bake.getByText('Bake and review from a larger screen.')).toBeVisible();
-          await expect(bake.getByRole('button', { name: BAKE })).toBeHidden();
-          const id = new URL(page.url()).pathname.split('/').pop();
-          expect((await page.request.post(`${origin}/api/looks/${id}/bake`, { data: {} })).status()).toBe(202);
-          await expect.poll(async () => (await (await page.request.get(`${origin}/api/looks/${id}`)).json()).look
-            .bake?.status, { timeout: 120_000 }).toBe('done');
-          await page.reload();
-          await checkAndBake();
-        }
+        await bake.getByRole('button', { name: BAKE }).click();
         await expect(pill).toHaveText('Passed', { timeout: 120_000 });
         const play = bake.locator('.bake-play');
         const badge = page.locator('.baked-badge');

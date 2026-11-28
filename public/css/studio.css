@@ -235,7 +235,7 @@ input.tree-box { width: 16px; height: 16px; margin: 0 4px 0 2px; flex: none; cur
 .bake-reason, .bake-warning { font-size: 12.5px; overflow-wrap: anywhere; }
 .bake-report .warn dd, .bake-warning { color: var(--amber); }
 .bake-actions { display: flex; gap: 6px; flex-wrap: wrap; }
-.bake-actions .btn[hidden], .bake .narrow-only { display: none; }
+.bake-actions .btn[hidden] { display: none; }
 .bake-play[aria-pressed=true] { background: color-mix(in srgb, var(--amber) 22%, var(--night-2)); }
 .bake-review { font-size: 13px; }
 .library-dialog { width: min(620px, calc(100vw - 24px)); }
@@ -298,10 +298,6 @@ input.tree-box { width: 16px; height: 16px; margin: 0 4px 0 2px; flex: none; cur
   .tp-play { width: 44px; height: 48px; }
   .tp-play::after { top: 22px; }
   .tp-time { font-size: 11.5px; }
-  .bake { font-size: 14px; }
-  .bake-report, .bake-note, .bake-reason, .bake-warning { font-size: 13.5px; }
-  .bake.no-play .bake-actions { display: none; }
-  .bake .narrow-only { display: block; }
   .layer { padding: 8px 8px 8px 18px; }
   .ms { gap: 4px; }
   .ms-btn { font-size: 13px; }
