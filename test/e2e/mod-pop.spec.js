@@ -93,7 +93,7 @@ for (const [width, height] of [[1366, 768], [1920, 1080]]) {
 
 test.describe('the beat clock', () => {
   test.use({ viewport: { width: 1366, height: 768 } });
-  test('a speed keeps time with the beat, or counts a second; an old clip fade shows with Off', async ({ page,
+  test('a speed keeps time with the beat, or counts a second; an old clip fade plays until Off', async ({ page,
     studio }, info) => {
     await open(page, studio, 'pop-clock');
     await page.keyboard.press('Escape');
@@ -110,11 +110,11 @@ test.describe('the beat clock', () => {
     await page.screenshot({ path: info.outputPath('clock-off.png') });
     await page.locator('.field.param', { hasText: 'Cover' }).locator('.param-mod').click();
     const pop = page.locator('.drawer:last-child');
-    await expect(pop.locator('.mod-old')).toContainText('Clip fade (old)');
+    const kinds = pop.locator('.mod-kinds');
+    await expect(kinds.locator('[aria-pressed=true]')).toHaveCount(0);
     await page.screenshot({ path: info.outputPath('clip-fade-old.png') });
-    await pop.locator('.mod-old').getByRole('button', { name: 'Off' }).click();
-    await expect(pop.locator('.mod-old')).toHaveCount(0);
-    await expect(pop.locator('.mod-kinds').getByRole('button', { name: 'LFO' })).toBeVisible();
+    await kinds.getByRole('button', { name: 'Off' }).click();
+    await expect(kinds.getByRole('button', { name: 'Off' })).toHaveAttribute('aria-pressed', 'true');
     await expect(pop.locator('.mod-kinds').getByRole('button')).toHaveText(['LFO', 'Macro', 'Off', 'Automate']);
   });
 });
