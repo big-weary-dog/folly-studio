@@ -25,7 +25,7 @@ type Grip = ReturnType<TreeDrag['grip']>;
 
 /** How a source that is a composite's sub-layer combines: the sub-layer's blend, `first` the composite's first. */
 export type SubBlend = { value?: string; first: boolean; set: (v?: string) => void };
-/** How a source or a sub-layer combines: its default ('', Over first and Add after), not offered twice, then the rest. */
+/** How a source or a sub-layer combines: its default ('', Over first and Add after) once, then the rest. */
 export const combineOptions = (first: boolean): [string, string][] => [['', first ? 'Over' : 'Add'],
   ...BLEND_MODES.filter((b) => b.value !== (first ? 'over' : 'add')).map((b): [string, string] => [b.value, b.label]),
   ['under', 'Under']];
