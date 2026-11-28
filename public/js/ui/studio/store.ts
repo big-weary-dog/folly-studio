@@ -279,7 +279,7 @@ export function createStudio(me: User | null) {
           ({ look: from } = await api.createLook({ ...b, bpm: b.bpm || undefined }));
           if (live()) {
             replaceUrl(`/studio/${encodeURIComponent(from.id)}`);
-            toast(copyOnSave.value ? 'Saved as your own copy.' : 'Saved.', { kind: 'ok' });
+            toast('Saved.', { kind: 'ok' });
           }
         } else {
           const hadBake = !!server.value?.bake;

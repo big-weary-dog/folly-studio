@@ -49,7 +49,7 @@ export function Versions({ st, open }: { st: Studio, open: boolean }) {
   };
   const work = colours(st.work.value.globals?.palette);
   if (st.copyOnSave.value) {
-    return <p class="history-hint">Versions are the owner's. Save your own copy to keep yours.</p>;
+    return <p class="history-hint">Versions are the owner's.</p>;
   }
   if (!id) return <p class="history-hint">Save the look, and each save that changes what plays keeps a version.</p>;
   return <>

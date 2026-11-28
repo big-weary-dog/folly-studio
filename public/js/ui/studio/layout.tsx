@@ -92,7 +92,7 @@ function Describe({ st, box }: { st: Studio; box?: boolean }) {
 
 function Bar({ st, pv }: { st: Studio; pv: Preview }) {
   const L = st.look.value, dirty = st.dirty.value, copy = st.copyOnSave.value;
-  const state = st.saving.value ? 'Saving…' : copy ? (dirty ? 'Edited — Save makes your copy' : 'Gallery look')
+  const state = st.saving.value ? 'Saving…' : copy ? (dirty ? 'Edited' : 'Gallery look')
     : !L.id ? 'Not saved yet' : dirty ? 'Unsaved changes' : 'Saved';
   const title = (
         <input class="look-title" type="text" maxlength={120} aria-label="Look title" placeholder="Untitled look"
