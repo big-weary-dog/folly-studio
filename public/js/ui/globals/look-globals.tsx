@@ -8,7 +8,7 @@ import { macroNameOk } from '../../../../core/globals.ts';
 import { PALETTE_ROLES } from '../../../../core/stdlib.ts';
 import type { Globals, Palette } from '../../../../shared/schemas/look.ts';
 import { Field, humanize, onSpan, Scrub } from '../kit.tsx';
-import { renameMacro } from './look-globals-edit.ts';
+import { freeName, renameMacro } from './look-globals-edit.ts';
 import { Drives, ModulatorCards } from './look-mods.tsx';
 import { type ModCtx, normNow, useFollow } from '../params/mod-live.tsx';
 import { macroUses, type Use } from './mod-uses.ts';
@@ -24,9 +24,7 @@ export function GlobalsPanel({ st, palettes }: { st: Studio; palettes: (Palette 
   const uses = macroUses(L), all = Object.entries(g.macros || {}), mods = all.filter(([, m]) => m.mod);
   function addMacro() {
     const macros = { ...g.macros };
-    let n = 1;
-    while (macros[`macro${n}`]) n++;
-    macros[`macro${n}`] = { value: 0.5, min: 0, max: 1 };
+    macros[freeName(macros, 'macro')] = { value: 0.5, min: 0, max: 1 };
     set((x) => { x.macros = macros; });
   }
   return (

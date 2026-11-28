@@ -90,8 +90,8 @@ for (const width of [1366, 390]) {
     await page.locator('[data-tour=macro-add]').scrollIntoViewIfNeeded();
     await shot('macro-action');
     await page.locator('[data-tour=macro-add]').click();
-    await expect(page.locator('[data-tour="macro:macro1"]')).toBeVisible();
-    await page.locator('[data-tour="macro:macro1"]').scrollIntoViewIfNeeded();
+    await expect(page.locator('[data-tour="macro:macro"]')).toBeVisible();
+    await page.locator('[data-tour="macro:macro"]').scrollIntoViewIfNeeded();
     await shot('macro-added');
     if (!phone) {
       const deletion = top(page, 'b1').getByRole('button', { name: /Delete .* and 1 attached/ });
