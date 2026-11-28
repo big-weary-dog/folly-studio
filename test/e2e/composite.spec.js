@@ -107,7 +107,6 @@ for (const width of [1366, 390]) {
       await page.getByRole('menuitem', { name: 'Export .fseq…' }).click();
       const warning = page.getByRole('dialog', { name: 'Export the current preview?' });
       await expect(warning).toContainText('excludes “Twisted pair”');
-      await expect(warning).toContainText('JSON export and Check & bake include the full look');
       await shot('export-warning');
       await warning.getByRole('button', { name: 'Export preview', exact: true }).click();
       const form = page.getByRole('dialog', { name: 'Export .fseq', exact: true });

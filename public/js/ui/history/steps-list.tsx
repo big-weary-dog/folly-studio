@@ -27,6 +27,5 @@ export function StepsList({ st }: { st: Studio }) {
       </li>)}</ol>
     {ahead > 0 ? <p class="history-hint" role="status">{`You went back ${ahead} step${ahead > 1 ? 's' : ''}. The look `
       + 'plays as it was here. A new edit drops the greyed steps; Redo brings them back.'}</p>
-      : <p class="history-hint">This session only. Ctrl+Z undoes, Ctrl+Shift+Z redoes. Saving keeps a version
-        (Versions); the steps start again next time you open the look.</p>}</>;
+      : <p class="history-hint">This session only: the steps start again next time you open the look.</p>}</>;
 }
