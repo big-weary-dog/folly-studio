@@ -9,7 +9,6 @@
   .studio[data-tab=more] .pane-more { display: flex; }
   .more-body { display: flex; flex-direction: column; gap: 6px; padding: 12px 16px 24px; }
   .more-body .look-h { margin: 8px 0 2px; font-size: 16px; }
-  .more-code { min-height: 48px; }
   .more-row { min-height: 52px; border-bottom: var(--came-s) solid var(--lead); }
   .more-row > :first-child { flex: 1; font-size: 15px; color: var(--text); }
   .more-row .btn { min-height: 44px; min-width: 96px; }
