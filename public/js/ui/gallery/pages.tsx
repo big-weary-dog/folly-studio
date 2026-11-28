@@ -28,6 +28,7 @@ export function Looks({ scope }: ViewProps) {
   const [looks, setLooks] = useState<Listed[] | null>(null), [error, setError] = useState('');
   const [q, setQ] = useState(''), [loads, setLoads] = useState(0);
   const curator = can(user.value, 'curate'), [approvedOnly, setApprovedOnly] = useState(true);
+  const member = !!user.value && !user.value.guest;
   useEffect(() => {
     setTitle(gallery ? 'Gallery' : 'My looks');
     let alive = true;
@@ -48,6 +49,7 @@ export function Looks({ scope }: ViewProps) {
     || `${l.title} ${l.summary || ''} ${l.ownerName || ''}`.toLowerCase().includes(words)));
   const empty = error ? <p class="form-error">{error}</p> : looks?.length
     ? <p>{gallery && approvedOnly ? 'No approved looks match.' : 'No looks match that search.'}</p>
+    : gallery && !member ? <p>Nothing here yet.</p>
     : gallery ? <p>Nothing in the gallery yet. Open one of your looks in the Studio and switch on “Share to gallery”;
       it shows here once a curator approves it.</p>
     : <p>No saved looks yet. Pick one in the <a href="/gallery">Gallery</a>: change it, and Save makes it yours.
