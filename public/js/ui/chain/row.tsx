@@ -25,6 +25,10 @@ type Grip = ReturnType<TreeDrag['grip']>;
 
 /** How a source that is a composite's sub-layer combines: the sub-layer's blend, `first` the composite's first. */
 export type SubBlend = { value?: string; first: boolean; set: (v?: string) => void };
+/** How a source or a sub-layer combines: its default ('', Over first and Add after), not offered twice, then the rest. */
+export const combineOptions = (first: boolean): [string, string][] => [['', first ? 'Over' : 'Add'],
+  ...BLEND_MODES.filter((b) => b.value !== (first ? 'over' : 'add')).map((b): [string, string] => [b.value, b.label]),
+  ['under', 'Under']];
 
 /** A module's row; `slot`: its drop slot's key (`subSlot`: a sub-layer's, in its place); `fold`: whether what is
  * under it shows (the selected module's settings on wide screens, a composite's sub-layers), its children; `note`:
@@ -39,13 +43,11 @@ export function ModuleRow({ m, i, mods, first, selected, attached, std, grip, sl
   const title = std ?? (m.title || KIND_LABELS[m.kind]), filter = m.kind === 'filter', comp = m.kind === 'composite';
   const count = flatModules(removalBlock(mods, i)).length - 1;
   const deletion = `Delete ${removalTitle(title, count)}`;
-  // The row's select as a patch: a source's blend (or input only), a filter's input. A source's default ('') is
-  // Over first and Add after, so that blend is not offered twice.
-  const dflt = (blendAs ? blendAs.first : i === first) ? 'over' : 'add';
+  // The row's select as a patch: a source's blend (or input only), a filter's input.
+  const atFirst = blendAs ? blendAs.first : i === first, dflt = atFirst ? 'over' : 'add';
   const opts = filter ? [['', 'No input'], ...mods.slice(0, i).filter(isSource)
     .map((s) => [s.id, s.title || 'Source'])]
-    : [['', dflt === 'over' ? 'Over' : 'Add'], ...BLEND_MODES.filter((b) => b.value !== dflt)
-      .map((b) => [b.value, b.label]), ['under', 'Under'], ...(blendAs ? [] : [[INPUT_ONLY, 'Input only']])];
+    : [...combineOptions(atFirst), ...(blendAs ? [] : [[INPUT_ONLY, 'Input only']])];
   const own = blendAs ? blendAs.value : m.as === 'input' ? INPUT_ONLY : m.blend;
   const value = filter ? m.input || '' : own === dflt ? '' : own || '';
   const how = filter ? 'Input' : 'Combine';

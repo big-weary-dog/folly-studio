@@ -10,7 +10,7 @@ import type { ComponentChildren, JSX } from 'preact';
 import type { Module, SubLayer } from '../../../../shared/schemas/look.ts';
 import { standardTitle } from '../../../../shared/standard-modules.ts';
 import { attachedTo, flatModules, runEnd } from '../../../../core/tree.ts';
-import { ModuleRow, type SubBlend } from './row.tsx';
+import { combineOptions, ModuleRow, type SubBlend } from './row.tsx';
 import { type Box, MAX_SUBLAYERS, removable } from './composite-model.ts';
 import { Drawer, useDrawer } from '../studio/drawer.tsx';
 import { GroupsTree } from '../shelf/groups-drawer.tsx';
@@ -36,8 +36,6 @@ export const isLone = (s: SubLayer) => s.enabled !== false && ['source', 'compos
 /** Where sub-layer `s` plays, for a button: its groups', or the whole layer. */
 const whereOf = (st: Studio, s: SubLayer) => (s.groups || s.tags?.length ? st.groupNames(s.groups, s.tags) : '');
 
-const BLENDS: [string, string][] = [['', 'Default'], ['over', 'Over'], ['add', 'Add'], ['max', 'Max'],
-  ['multiply', 'Multiply'], ['under', 'Under']];
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 /** What a shut composite holds: "2 sub-layers · 4 modules". */
 export const summary = (m: Module) => {
@@ -163,9 +161,9 @@ function SubHead({ ctx, comp, s, k }: { ctx: TreeCtx; comp: Module; s: SubLayer;
         aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
         value={s.title} onInput={(e) => edit({ title: e.currentTarget.value })} />
       <select class="chain-select wide-only" aria-label="Combine" title="How it combines onto the sub-layers above it"
-        value={s.blend ?? ''}
+        value={s.blend === (k ? 'add' : 'over') ? '' : s.blend ?? ''}
         onChange={(e) => edit({ blend: (e.currentTarget.value || undefined) as SubLayer['blend'] })}>
-        {BLENDS.map(([v, t]) => <option value={v}>{v ? t : k ? 'Add' : 'Over'}</option>)}</select>
+        {combineOptions(!k).map(([v, t]) => <option value={v}>{t}</option>)}</select>
       <SubWhere st={st} s={s} edit={edit} icon />
       <input type="checkbox" class="switch" aria-label={`${s.title} on`} checked={s.enabled !== false}
         onChange={(e) => {
