@@ -105,10 +105,11 @@ function ModPanel({ p, start, now, ctx, put, automate }: { p: Param; start: Para
       {beats && <Field label=""><span class="mod-segs">{RATES.map(([t, r]) => <button type="button"
         class="btn small mod-seg" aria-pressed={rate === r} onClick={() => set({ rate: String(r) })}>{t}</button>)}
       </span></Field>}
-      <Field label="Rate ×">{fader('pace', 'Rate times a fader')}<span class="mod-note">speeds it up or slows it</span>
-      </Field>
-      <Field label="Swing ×">{fader('amount', 'Swing times a fader')}<span class="mod-note">scales its swing; 0 holds
-        it</span></Field>
+      {faders.length > 0 && <>
+        <Field label="Rate ×">{fader('pace', 'Rate times a fader')}
+          <span class="mod-note">speeds it up or slows it</span></Field>
+        <Field label="Swing ×">{fader('amount', 'Swing times a fader')}<span class="mod-note">scales its swing; 0
+          holds it</span></Field></>}
       <Field label="Between" tour="mod-between">{num('lo', 'From')}<span class="mod-note">and</span>{num('hi', 'To')}
         {range}</Field>
       {ctx.share && <button type="button" class="btn small mod-share" onClick={share}
