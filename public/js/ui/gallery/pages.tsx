@@ -16,6 +16,7 @@ import { cx, jewelGradient, timeAgo } from '../kit.tsx';
 import { approvedOnly as kept } from './look-file.ts';
 import { LookFiles } from './look-files.tsx';
 import { Hide, ReportLook } from './moderate.tsx';
+import { canReport } from '../bug-report/bug-report.tsx';
 import { PhoneDisclosure } from '../phone/disclosure.tsx';
 
 
@@ -82,7 +83,8 @@ function Card({ look, gallery, remove, changed }: {
   look: Listed; gallery: boolean; remove: (l: Listed) => void; changed: (patch: Partial<Listed>) => void;
 }) {
   const reviewed = look.reviewed, moderate = gallery && can(user.value, 'review', look);
-  const reportable = gallery && look.owner !== user.value?.id, deletable = mayDelete(user.value, look, gallery);
+  const reportable = gallery && canReport(user.value) && look.owner !== user.value?.id;
+  const deletable = mayDelete(user.value, look, gallery);
   const n = look.layerCount ?? 0, href = studioHref(look.id);
   return (
     <li class="card">
