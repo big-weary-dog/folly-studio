@@ -95,7 +95,7 @@ export function createStudio(me: User | null) {
       || l.modules[0] : null;
   });
   const lookId = computed(() => look.value.id);
-  /** The selected module's problem, which the dock's head shows. */
+  /** The selected module's problem, which a bug report carries. */
   const problem = computed(() => (selected.value ? status.problem(selected.value.id, module.value) : null));
   /** The look as the sandbox runs it, silent layers off. */
   const sandboxLook = computed(() => {

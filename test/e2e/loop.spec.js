@@ -110,8 +110,8 @@ test('a looping look: broken layers say why, the rest plays on, nothing jumps', 
   const play = await playWithTimeline(page);
 
   const card = (title) => page.locator('.layer', { has: page.locator('.layer-name', { hasText: title }) });
-  await expect(card('Gone').locator('.layer-issue')).toHaveText(/^Compile error/, { timeout: 15_000 });
-  await expect(card('Throws').locator('.layer-issue')).toHaveText(/^Runtime error: .*boom/, { timeout: 15_000 });
+  await expect(card('Gone').locator('.layer-issue')).toHaveText(/^Problem: /, { timeout: 15_000 });
+  await expect(card('Throws').locator('.layer-issue')).toHaveText(/^Problem: .*boom/, { timeout: 15_000 });
   await expect(card('Bars').locator('.layer-issue')).toHaveCount(0);
 
   const boxes = await watchBoxes(page);

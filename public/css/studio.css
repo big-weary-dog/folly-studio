@@ -119,12 +119,6 @@ body[data-view=studio] { --side-w: clamp(340px, 25vw, 480px); --drawer-w: 0px; o
 .studio.code-collapsed .dock-tab[aria-pressed=true] { mask: none; background: none; }
 .studio.code-collapsed .dock-tab[aria-pressed=true]::before { display: none; }
 .dock-head .pane-sub { flex: 0 1 auto; }
-.dock-issue { display: inline-flex; align-items: center; gap: 5px; flex: none; color: #ffb3c3; font-size: 12px;
-  font-weight: 650; }
-.dock-issue::before { --q: 9px; color: var(--ruby); }
-.dock-issue[data-kind=runtime] { color: #ffd99a; }
-.dock-issue[data-kind=runtime]::before { color: var(--amber); }
-.studio:not(.code-collapsed) .dock-issue { display: none; }
 .collapse-btn { margin-left: auto; gap: 8px; }
 .collapse-btn::after { content: ''; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
   transform: translateY(-2px) rotate(45deg); transition: transform .15s var(--ease); }
@@ -285,8 +279,8 @@ input.tree-box { width: 16px; height: 16px; margin: 0 4px 0 2px; flex: none; cur
   .studio[data-tab=layers] .side { display: block; overflow-y: auto; overscroll-behavior: contain; }
   .side .pane { display: block; max-height: none; border: 0; }
   .side .pane-body { overflow: visible; }
-  .pane-params .pane-head, .pane-layers .pane-title, .pane-code .pane-title, .dock-tabs,
-    .dock-issue { display: none !important; }
+  .pane-params .pane-head, .pane-layers .pane-title, .pane-code .pane-title,
+    .dock-tabs { display: none !important; }
   .pane-params { border-top: var(--came) solid var(--lead); }
   .pane-head { padding: 4px 8px; }
   .dock-head { padding: 0 12px; min-height: 36px; }

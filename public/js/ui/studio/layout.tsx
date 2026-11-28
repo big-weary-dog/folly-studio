@@ -8,7 +8,6 @@ import { ChainPane } from '../chain/chain.tsx';
 import { deleteLook, mayDelete } from '../gallery/delete-look.ts';
 import { DrawerSlot } from './drawer.tsx';
 import { cx, Field, humanize, lazy, Switch, useLazy } from '../kit.tsx';
-import { ISSUE_LABELS } from './layer-status.ts';
 import { HistoryButton } from '../history/button.tsx';
 import { LayersPane } from '../layers/layers.tsx';
 import { loadPalettes } from './model.ts';
@@ -164,7 +163,6 @@ function DockPane({ st, pv, tl }: Props) {
           class="dock-tab" data-dock={id} data-tour={`dock:${id}`}
           aria-pressed={dock === id} onClick={() => st.showDock(id)}>
           {humanize(id)}</button>)}</div>
-        <DockIssue st={st} />
         <div class="dock-tools">{!narrow && <TimelineTools st={st} tl={tl} inspector />}</div>
         <button type="button" class="btn small ghost collapse-btn" aria-expanded={!folded} aria-controls={ids.join(' ')}
           title="Fold the panel away to give the 3D view more room" onClick={() => st.fold(!folded)}>
@@ -173,12 +171,6 @@ function DockPane({ st, pv, tl }: Props) {
       <div class="tl-body" id={ids[0]}>{!narrow && <Timeline st={st} pv={pv} tl={tl} />}</div>
       <div class="pane-body look-dock" id={ids[1]}>{!narrow && <Globals st={st} />}</div>
     </section>);
-}
-
-/** The selected module's problem in the dock's head. */
-function DockIssue({ st }: { st: Studio }) {
-  const p = st.problem.value;
-  return <span class="dock-issue" data-kind={p?.kind} hidden={!p}>{p && ISSUE_LABELS[p.kind]}</span>;
 }
 
 /** The Look panel (the globals) loads when the Look tab of the dock, or a phone's, first shows. */

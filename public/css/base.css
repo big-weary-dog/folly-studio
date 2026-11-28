@@ -137,7 +137,7 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline-offs
   font-size: 14px; box-shadow: var(--bevel), var(--shadow); animation: toast-in .18s var(--ease); }
 /* quatrefoil markers, in the piece's glass */
 .toast::before, .status-dot, .tag::before, .chip::before, .section-head h2::before, .kicker::before, .kicker::after,
-  .pane-title::before, .look-h::before, .tree-label::before, .bake-pill::before, .dock-issue::before, .baked-dot {
+  .pane-title::before, .look-h::before, .tree-label::before, .bake-pill::before, .baked-dot {
   content: ''; width: var(--q, 10px); height: var(--q, 10px); flex: none; color: var(--tint); background: var(--qf); }
 .toast-ok { --tint: var(--emerald); }
 .toast-warn { --tint: var(--amber); }

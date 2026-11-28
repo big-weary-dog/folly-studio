@@ -10,11 +10,10 @@ import {
 import type { Preview } from '../studio/preview.ts';
 import { SideExpand, SideFold } from '../studio/side-panels.tsx';
 import type { Entry } from '../shelf/shelf.tsx';
+import { STATE_TEXT } from '../studio/layer-status.ts';
 import type { Studio } from '../studio/store.ts';
 import { tourName } from '../tour/view.ts';
 
-const STATUS_TEXT: Record<string, string> = { ok: 'Running', pending: 'Compiling…', compile: 'Compile error',
-  runtime: 'Runtime error', muted: 'Muted' };
 type Props = { st: Studio; pv: Preview };
 type EditOptions = Parameters<Studio['edit']>[1];
 
@@ -110,7 +109,7 @@ export function LayersPane({ st, pv }: Props) {
 function LayerRow({ l, index, st, grip, drop, dragging }: { l: Layer; index: number; st: Studio;
   grip: ReturnType<ReturnType<typeof useDragOrder>['grip']>; drop?: string; dragging: boolean }) {
   const id = l.id, status = st.status.of(id), title = l.title || 'Layer';
-  const said = STATUS_TEXT[status.kind] || status.kind;
+  const said = STATE_TEXT[status.kind];
   // A failing layer adds nothing while the rest play on; its line says why, in place of its groups (the same height,
   // so an error that comes and goes never moves the panel).
   const failing = status.kind === 'compile' || status.kind === 'runtime';
@@ -139,7 +138,7 @@ function LayerRow({ l, index, st, grip, drop, dragging }: { l: Layer; index: num
           title={ms ? `${ms.toFixed(1)} ms a frame: over 40 % of a 40 fps frame, so phones preview it slower.`
             : undefined}>
           Heavy</span>
-        <span class="status-dot" aria-hidden="true" title={STATUS_TEXT[status.kind] || ''} />
+        <span class="status-dot" aria-hidden="true" title={said} />
         <span class="sr-only">{`, ${said}`}</span></div>
       <div class="layer-bottom" data-tour={`level:${tourName(title)}`}>
         <label for={blendId} class="sr-only">Blend for {title}</label>
