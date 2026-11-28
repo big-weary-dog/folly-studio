@@ -260,7 +260,7 @@ The page has no controls; a signed-out visitor gets a link back to sign in.
 ### Stats
 
 The server counts in memory, from its start (a restart starts again; nothing is written), and Stats shows the counts:
-today's as tiles, then the server's uptime, memory (RSS and heap) and 1-minute load; bakes finished in the last 24
+the server's uptime, memory (RSS and heap) and 1-minute load; bakes finished in the last 24
 hours, failed, and waiting now; each day's counts (the server's local days, the last 7 with requests); and the 10
 latest requests that took 1 s or more.
 `stats = { startedAt, uptime, memory: { rss, heap }, load, days: [{ day, visitors, people, views, requests, errors,

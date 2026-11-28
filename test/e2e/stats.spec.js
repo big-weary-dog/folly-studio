@@ -1,5 +1,5 @@
 // npm run smoke, too: Admin → Stats (spec/http "Stats") at a laptop's and a phone's size: today's counts after a
-// few page loads on laptop; phone keeps health, queues and Refresh. Screenshots land in STATS_SHOTS when set, else the
+// few page loads on laptop, in the table's first row; phone keeps health, queues and Refresh. Screenshots land in STATS_SHOTS when set, else the
 // test's output folder.
 import path from 'node:path';
 
@@ -16,29 +16,27 @@ for (const width of [390, 1366]) {
     await signupIn(request, studio.origin, `stats-admin-${width}`);
     await page.goto(`${studio.origin}/gallery`);
     await page.goto(`${studio.origin}/admin/stats`);
-    const tiles = page.getByRole('definition');
     await expect(page.getByRole('heading', { name: 'Stats' })).toBeVisible();
     if (width < 900) {
       await expect(page.getByText(/^Up \d+ min/)).toBeVisible();
       await expect(page.getByText(/Waiting now:/)).toBeVisible();
-      await expect(page.locator('.stats-tiles,.stats-table,.stats-slow')).toHaveCount(0);
+      await expect(page.locator('.stats-table,.stats-slow')).toHaveCount(0);
       await expect(page.getByRole('combobox', { name: 'Admin page' })).toHaveValue('stats');
       await page.getByRole('button', { name: 'Refresh' }).click();
       await expect(page.getByText(/^Up \d+ min/)).toBeVisible();
       expect(errors).toEqual([]);
       return;
     }
-    await expect(page.locator('.stats-tile', { hasText: 'Visitors' }).getByRole('definition')).not.toHaveText('0');
-    await expect(page.locator('.stats-tile', { hasText: 'Pages' }).getByRole('definition')).not.toHaveText('0');
+    // Day, Visitors, Signed in, Pages, Requests, Errors, Slow
+    const today = (col) => page.locator('.stats-table tbody tr').first().locator('th, td').nth(col);
+    await expect(today(1)).not.toHaveText('0');
+    await expect(today(3)).not.toHaveText('0');
     await expect(page.getByText(/^Up \d+ min/)).toBeVisible();
     await expect(page.locator('.stats-table tbody tr')).toHaveCount(1);
-    const before = Number(await page.locator('.stats-tile', { hasText: 'Requests' }).getByRole('definition')
-      .textContent());
+    const before = Number(await today(4).textContent());
     await page.getByRole('button', { name: 'Refresh' }).click();
-    await expect(page.locator('.stats-tile', { hasText: 'Requests' }).getByRole('definition'))
-      .not.toHaveText(String(before));
+    await expect(today(4)).not.toHaveText(String(before));
     await expect(page.locator('[data-tab=stats]')).toHaveAttribute('aria-current', 'page');
-    expect(await tiles.count()).toBe(6);
     await page.screenshot({ fullPage: true, path: process.env.STATS_SHOTS
       ? path.join(process.env.STATS_SHOTS, `stats-${width}.png`) : info.outputPath('stats.png') });
     expect(errors).toEqual([]);
