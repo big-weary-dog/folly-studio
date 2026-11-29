@@ -70,12 +70,18 @@ test('Alt+↓ on a row lands its module after the next one, Alt+↑ at the top d
   root.remove();
 });
 
-test('whenFound waits frames for what renders, then hands it over; never found, it gives up', async () => {
-  const found: string[] = [];
-  whenFound('.later', (el) => found.push(el.className), 5);
-  whenFound('.never', () => found.push('never'), 3);
-  await new Promise((r) => requestAnimationFrame(r));
-  document.body.appendChild(document.createElement('p')).className = 'later';
-  await new Promise((r) => setTimeout(r, 200));
-  assert.deepEqual(found, ['later']);
-});
+test('whenFound waits for what renders, then hands it over; never found, or the person moves on, it gives up',
+  async () => {
+    const found: string[] = [], wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    const add = (c: string) => { document.body.appendChild(document.createElement('p')).className = c; };
+    for (const [c, ms] of [['later', 1000], ['never', 50]] as const) whenFound(`.${c}`, () => found.push(c), ms);
+    await wait(300);   // longer than a few frames: a pane waiting on the engine
+    ['later', 'never'].forEach(add);
+    await wait(100);
+    whenFound('.moved', () => found.push('moved'));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
+    add('moved');
+    await wait(100);
+    assert.deepEqual(found, ['later']);
+    document.body.replaceChildren();
+  });
