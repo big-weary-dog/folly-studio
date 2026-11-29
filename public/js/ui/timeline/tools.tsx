@@ -1,12 +1,15 @@
 // The timeline's controls in the dock's head: length and tempo, zoom, adding a clip, adding a look as a clip (one of
 // my looks or a gallery look, to play after this one), and in their place the selected clip's numbers, which Esc or
 // a click away from the clip closes.
-import { useEffect, useId, useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 
 import { api } from '../../api.ts';
 import type { Listed } from '../../../../shared/schemas/api.ts';
-import { cx, titleOf } from '../kit/format.ts';
+import { cx, titleOf, useDomId } from '../kit/format.ts';
 import { openDialog } from '../kit/dialog.tsx';
+import { IconButton } from '../kit/icon-button.tsx';
+import { CommitInput } from '../kit/inputs.tsx';
+import { Segments } from '../kit/segments.tsx';
 import type { Studio } from '../studio/store.ts';
 import { optionText } from '../params/param-model.ts';
 import {
@@ -17,24 +20,16 @@ import type { TimelineState } from './state.ts';
 const show = (v?: number | null) => (v === null || v === undefined ? '' : String(Math.round(v * 1000) / 1000));
 type Props = { st: Studio; tl: TimelineState };
 
-/** A labelled number box that commits on change (Enter leaves it) and never overwrites what is being typed. */
-function Num({ label, unit, value, commit, keep, tour, ...attrs }: { label: string; unit?: string;
-  value?: number | null; commit: (typed: string, el: HTMLInputElement) => void; keep?: boolean; min?: number;
-  max?: number; step?: number; title?: string; placeholder?: string; disabled?: boolean; tour?: string }) {
-  const id = useId();
+/** A labelled number box that commits on change (Enter leaves it); `commit` says whether it took the number. */
+function Num({ label, unit, value, keep, tour, ...attrs }: { label: string; unit?: string; value?: number | null;
+  commit: (typed: string) => boolean; keep?: boolean; min?: number; max?: number; step?: number; title?: string;
+  placeholder?: string; tour?: string }) {
+  const id = useDomId();
   return (
     <span class="tl-field" data-tour={tour}><label for={id} class={cx('tl-label', keep && 'keep')}>{label}</label>
-      <input id={id} type="number" class="tl-num" inputMode="decimal" {...attrs}
-        value={document.activeElement?.id === id ? undefined : show(value)}
-        onChange={(e) => commit(e.currentTarget.value, e.currentTarget)}
-        onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
+      <CommitInput id={id} type="number" class="tl-num" inputMode="decimal" value={show(value)} {...attrs} />
       {unit && <span class="tl-unit">{unit}</span>}</span>);
 }
-
-const Btn = ({ text, label, onClick, cls = 'tl-btn', disabled }: { text: string; label: string; onClick: () => void;
-  cls?: string; disabled?: boolean }) =>
-  <button type="button" class={cls} aria-label={label} title={label} onClick={onClick} disabled={disabled}>
-    {text}</button>;
 
 function AddClip({ st, tl }: Props) {
   return <button type="button" class="btn small tl-add" title="Add a clip to the selected layer at the playhead"
@@ -49,23 +44,22 @@ export function TimelineTools({ st, tl, inspector }: Props & { inspector?: boole
     <div class={cx('tl-tools', tl.selected.value && 'has-clip')}>
       <span class="tl-look-tools">
         <Num label="Length" unit="s" min={1} max={MAX_DURATION} step={0.25} value={tl.duration.value}
-          title="How long the look runs before it loops, in seconds" commit={(typed, el) => {
+          title="How long the look runs before it loops, in seconds" commit={(typed) => {
             const d = cleanDuration(typed);
-            if (d !== tl.duration.peek()) tl.setDuration(d); else el.value = show(d);
+            return d !== tl.duration.peek() && (tl.setDuration(d), true);
           }} />
         <Num label="BPM" min={40} max={240} step={1} placeholder="BPM" value={L.bpm} tour="bpm"
           title="Tempo in beats per minute (120 unset): the beat grid, LFOs in beats, tempo bindings"
-          commit={(typed, el) => {
-            const bpm = cleanBpm(typed.trim());
-            if (typed.trim() && !bpm) el.value = show(st.look.peek().bpm);
-            else if (bpm !== (st.look.peek().bpm || null)) tl.setBpm(bpm);
+          commit={(typed) => {
+            const bpm = cleanBpm(typed);
+            return !(typed && !bpm) && bpm !== (st.look.peek().bpm || null) && (tl.setBpm(bpm), true);
           }} />
       </span>
       <span class="tl-view-tools">
         <span class="tl-zoom" role="group" aria-label="Zoom">
-          <Btn text="−" label="Zoom out (Ctrl+wheel)" onClick={() => tl.zoom(1 / 1.6)} />
-          <Btn text="+" label="Zoom in (Ctrl+wheel)" onClick={() => tl.zoom(1.6)} />
-          <Btn text="Fit" label="Fit the whole look" cls="tl-btn tl-fit" onClick={tl.zoomToFit} /></span>
+          <IconButton text="−" label="Zoom out (Ctrl+wheel)" class="tl-btn" onClick={() => tl.zoom(1 / 1.6)} />
+          <IconButton text="+" label="Zoom in (Ctrl+wheel)" class="tl-btn" onClick={() => tl.zoom(1.6)} />
+          <IconButton text="Fit" label="Fit the whole look" class="tl-btn tl-fit" onClick={tl.zoomToFit} /></span>
         <AddClip st={st} tl={tl} />
         <button type="button" class="btn small tl-import" title="Play another look's layers after this one"
           onClick={() => importLookDialog(st, tl)}>Add a look as a clip…</button>
@@ -87,11 +81,11 @@ function Inspector({ tl }: Props) {
   }, []);
   if (!s) return null;
   type Time = 'start' | 'end' | 'fadeIn' | 'fadeOut';
-  const edit = (key: Time) => (typed: string, el: HTMLInputElement) => {
+  const edit = (key: Time) => (typed: string) => {
     const now = tl.selected.peek();
-    if (!now) return;
-    const next = editClip(now.layer.clips || [], now.index, { [key]: Number(typed) }, tl.limit(now.clip));
-    if (next) tl.setClips(now.layer.id, next); else el.value = show(now.clip[key]);
+    const next = now && editClip(now.layer.clips || [], now.index, { [key]: Number(typed) }, tl.limit(now.clip));
+    if (next) tl.setClips(now.layer.id, next);
+    return !!next;
   };
   const field = (key: Time, label: string) => <Num key={key} label={label} keep min={0} max={MAX_DURATION}
     step={0.05} title={`${label}, in seconds`} value={s.clip[key]} commit={edit(key)} />;
@@ -108,7 +102,7 @@ function Inspector({ tl }: Props) {
         <option value="fade">Fade</option>
         {WIPES.map((d) => <option value={`wipe:${d}`}>{`Wipe ${optionText(d, [...WIPES])}`}</option>)}
       </select>
-      <Btn text="Remove" label="Remove this clip (Delete)" cls="tl-btn tl-del" onClick={tl.removeSelected} />
+      <IconButton text="Remove" label="Remove this clip (Delete)" class="tl-btn tl-del" onClick={tl.removeSelected} />
     </div>);
 }
 
@@ -150,9 +144,8 @@ function ImportLook({ tl, currentId, cache, close }: { tl: TimelineState; curren
   return <>
     <p class="dialog-text">Its layers are added to this look, each with a clip that starts where this look’s content
       ends. Layers here that play throughout end there, so the two follow each other.</p>
-    <div class="import-tabs" role="group" aria-label="Which looks">
-      {Object.entries(SCOPES).map(([k, text]) => <button type="button" class="tab import-tab"
-        aria-pressed={scope === k} onClick={() => show(k as keyof typeof SCOPES)}>{text}</button>)}</div>
+    <Segments label="Which looks" class="import-tabs" btn="import-tab" value={scope} set={show}
+      options={Object.entries(SCOPES) as [keyof typeof SCOPES, string][]} />
     <ul class="library-list import-list" aria-live="polite">
       {typeof list === 'string' ? <li class="pane-hint">{list}</li> : list.map((look) => {
         const n = look.layerCount;     // lists carry metadata only

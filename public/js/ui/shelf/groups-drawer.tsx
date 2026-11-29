@@ -9,6 +9,7 @@ import { Drawer, useDrawer } from '../studio/drawer.tsx';
 import { groupChecked, groupPartial, toggleGroup } from './groups-model.ts';
 import { cx } from '../kit/format.ts';
 import { Field } from '../kit/field.tsx';
+import { Check } from '../kit/inputs.tsx';
 import type { Studio } from '../studio/store.ts';
 
 /** "Plays on": the selected layer's groups, a button that opens them in the Groups drawer. */
@@ -62,12 +63,8 @@ export function GroupsTree({ st, groups, set }: { st: Studio; groups: readonly s
           {kids.length ? <button type="button" class="tree-toggle" aria-expanded={expanded} onClick={expand}
             aria-label={`${expanded ? 'Collapse' : 'Expand'} ${g.name}`} />
             : <span class="tree-toggle spacer" aria-hidden="true" />}
-          <input type="checkbox" id={boxId} class="tree-box" checked={checked} disabled={picked === null}
-            indeterminate={groupPartial(sel, index, g.id)} onChange={(e) => {
-              const on = e.currentTarget.checked;
-              e.currentTarget.checked = checked;    // the look decides
-              toggle(g.id, on);
-            }} />
+          <Check id={boxId} class="tree-box" checked={checked} disabled={picked === null}
+            indeterminate={groupPartial(sel, index, g.id)} set={(on) => toggle(g.id, on)} />
           <label for={boxId} class="tree-label" title={g.name}>{g.name}</label>
           <span class="tree-count">{(index.counts.get(g.id) || 0).toLocaleString()}</span>
           <button type="button" class="tree-pin" aria-pressed={pinned} aria-label={`Highlight ${g.name} on the model`}

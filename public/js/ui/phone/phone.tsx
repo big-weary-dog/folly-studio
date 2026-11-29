@@ -4,9 +4,10 @@ import '../../../css/phone.css';
 
 import { signal } from '@preact/signals';
 
-import { closeOnPick, placeMenu, useMenuId } from '../studio/menu.ts';
-import { cx, humanize } from '../kit/format.ts';
+import { closeOnPick, placeMenu } from '../studio/menu.ts';
+import { cx, humanize, useDomId } from '../kit/format.ts';
 import { Switch } from '../kit/field.tsx';
+import { Segments } from '../kit/segments.tsx';
 import type { Preview } from '../studio/preview.ts';
 import { TABS } from '../studio/panels.ts';
 import type { Studio } from '../studio/store.ts';
@@ -23,11 +24,9 @@ export const phoneAttrs = (st: Studio) => ({
 export function PhoneTabs({ st }: { st: Studio }) {
   const tab = st.tab.value;
   return (
-    <nav class="studio-tabs" aria-label="Studio panels">
-      {TABS.map((id) => <button type="button" class="tab" data-tab={id}
-        aria-pressed={tab === id}
-        onClick={() => { if (id === 'layers' && tab === 'layers') drill.value = null; st.setTab(id); }}>
-        {humanize(id)}</button>)}</nav>);
+    <Segments label="Studio panels" class="studio-tabs" btn="tab" value={tab} attrs={(id) => ({ 'data-tab': id })}
+      options={TABS.map((id) => [id, humanize(id)] as const)}
+      set={(id) => { if (id === 'layers' && tab === 'layers') drill.value = null; st.setTab(id); }} />);
 }
 
 /** Tapping a layer's name (which selects it first) opens its settings. */
@@ -37,7 +36,7 @@ export const openOnTap = (st: Studio) => (e: MouseEvent) => {
 
 /** Over a layer's settings: back, name, mute, and a menu for solo. */
 export function SettingsHead({ st }: { st: Studio }) {
-  const l = st.selected.value, menu = useMenuId();
+  const l = st.selected.value, menu = useDomId('menu-');
   if (!l) return null;
   const toggle = (set: typeof st.muted, word: string) => <button type="button"
     class={cx('ms-btn', word.toLowerCase())} aria-pressed={set.value.has(l.id)} aria-label={`${word} ${l.title}`}

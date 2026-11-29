@@ -4,9 +4,9 @@
 import '../../../css/viewer.css';
 
 import { useComputed, useSignalEffect } from '@preact/signals';
-import { useEffect, useId, useRef } from 'preact/hooks';
+import { useEffect, useRef } from 'preact/hooks';
 
-import { cx } from '../kit/format.ts';
+import { cx, useDomId } from '../kit/format.ts';
 import type { Preview } from './preview.ts';
 import { Rose } from '../rose.tsx';
 import type { Studio } from './store.ts';
@@ -94,7 +94,7 @@ function ViewTools({ pv }: { pv: Preview }) {
 
 /** Play/pause, restart, the time, scrub and speed. */
 function Transport({ st, pv, el }: Props & { el: { current: HTMLDivElement | null } }) {
-  const playing = st.playing.value, ids = [useId(), useId()], scrub = useRef<HTMLInputElement>(null);
+  const playing = st.playing.value, ids = [useDomId(), useDomId()], scrub = useRef<HTMLInputElement>(null);
   const scrubbing = useRef(false), text = useComputed(() => `${clock(pv.time.value)} / ${clock(pv.duration.value)}`);
   useSignalEffect(() => {
     const t = pv.time.value;

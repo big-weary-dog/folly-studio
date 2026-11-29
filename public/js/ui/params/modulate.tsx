@@ -16,6 +16,7 @@ import type { Param } from './param-model.ts';
 import { BeatClock } from './beat-clock.tsx';
 import { Drawer, useDrawer } from '../studio/drawer.tsx';
 import { Field } from '../kit/field.tsx';
+import { Segments } from '../kit/segments.tsx';
 import { boundValue, type ModCtx, normNow, NowBar, Wave } from './mod-live.tsx';
 
 export { BoundChip, type ModCtx } from './mod-live.tsx';
@@ -64,8 +65,6 @@ function ModPanel({ p, start, now, ctx, put, automate, card }: { p: Param; start
     setF(next);
     put(makeBinding(next, p) ?? (isBinding(start) ? undefined : start));
   };
-  const seg = (k: keyof BindingForm, opts: [string, string][]) => opts.map(([v, t]) => <button type="button"
-    class="btn small mod-seg" aria-pressed={f[k] === v} onClick={() => set({ [k]: v })}>{t}</button>);
   const num = (k: keyof BindingForm, name: string) => <input type="number" step="any" class="mod-num"
     aria-label={name} value={f[k]} onInput={(e) => set({ [k]: e.currentTarget.value })} />;
   const macro = (k: 'amount' | 'pace', name: string) => <select class="mod-macro" aria-label={name} value={f[k]}
@@ -83,10 +82,10 @@ function ModPanel({ p, start, now, ctx, put, automate, card }: { p: Param; start
     put(binding);
   }
   return <div class="mod-panel">
-    <div class="mod-kinds mod-segs" role="group" aria-label="Moved by" data-tour="mod-kinds">
-      {seg('mod', ctx.self ? SELF_KINDS : KINDS)}
-      {automate && <button type="button" class="btn small mod-seg" onClick={automate}
-        title="Create a lane in the timeline for this setting">Automate</button>}</div>
+    <Segments label="Moved by" pills class="mod-kinds mod-segs" tour="mod-kinds" value={f.mod}
+      options={ctx.self ? SELF_KINDS : KINDS} set={(mod) => set({ mod })}>
+      {automate && <button type="button" class="btn small seg-pill" onClick={automate}
+        title="Create a lane in the timeline for this setting">Automate</button>}</Segments>
     {f.mod === 'beats' && !ctx.self && <p class="mod-note">In time with the beat: the clock beside its field sets
       it per beat.</p>}
     {f.mod === '' && <p class="mod-note">{ctx.self ? 'Nothing moves it: you or a lane set it.'
@@ -94,7 +93,8 @@ function ModPanel({ p, start, now, ctx, put, automate, card }: { p: Param; start
     {f.mod === 'lfo' && <>
       <Wave f={f} p={p} ctx={ctx} />
       <Field label="Shape" tour="mod-shape">
-        <span class="mod-segs">{seg('shape', SHAPES.map((s) => [s, `${GLYPHS[s]} ${s}`]))}</span></Field>
+        <Segments label="Shape" pills class="mod-segs" value={f.shape} set={(shape) => set({ shape })}
+          options={SHAPES.map((s) => [s, `${GLYPHS[s]} ${s}`] as const)} /></Field>
       {f.shape === 'hold' && <Field label="Hold">{num('hold', 'Hold: the share of each cycle held')}
         <span class="mod-note">of each cycle, half at each end</span></Field>}
       <Field label="Rate" tour="mod-rate">{beats ? <input type="number" step="any" class="mod-num"

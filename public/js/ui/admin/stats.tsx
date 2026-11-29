@@ -7,6 +7,7 @@ import { api } from '../../api.ts';
 import type { BakeMode, StatsDay } from '../../../../shared/schemas/api.ts';
 import { mb, timeAgo } from '../kit/format.ts';
 import { Pending } from '../kit/field.tsx';
+import { Segments } from '../kit/segments.tsx';
 import { toast } from '../kit/toast.ts';
 import { useAction, useLoad } from '../kit/load.ts';
 import { usePhone } from '../phone/viewport.ts';
@@ -34,9 +35,8 @@ function Baking() {
   });
   if (!state) return <Pending error={error} />;
   return <>
-    <div class="seg" role="group" aria-label="Baking">
-      {MODES.map(([m, text]) => <button key={m} type="button" class="seg-btn" aria-pressed={state.mode === m}
-        disabled={busy} onClick={() => state.mode !== m && pick(m)}>{text}</button>)}</div>
+    <Segments label="Baking" options={MODES} value={state.mode} disabled={busy}
+      set={(m) => state.mode !== m && pick(m)} />
     <p class="field-hint">{MODES.find(([m]) => m === state.mode)![2]}</p>
     <p class="field-hint">{state.box.ok ? 'The render box runs on this server.' : state.box.reason}</p>
   </>;

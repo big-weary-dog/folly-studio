@@ -1,18 +1,19 @@
 // Sign up or log in (spec/http "Accounts and access").
-import { useEffect, useId, useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 
 import ACCOUNT from '../../../data/account.json' with { type: 'json' };
 import { api } from '../../api.ts';
 import { navigate, signedIn, user, type ViewProps } from '../session.ts';
-import { cx } from '../kit/format.ts';
+import { cx, useDomId } from '../kit/format.ts';
 import { Field } from '../kit/field.tsx';
+import { Segments } from '../kit/segments.tsx';
 import { Rose } from '../rose.tsx';
 import { startOnce } from '../tour/view.ts';
 
 export function Auth({ query }: ViewProps) {
   const [mode, setMode] = useState(query.get('mode') === 'signup' ? 'signup' : 'login');
   const [error, setError] = useState(''), [busy, setBusy] = useState(false);
-  const name = useRef<HTMLInputElement>(null), pass = useRef<HTMLInputElement>(null), errId = useId();
+  const name = useRef<HTMLInputElement>(null), pass = useRef<HTMLInputElement>(null), errId = useDomId();
   const signup = mode === 'signup';
   // Focus the first field with a mouse; on a phone that would throw the keyboard over the page.
   useEffect(() => { if (matchMedia('(pointer: fine)').matches) name.current?.focus(); }, []);
@@ -46,8 +47,6 @@ export function Auth({ query }: ViewProps) {
     }, pass.current);
   }
 
-  const tab = (m: string, text: string) => <button type="button" class="seg-btn" aria-pressed={mode === m}
-    onClick={() => { setMode(m); setError(''); }}>{text}</button>;
   return (
     <div class="auth">
       <div class="auth-art"><Rose detail="full" /></div>
@@ -58,8 +57,8 @@ export function Auth({ query }: ViewProps) {
         <p class="auth-lede">Build a look for the Folly — its arches, spires and sixteen-petal rose window —
           watch it come to life, tune it, and send it to the playa.</p>
         <form class="auth-form" novalidate aria-describedby={errId} onSubmit={submit}>
-          <div class="seg" role="group" aria-label="Log in or sign up">
-            {tab('login', 'Log in')}{tab('signup', 'Sign up')}</div>
+          <Segments label="Log in or sign up" value={mode} set={(m) => { setMode(m); setError(''); }}
+            options={[['login', 'Log in'], ['signup', 'Sign up']]} />
           <Field label="Username" stack>{(id) => <input id={id} ref={name} type="text" name="username"
             autocomplete="username" required autocapitalize="none" spellcheck={false}
             minlength={ACCOUNT.usernameMin} maxlength={ACCOUNT.usernameMax} />}

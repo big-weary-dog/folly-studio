@@ -2,7 +2,7 @@
 // colours lit along it; the field opens the pick tile, ∿ turns it, ↺), and the tile: the palette by role, a popover
 // on a wide screen; on a phone a sheet with the palette's roles and custom colours, the rest shown when set.
 import type { ComponentChildren } from 'preact';
-import { useId, useRef, useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 
 import type { Binding, Pick } from '../../../../shared/schemas/look.ts';
 import { isBinding } from '../../../../core/modulate.ts';
@@ -10,8 +10,12 @@ import { hexOfRgb } from '../../../../core/colour.ts';
 import { type PickBlend, plainRoles, stopsFor } from '../../../../core/picks.ts';
 import { DEFAULT_PALETTE, type PaletteHex, paletteColours } from '../../../../core/palette.ts';
 import { bindingText, fmt } from './binding-model.ts';
-import { cx, humanize } from '../kit/format.ts';
+import { cx, humanize, useDomId } from '../kit/format.ts';
 import { Field, Switch } from '../kit/field.tsx';
+import { IconButton } from '../kit/icon-button.tsx';
+import { Check } from '../kit/inputs.tsx';
+import { Segments } from '../kit/segments.tsx';
+import { type Help, ParamRow, Slot } from './param-row.tsx';
 import { placePopover } from './popover.ts';
 import { Scrub } from '../kit/scrub.tsx';
 import {
@@ -42,7 +46,7 @@ type Tile = { title: string; value: unknown; dflt: string; blend: PickBlend; col
 /** A button that opens the pick tile beside it (a sheet on a phone). */
 function PickButton({ id, label, class: cls, children, ...tile }: Tile & { id?: string; label: string; class: string;
   children: ComponentChildren }) {
-  const pop = useId(), btn = useRef<HTMLButtonElement>(null);
+  const pop = useDomId('pop-'), btn = useRef<HTMLButtonElement>(null);
   const place = (e: { newState: string; currentTarget: HTMLElement }) => placePopover(e, btn.current, 320, tile.narrow);
   return <>
     <button type="button" ref={btn} id={id} class={cls} popovertarget={pop} aria-label={label} title={label}>
@@ -78,13 +82,12 @@ function PickTile({ title, value, dflt, blend, colours, narrow, put }: Tile) {
   return <div class="pick-tile">
     <div class="pick-head"><strong>{title}</strong>
       <Strip stops={played(colours, value, dflt, blend)} smooth={smooth} />
-      <button type="button" class="icon-btn" aria-label="Close"
-        onClick={(e) => (e.currentTarget.closest('[popover]') as HTMLElement).hidePopover()}>×</button></div>
+      <IconButton text="×" label="Close"
+        onClick={(e) => (e.currentTarget.closest('[popover]') as HTMLElement).hidePopover()} /></div>
     {rolesOf(colours.palette).map(({ role, colours: list }) => {
       const s = roleState(edit, role);
-      return <div class="pick-role"><label class="pick-whole"><input type="checkbox" checked={s.whole}
-        indeterminate={!s.whole && s.slots.size > 0}
-        onChange={(e) => { e.currentTarget.checked = s.whole; set(toggleRole(edit, role)); }} />{role}</label>
+      return <div class="pick-role"><label class="pick-whole"><Check checked={s.whole}
+        indeterminate={!s.whole && s.slots.size > 0} set={() => set(toggleRole(edit, role))} />{role}</label>
       {cells([...list], (i) => s.whole || s.slots.has(i + 1), (i) => set(toggleSlot(edit, role, i + 1, list.length)),
         (i) => `${role}${i + 1}`)}</div>;
     })}
@@ -97,9 +100,9 @@ function PickTile({ title, value, dflt, blend, colours, narrow, put }: Tile) {
     {narrow ? chips.length > 0 && <p class="pick-chips">{chips.map((c) => <span class="param-chip">{c}</span>)}</p> : <>
       <Switch label="Alternate roles" class="pick-deal" checked={edit.deal} title="Deal the roles in turn (/)"
         onChange={(on) => set({ ...edit, deal: on })} />
-      <Field label="Blend">{(['step', 'smooth'] as const).map((b) => <button type="button" class="btn small pick-seg"
-        aria-pressed={(edit.blend ?? blend) === b} onClick={() => set({ ...edit, blend: b })}>{humanize(b)}</button>)}
-      </Field>
+      <Field label="Blend"><Segments label="Blend" pills value={edit.blend ?? blend}
+        options={(['step', 'smooth'] as const).map((b) => [b, humanize(b)] as const)}
+        set={(b) => set({ ...edit, blend: b })} /></Field>
       <Field label="Range" class="end">{(id) => <>
         <Scrub id={id} label="Range from" min={0} max={1} step={0.01} value={from}
           set={(v) => set({ ...edit, range: [Math.min(v, to), to] })} />
@@ -113,10 +116,6 @@ function PickTile({ title, value, dflt, blend, colours, narrow, put }: Tile) {
   </div>;
 }
 
-/** An empty button's place in a param's row, so the rows' boxes and buttons line up in columns. */
-export const Slot = () => <span class="param-slot" aria-hidden="true" />;
-/** A param's help as its row shows it (params.tsx useHelp): hover text, or an ⓘ and the text it opens. */
-export type Help = { title?: string; button?: ComponentChildren; hint?: ComponentChildren };
 type Turn = (now: number | Binding | undefined, put: (v: unknown) => void) => ComponentChildren;
 /** A colour param's row: its pick and colours (the tile), ∿ to move its rotate (`turn`: the button and its popover),
  * ↺ to reset it. */
@@ -126,12 +125,11 @@ export function PickRow({ label, turn, help = {}, tour, ...tile }: Omit<Tile, 't
   const smooth = (edit.blend ?? tile.blend) === 'smooth';
   const rotate = (v: unknown) => tile.put(editValue({ ...edit, rotate: typeof v === 'number' || isBinding(v) ? v
     : undefined }, tile.blend));
-  return <Field label={label} class="param end pick" title={help.title} hint={help.hint} tour={tour}>{(id) => <>
+  return <ParamRow label={label} class="pick" help={help} tour={tour} unused={!own}
+    reset={() => tile.put(undefined)}>{(id) => <>
     <PickButton {...tile} id={id} title={label} label={`${label}: ${editText(edit)}`} class="pick-btn">
       <span class="pick-text">{editText(edit).replace(/\//g, ' / ')}</span>
       <Strip stops={played(tile.colours, tile.value, tile.dflt, tile.blend)} smooth={smooth} />
     </PickButton>
-    <Slot />{turn(edit.rotate, rotate)}{help.button}
-    <button type="button" class={cx('param-reset', !own && 'unused')} title="Reset to default"
-      aria-label={`Reset ${label} to default`} onClick={() => tile.put(undefined)}>↺</button></>}</Field>;
+    <Slot />{turn(edit.rotate, rotate)}</>}</ParamRow>;
 }

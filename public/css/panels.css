@@ -8,24 +8,22 @@
 
 /* Ogive: two elliptical arcs spring upright from the sides and meet in a point, --arch tall.
    The piece is lead; its ::before, a came inside, is the glass. A mask can't show an outline,
-     so a focused arch lights its came instead. */ .btn.primary, :is(.main-nav, .seg) a[aria-current=page],
-     .tab[aria-pressed=true], .seg-btn[aria-pressed=true], .dock-tab[aria-pressed=true], .auth-card, .tp-play {
-     --arch: 12px; position: relative; isolation: isolate; background: var(--lead); }
-.btn.primary, :is(.main-nav, .seg) a[aria-current=page], .tab[aria-pressed=true], .seg-btn[aria-pressed=true],
-  .dock-tab[aria-pressed=true], .auth-card, .tp-play, .btn.primary::before,
-  :is(.main-nav, .seg) a[aria-current=page]::before, .tab[aria-pressed=true]::before,
-  .seg-btn[aria-pressed=true]::before, .dock-tab[aria-pressed=true]::before, .auth-card::before, .tp-play::before {
+     so a focused arch lights its came instead. */
+.btn.primary, :is(.main-nav, .seg) a[aria-current=page], .seg-btn[aria-pressed=true], .auth-card, .tp-play {
+  --arch: 12px; position: relative; isolation: isolate; background: var(--lead); }
+.btn.primary, :is(.main-nav, .seg) a[aria-current=page], .seg-btn[aria-pressed=true], .auth-card, .tp-play,
+  .btn.primary::before, :is(.main-nav, .seg) a[aria-current=page]::before, .seg-btn[aria-pressed=true]::before,
+  .auth-card::before, .tp-play::before {
   mask: radial-gradient(200% 115.5% at 200% 100%, #000 calc(100% - 1px), #0000) 0 0 / 50.2% var(--arch) no-repeat,
     radial-gradient(200% 115.5% at -100% 100%, #000 calc(100% - 1px), #0000) 100% 0 / 50.2% var(--arch) no-repeat,
     linear-gradient(#000 0 0) 0 var(--arch) / 100% 100% no-repeat; }
-.btn.primary::before, :is(.main-nav, .seg) a[aria-current=page]::before, .tab[aria-pressed=true]::before,
-  .seg-btn[aria-pressed=true]::before, .dock-tab[aria-pressed=true]::before, .auth-card::before, .tp-play::before {
+.btn.primary::before, :is(.main-nav, .seg) a[aria-current=page]::before, .seg-btn[aria-pressed=true]::before,
+  .auth-card::before, .tp-play::before {
   content: ''; position: absolute; inset: var(--came); z-index: -1;
   background: radial-gradient(110% 90% at 50% 15%, color-mix(in srgb, var(--tint) 30%, #0000), #0000 75%)
     color-mix(in srgb, var(--tint) 12%, var(--night-2)); }
 .btn.primary:focus-visible, :is(.main-nav, .seg) a[aria-current=page]:focus-visible,
-  .tab[aria-pressed=true]:focus-visible, .seg-btn[aria-pressed=true]:focus-visible,
-  .dock-tab[aria-pressed=true]:focus-visible, .tp-play:focus-visible {
+  .seg-btn[aria-pressed=true]:focus-visible, .tp-play:focus-visible {
   background: var(--focus); outline: none; }
 
 .dialog { --tint: var(--sand); width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 40px); padding: 0;

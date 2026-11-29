@@ -1,4 +1,5 @@
 // Small helpers every view shares: class names, words, times, sizes, ids and downloads.
+import { useState } from 'preact/hooks';
 
 /** Class names, skipping the falsy ones. */
 export const cx = (...names: unknown[]) => names.filter(Boolean).join(' ');
@@ -19,6 +20,11 @@ export function randomId(prefix = 'l') {
   crypto.getRandomValues(a);
   return prefix + a[0].toString(36) + a[1].toString(36).slice(0, 3);
 }
+
+/** A component's element id, kept across its renders. Not Preact's useId, which counts within a render root: the
+ * dialogs and the drawer are roots of their own, so its ids repeat the app's (a label there would name a control
+ * here). */
+export const useDomId = (prefix = 'id-') => useState(() => randomId(prefix))[0];
 
 export function timeAgo(when?: string | number) {
   const t = typeof when === 'number' ? when : Date.parse(when ?? '');
