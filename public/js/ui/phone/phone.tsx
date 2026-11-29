@@ -3,42 +3,41 @@
 import '../../../css/phone.css';
 
 import { signal } from '@preact/signals';
+import { useId } from 'preact/hooks';
 
+import { closeOnPick, placeMenu } from '../studio/menu.ts';
 import { cx, humanize, Switch } from '../kit.tsx';
 import type { Preview } from '../studio/preview.ts';
 import type { Studio, Tab } from '../studio/store.ts';
 
 const TABS: Tab[] = ['layers', 'look', 'more'];
 
-/** The layer whose settings Layers shows. */
-export function createPhone() {
-  return { drill: signal<string | null>(null) };
-}
-type Phone = ReturnType<typeof createPhone>;
+/** The layer whose settings Layers shows; the Studio clears it as it closes. */
+export const drill = signal<string | null>(null);
 
 /** The Studio's attributes for the light view: settings show while their layer stays the selected one. */
-export const phoneAttrs = (st: Studio, ph: Phone) => ({
-  'data-drill': ph.drill.value && ph.drill.value === st.selectedId.value ? '' : undefined });
+export const phoneAttrs = (st: Studio) => ({
+  'data-drill': drill.value && drill.value === st.selectedId.value ? '' : undefined });
 
 /** The tabs. */
-export function PhoneTabs({ st, ph }: { st: Studio; ph: Phone }) {
+export function PhoneTabs({ st }: { st: Studio }) {
   const tab = st.tab.value;
   return (
     <nav class="studio-tabs" aria-label="Studio panels">
       {TABS.map((id) => <button type="button" class="tab" data-tab={id}
         aria-pressed={tab === id}
-        onClick={() => { if (id === 'layers' && tab === 'layers') ph.drill.value = null; st.setTab(id); }}>
+        onClick={() => { if (id === 'layers' && tab === 'layers') drill.value = null; st.setTab(id); }}>
         {humanize(id)}</button>)}</nav>);
 }
 
 /** Tapping a layer's name (which selects it first) opens its settings. */
-export const openOnTap = (st: Studio, ph: Phone) => (e: MouseEvent) => {
-  if ((e.target as Element).closest('.layer-name')) ph.drill.value = st.selectedId.peek();
+export const openOnTap = (st: Studio) => (e: MouseEvent) => {
+  if ((e.target as Element).closest('.layer-name')) drill.value = st.selectedId.peek();
 };
 
 /** Over a layer's settings: back, name, mute, and a menu for solo and the selected module's reset. */
-export function SettingsHead({ st, ph }: { st: Studio; ph: Phone }) {
-  const l = st.selected.value;
+export function SettingsHead({ st }: { st: Studio }) {
+  const l = st.selected.value, menu = useId();
   if (!l) return null;
   const toggle = (set: typeof st.muted, word: string) => <button type="button"
     class={cx('ms-btn', word.toLowerCase())} aria-pressed={set.value.has(l.id)} aria-label={`${word} ${l.title}`}
@@ -46,20 +45,21 @@ export function SettingsHead({ st, ph }: { st: Studio; ph: Phone }) {
     onClick={() => st.toggle(set, l.id)}>{word}</button>;
   return (
     <div class="phone-head">
-      <button type="button" class="btn small ghost phone-back" onClick={() => { ph.drill.value = null; }}>
+      <button type="button" class="btn small ghost phone-back" onClick={() => { drill.value = null; }}>
         ‹ Layers</button>
       <h2 class="phone-title">{l.title || 'Layer'}</h2>
       <div class="phone-ms" role="group" aria-label="Layer actions">
         {toggle(st.muted, 'Mute')}
-        <details class="phone-layer-menu"><summary aria-label="Layer menu">•••</summary>
-          <div class="phone-layer-actions">{toggle(st.solo, 'Solo')}
-            <button class="btn small ghost" type="button" disabled={!st.module.value}
-              onClick={() => {
-                const m = st.module.peek();
-                if (m) st.editModule(l.id, m.id, () => ({ params: {} }));
-              }}>Reset all to defaults</button>
-          </div>
-        </details></div>
+        <button type="button" class="phone-layer-menu" popovertarget={menu} aria-haspopup="menu"
+          aria-label="Layer menu">•••</button>
+        <div class="menu phone-layer-actions" id={menu} popover="auto" onBeforeToggle={(e) => placeMenu(e, 'right')}
+          onClick={closeOnPick}>{toggle(st.solo, 'Solo')}
+          <button class="btn small ghost" type="button" disabled={!st.module.value}
+            onClick={() => {
+              const m = st.module.peek();
+              if (m) st.editModule(l.id, m.id, () => ({ params: {} }));
+            }}>Reset all to defaults</button>
+        </div></div>
     </div>);
 }
 
@@ -73,8 +73,5 @@ export function MorePane({ pv }: { pv: Preview }) {
         onChange={(on) => pv.setGhost(on)} />
       <Switch label="LEDs: every LED a dot in its exact colour, the lightest view" class="more-row" checked={leds}
         onChange={(on) => pv.setMode(on ? 'points' : 'playa')} />
-      <div class="field more-row" hidden={leds}><span>Quality</span>
-        <button type="button" class="btn small" onClick={pv.nextQuality}>{humanize(pv.quality.value)}
-          {pv.quality.value === 'auto' && pv.tier.value ? ` (${pv.tier.value})` : ''}</button></div>
     </div></section>);
 }

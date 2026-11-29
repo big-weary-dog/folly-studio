@@ -19,6 +19,7 @@ import {
 } from './model.ts';
 import { cleanBpm, cleanDuration } from '../timeline/model.ts';
 import { guestSave } from './guest-work.ts';
+import { PHONE } from '../phone/viewport.ts';
 
 /** The look as edited: what saves (saveBody), and where it came from. */
 export interface Draft { id: string | null; title: string; summary: string; layers: Layer[]; duration: number;
@@ -45,7 +46,6 @@ export function saveBody(l: Draft) {
 }
 
 export function createStudio(me: User | null) {
-  const NARROW = matchMedia('(max-width: 899px)');
   const look = signal<Draft>({ id: null, title: 'Untitled look', summary: '', layers: [], duration: 30, bpm: null,
     shared: false, owner: me?.id, ownerName: me?.username, globals: {} });
   const server = signal<Look | null>(null);   // as the server last sent it (bake, reviewed, …); null until saved
@@ -66,7 +66,7 @@ export function createStudio(me: User | null) {
     const l = groupsFor.value && look.value.layers.find((x) => x.id === groupsFor.value);
     return l ? JSON.stringify([l.groups ?? null, l.tags ?? null]) : null;
   });
-  const narrow = signal(NARROW.matches);
+  const narrow = signal(PHONE.matches);
   const knownDock = (d: string | null): Dock => (d === 'look' ? d : 'timeline');
   const dock = signal(knownDock(pref('studio.dock'))), wasFolded = pref('studio.dockFolded');
   const knownTab = (id: string | null): Tab => (TABS.includes(id as Tab) ? id as Tab : 'layers');
@@ -279,14 +279,16 @@ export function createStudio(me: User | null) {
           ({ look: from } = await api.createLook({ ...b, bpm: b.bpm || undefined }));
           if (live()) {
             replaceUrl(`/studio/${encodeURIComponent(from.id)}`);
-            toast('Saved.', { kind: 'ok' });
+            if (narrow.peek()) toast('Saved.', { kind: 'ok' });   // a laptop's bar says so
           }
         } else {
           const hadBake = !!server.value?.bake;
           ({ look: from } = await api.updateLook(L.id as string, { ...b, ...extra }));
           const cleared = hadBake && !from.bake;
-          if (live()) toast(cleared ? 'Saved. The old bake was cleared: bake again to check it.' : 'Saved.',
-            { kind: cleared ? 'info' : 'ok' });
+          if (live() && (cleared || narrow.peek())) {
+            toast(cleared ? 'Saved. The old bake was cleared: bake again to check it.' : 'Saved.',
+              { kind: cleared ? 'info' : 'ok' });
+          }
         }
         batch(() => {
           look.value = { ...look.value, id: from.id, ...(rev === since ? { title: b.title } : {}),
@@ -330,11 +332,11 @@ export function createStudio(me: User | null) {
   const failed = (err: unknown, prefix = '') => {
     toast(`${prefix}${(err as Error).message}`, { kind: 'error' });
   };
-  const onNarrow = () => { narrow.value = NARROW.matches; };
-  NARROW.addEventListener('change', onNarrow);
+  const onNarrow = () => { narrow.value = PHONE.matches; };
+  PHONE.addEventListener('change', onNarrow);
   return Object.assign(st, { dispose: () => {
     open = false;
-    NARROW.removeEventListener('change', onNarrow);
+    PHONE.removeEventListener('change', onNarrow);
   } });
 }
 export type Studio = ReturnType<typeof createStudio>;

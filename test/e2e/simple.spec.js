@@ -20,10 +20,10 @@ test('a new account\'s Studio is Simple until Advanced editing is on', async ({ 
   await page.getByRole('button', { name: 'Export', exact: true }).click();
   const items = page.getByRole('menuitem');
   await expect(items).toHaveText(['Export look file', 'Check & bake…']);
+  await page.keyboard.press('Tab');
   await expect(items.first()).toBeFocused();
-  await page.keyboard.press('ArrowUp');
-  await expect(items.last()).toBeFocused();
   await page.keyboard.press('Escape');
+  await expect(items.first()).toBeHidden();
 
   await page.locator('#user-menu-btn').click();
   await page.getByRole('button', { name: 'Advanced editing' }).click();

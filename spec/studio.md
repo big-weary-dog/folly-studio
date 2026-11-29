@@ -105,8 +105,8 @@ what the Studio saves the API accepts.
   the same panel (‹ Layers back, its name, mute, the layer menu, plays on, module selector and params).
   The light view hides
   blend, level, solo and moving up or down on the rows, the layer and module names in the settings, the
-  3D view's style buttons. More holds the 3D view's Show unlit, LEDs
-  and quality. On a phone the preview starts without
+  3D view's style buttons. More holds the 3D view's Show unlit and LEDs; the realistic view's quality is always
+  Auto (spec/rig "The 3D view"). On a phone the preview starts without
   Show unlit, the Playa view drops the scaffold lines, and Points draws at a pixel ratio of 1.
 - **Colours** (`ui/params/picks.tsx`, `ui/params/pick-model.ts`; spec/library "Palettes"): a colour param is one row like a number's: its pick in
   a field the size of a number's (`kit.tsx` Scrub), its text over the colours it plays (the field opens the pick

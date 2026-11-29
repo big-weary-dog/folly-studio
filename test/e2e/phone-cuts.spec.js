@@ -39,10 +39,10 @@ for (const width of [360, 390, 430]) {
     await expect(page.getByRole('link', { name: 'My looks', exact: true })).toBeVisible();
     await page.locator('#nav-toggle').click();
     await expect(page.getByRole('textbox', { name: 'Look title', exact: true })).toBeHidden();
-    await page.locator('.phone-look-menu > summary').click();
+    await page.locator('.phone-look-menu').click();
     await page.getByRole('textbox', { name: 'Look title', exact: true }).fill('Phone performance renamed');
     await expect(page.getByRole('button', { name: 'History', exact: true })).toBeVisible();
-    await page.locator('.phone-look-menu > summary').click();
+    await page.locator('.phone-look-menu').click();
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect.poll(async () => (await (await page.request.get(`${studio.origin}/api/looks/${look.id}`))
       .json()).look.title).toBe('Phone performance renamed');

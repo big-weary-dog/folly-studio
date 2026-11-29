@@ -1,7 +1,7 @@
 // The Studio's panes: toolbar, groups, the 3D view, layers and settings, the bottom dock (timeline and look tabs, a
 // fold toggle, the splitter that sizes it), and the phones' tabs. The timeline and the Look panel sit in the
 // dock on a wide screen; phones keep Layers, Look and More. Check & bake opens from Export on laptop.
-import { useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useId, useRef, useState } from 'preact/hooks';
 
 import { mayBake, openBake } from './bake.tsx';
 import { ChainPane } from '../chain/chain.tsx';
@@ -10,17 +10,18 @@ import { DrawerSlot } from './drawer.tsx';
 import { cx, Field, humanize, lazy, Switch, useLazy } from '../kit.tsx';
 import { HistoryButton } from '../history/button.tsx';
 import { LayersPane } from '../layers/layers.tsx';
+import { closeOnPick, placeMenu } from './menu.ts';
 import { loadPalettes } from './model.ts';
 import type { Preview } from './preview.ts';
 import { PreviewPane } from './preview-view.tsx';
 import { advanced, navigate, user } from '../session.ts';
-import { onSideHead, SideDivider } from './side-panels.tsx';
+import { SideDivider } from './side-panels.tsx';
 import { Splitter } from './splitter.tsx';
 import type { Dock, Studio } from './store.ts';
 import { Timeline } from '../timeline/timeline.tsx';
 import type { TimelineState } from '../timeline/state.ts';
 import { TimelineTools } from '../timeline/tools.tsx';
-import { createPhone, MorePane, openOnTap, phoneAttrs, PhoneTabs, SettingsHead } from '../phone/phone.tsx';
+import { drill, MorePane, openOnTap, phoneAttrs, PhoneTabs, SettingsHead } from '../phone/phone.tsx';
 
 type Props = { st: Studio; pv: Preview; tl: TimelineState };
 const exporter = lazy(() => import('./export.tsx'));
@@ -28,13 +29,14 @@ const exporter = lazy(() => import('./export.tsx'));
 /** The panes. It reads only what rarely changes, so an edit redraws the panes that show it, not the Studio. */
 export function StudioLayout({ st, pv, tl, els }: Props & { els: Record<string, HTMLElement> }) {
   const narrow = st.narrow.value, root = useRef<HTMLDivElement>(null), side = useRef<HTMLDivElement>(null);
-  const [resizing, setResizing] = useState(false), [ph] = useState(createPhone);
+  const [resizing, setResizing] = useState(false);
+  useEffect(() => () => { drill.value = null; }, []);
   // What shows (spec/studio "Simple", "Phones"): a phone's light view, or on a laptop Simple unless Advanced.
   const detail = narrow ? 'light' : advanced.value ? 'full' : 'simple';
   return (
     <div ref={root} class={cx('studio', st.folded.value && 'dock-folded', st.dirty.value && 'is-dirty',
       st.baked.value && 'is-baked', resizing && 'resizing')} data-tab={st.tab.value}
-      data-dock={detail === 'simple' ? 'look' : st.dock.value} data-detail={detail} {...phoneAttrs(st, ph)}>
+      data-dock={detail === 'simple' ? 'look' : st.dock.value} data-detail={detail} {...phoneAttrs(st)}>
       <Bar st={st} pv={pv} />
       {st.copyOnSave.value && <div class="studio-notice" role="note"><strong>From the gallery</strong>
         {` — “${st.server.value?.title}” by ${st.server.value?.ownerName || 'someone else'}. Play with it freely; `
@@ -42,10 +44,10 @@ export function StudioLayout({ st, pv, tl, els }: Props & { els: Record<string, 
       <PreviewPane st={st} pv={pv} els={els} />
       <Splitter box={root} pane=".pane-dock" prop="--dock-h" keep="studio.split" min={15} max={75} rest={36}
         grows={-1} class="splitter" label="Resize the bottom panel" onResizing={setResizing} />
-      <PhoneTabs st={st} ph={ph} />
+      <PhoneTabs st={st} />
       <div class="side" data-pane="layers" data-side={narrow ? undefined : st.side.value} ref={side}
-        onClick={narrow ? openOnTap(st, ph) : (e) => onSideHead(st, e)}>
-        <LayersPane st={st} pv={pv} />{narrow ? <SettingsHead st={st} ph={ph} /> : <SideDivider box={side} />}
+        onClick={narrow ? openOnTap(st) : undefined}>
+        <LayersPane st={st} pv={pv} />{narrow ? <SettingsHead st={st} /> : <SideDivider box={side} />}
         <ChainPane st={st} pv={pv} /></div>
       {!narrow && <DockPane st={st} pv={pv} tl={tl} />}
       {narrow && <LookTab st={st} />}
@@ -91,7 +93,7 @@ function Describe({ st, box }: { st: Studio; box?: boolean }) {
 }
 
 function Bar({ st, pv }: { st: Studio; pv: Preview }) {
-  const L = st.look.value, dirty = st.dirty.value, copy = st.copyOnSave.value;
+  const L = st.look.value, dirty = st.dirty.value, copy = st.copyOnSave.value, menu = useId();
   const state = st.saving.value ? 'Saving…' : copy ? (dirty ? 'Edited' : 'Gallery look')
     : !L.id ? 'Not saved yet' : dirty ? 'Unsaved changes' : 'Saved';
   const title = (
@@ -105,10 +107,12 @@ function Bar({ st, pv }: { st: Studio; pv: Preview }) {
   );
   return (
     <div class="studio-bar">
-      <div class="bar-title">{st.narrow.value ? <details class="phone-look-menu">
-        <summary aria-label={`Look details: ${L.title || 'Untitled look'}`}>{L.title || 'Untitled look'}</summary>
-        <div class="phone-look-details">{title}<HistoryButton st={st} /></div>
-      </details> : <div class="bar-words">{title}<Describe st={st} /></div>}
+      <div class="bar-title">{st.narrow.value ? <>
+        <button type="button" class="phone-look-menu" popovertarget={menu}
+          aria-label={`Look details: ${L.title || 'Untitled look'}`}>{L.title || 'Untitled look'}</button>
+        <div class="menu phone-look-details" id={menu} popover="auto" onBeforeToggle={(e) => placeMenu(e, 'left')}
+          onClick={closeOnPick}>{title}<HistoryButton st={st} /></div>
+      </> : <div class="bar-words">{title}<Describe st={st} /></div>}
         <span class="save-state" aria-live="polite" data-state={dirty || !L.id ? 'dirty' : 'clean'}>{state}</span>
       </div>
       <div class="bar-actions">{!st.narrow.value && <HistoryButton st={st} />}
@@ -120,33 +124,15 @@ function Bar({ st, pv }: { st: Studio; pv: Preview }) {
 }
 
 function ExportMenu({ st, pv }: { st: Studio; pv: Preview }) {
-  const [open, setOpen] = useState(false), menu = useRef<HTMLDivElement>(null), btn = useRef<HTMLButtonElement>(null);
-  const bakes = mayBake(st);
-  useLayoutEffect(() => {
-    if (!open) return undefined;
-    (menu.current?.querySelector('button') as HTMLElement | null)?.focus();
-    const outside = (e: MouseEvent) => { if (!(e.target as Element).closest('.menu-wrap')) setOpen(false); };
-    document.addEventListener('click', outside);
-    return () => document.removeEventListener('click', outside);
-  }, [open]);
-  const item = (text: string, run: () => void) => <button type="button" role="menuitem"
-    onClick={() => { setOpen(false); run(); }}>{text}</button>;
-  const onKey = (e: KeyboardEvent) => {
-    const items = [...(menu.current?.querySelectorAll('button') || [])];
-    const i = items.indexOf(document.activeElement as HTMLButtonElement);
-    if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
-    else if (e.key === 'Escape') { e.preventDefault(); setOpen(false); btn.current?.focus(); }
-  };
-  return (
-    <div class="menu-wrap">
-      <button type="button" class="btn" ref={btn} aria-haspopup="true" aria-expanded={open}
-        onClick={() => setOpen(!open)}>Export</button>
-      <div class="menu" role="menu" ref={menu} hidden={!open} onKeyDown={onKey}>
-        {item('Export look file', () => exporter().then((m) => m.exportJson(st)))}
-        {bakes && item('Check & bake…', () => openBake(st, pv))}
-      </div>
-    </div>);
+  const menu = useId();
+  return (<>
+    <button type="button" class="btn export-btn" popovertarget={menu} aria-haspopup="menu">Export</button>
+    <div class="menu export-menu" id={menu} role="menu" popover="auto" onBeforeToggle={(e) => placeMenu(e, 'right')}
+      onClick={closeOnPick}>
+      <button type="button" role="menuitem" onClick={() => exporter().then((m) => m.exportJson(st))}>
+        Export look file</button>
+      {mayBake(st) && <button type="button" role="menuitem" onClick={() => openBake(st, pv)}>Check & bake…</button>}
+    </div></>);
 }
 
 const DOCKS: Dock[] = ['timeline', 'look'];

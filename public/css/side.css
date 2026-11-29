@@ -1,6 +1,5 @@
 /* The Studio's side on a wide screen (js/ui/studio/side-panels.tsx): Layers over Settings with a divider between them,
-   or one panel taking the column and the other folded to its head. Its title folds it, the tinted mark turned a
-   chevron; ⤢ ends its head. Phones keep their tabs. */
+   or one folded to its head by its title, the tinted mark turned a chevron. Phones keep their tabs. */
 .side-fold { display: flex; align-items: center; gap: 8px; margin: -4px -6px; padding: 4px 6px; color: inherit;
   font: inherit; letter-spacing: inherit; text-transform: inherit; background: none; border: 0; border-radius: 4px;
   cursor: pointer; }
@@ -9,8 +8,6 @@
   border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .15s; }
 .side-fold[aria-expanded=false]::before { margin: 0 3px 0 0; transform: rotate(-45deg); }
 .side .pane-title:has(.side-fold)::before { display: none; }
-.side-expand { margin-left: auto; width: var(--hit, 26px); height: var(--hit, 26px); flex: none; font-size: 15px; }
-.pane-tools + .side-expand { margin-left: 0; }
 .side-divider { position: relative; flex: none; height: 7px; background: var(--lead); cursor: row-resize;
   touch-action: none; }
 .side-divider::after { content: ''; position: absolute; inset: 1px calc(50% - 16px);
@@ -18,7 +15,7 @@
 .side-divider:hover::after, .side-divider:focus-visible::after {
   background-image: radial-gradient(circle, var(--amber) 0 1.5px, #0000 2px); }
 @media (min-width: 900px) {
-  .side .pane-head { gap: 6px; padding-right: 6px; cursor: pointer; }
+  .side .pane-head { gap: 6px; padding-right: 6px; }
   .side .pane-tools .icon-btn { width: var(--hit, 28px); }
   .side[data-side=split] .pane-params { border-top: 0; }
   .side.sized[data-side=split] .pane-layers { flex: 0 0 var(--layers-h); max-height: none; }

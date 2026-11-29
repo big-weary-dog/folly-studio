@@ -20,7 +20,7 @@
 .hstep.is-ahead .hstep-btn { opacity: .42; }
 .hstep.is-ahead .hstep-label { text-decoration: line-through rgb(255 236 214 / .25); }
 .k-saved .hstep-sub { color: var(--cobalt-t); }
-.history-hint { margin: 10px 2px 0; color: var(--text-3); font-size: 12px; line-height: 1.45; }
+.history-hint { margin: 10px 2px 0; line-height: 1.45; }
 .version-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
 .version-top .pane-hint { flex: 1 1 160px; margin: 0; }
 .version-btns { display: flex; flex: none; align-items: center; gap: 2px; }

@@ -1,6 +1,6 @@
-// The 3D view's pane: the canvas the viewer draws on, the camera views, Show unlit, Venue, LEDs and the realistic
-// view's quality (Auto: by device, then stepping down while frames are slow), the messages over the view (loading,
-// baked frames, the flash guard), and the transport. The time and the stats are signals bound straight to their text.
+// The 3D view's pane: the canvas the viewer draws on, the camera views, Show unlit, Venue and LEDs, the messages
+// over the view (loading, baked frames, the flash guard), and the transport. The time is a signal bound straight to
+// its text.
 import '../../../css/viewer.css';
 
 import { useComputed, useSignalEffect } from '@preact/signals';
@@ -37,7 +37,8 @@ export function PreviewPane({ st, pv, els }: Props & { els: Record<string, HTMLE
   useEffect(measure, [views.length]);
   return (
     <section class="pane pane-viewer" aria-label="Preview" ref={pane}>
-      <div class="viewer" ref={(el) => { if (el) els.viewer = el; }}>
+      <div class="viewer" data-tier={pv.mode.value === 'playa' ? pv.tier.value : undefined}
+        ref={(el) => { if (el) els.viewer = el; }}>
         <canvas class="viewer-canvas" tabindex={0} data-tour="preview"
           ref={(el) => { if (el) els.canvas = el; }} aria-label={'3D preview. '
           + 'Drag to orbit, scroll or pinch to zoom, right-drag or two fingers to pan, double-click to reset. With '
@@ -55,7 +56,6 @@ export function PreviewPane({ st, pv, els }: Props & { els: Record<string, HTMLE
             onChange={(e) => { if (e.currentTarget.value) pv.viewer?.setView(e.currentTarget.value); }}>
             {views.map((name) => <option value={name}>{cap(name)}</option>)}
             {views.length > 0 && <option value="" disabled>Free camera</option>}</select>
-          {views.length > 0 && <ViewTools pv={pv} />}
         </div>
         <div class={cx('viewer-msg', msg?.error && 'error')} role="status" hidden={!msg}>
           {msg && !msg.error && <Rose detail="full" class="rose-loader" />}{msg?.text}</div>
@@ -68,39 +68,28 @@ export function PreviewPane({ st, pv, els }: Props & { els: Record<string, HTMLE
     </section>);
 }
 
-/** Over a look that flashes fast: dimmed, with Show it anyway and Don't dim for me; or, when this person turned
- * dimming off, a note that turns it back on. */
+/** Over a look that flashes fast: dimmed, with Show it anyway (kept dimmed under reduced motion). */
 function FlashBanner({ pv }: { pv: Preview }) {
-  const dimmed = pv.dimmed.value, off = pv.flashing.value && !pv.dimFlashes.value;
   return (
-    <div class={cx('viewer-msg flash-banner', off && 'off')} role="status" hidden={!dimmed && !off}>
-      <span class="flash-text">{off ? 'Flashing quickly: not dimmed for you.'
-        : REDUCE.matches ? 'This look flashes quickly, so it stays dimmed: your device asks for reduced motion.'
+    <div class="viewer-msg flash-banner" role="status" hidden={!pv.dimmed.value}>
+      <span class="flash-text">{REDUCE.matches
+        ? 'This look flashes quickly, so it stays dimmed: your device asks for reduced motion.'
         : 'This look flashes quickly. Show it anyway?'}</span>
-      <button type="button" class="btn small" hidden={off || REDUCE.matches} onClick={pv.showAnyway}>
-        Show it anyway</button>
-      <button type="button" class="btn small ghost" title={off ? 'Dim fast-flashing previews again'
-        : 'Stop dimming fast-flashing previews for you, on this browser'}
-        onClick={() => pv.setDimFlashes(off)}>{off ? 'Dim it' : 'Don\u2019t dim for me'}</button>
+      <button type="button" class="btn small" hidden={REDUCE.matches} onClick={pv.showAnyway}>Show it anyway</button>
     </div>);
 }
 
-/** Show unlit (unlit LEDs shown faintly), Venue (props round the rig), LEDs (every LED a point, not the realistic
- * view) and the realistic view's quality. */
+/** Show unlit (unlit LEDs shown faintly), Venue (props round the rig) and LEDs (every LED a point, not the realistic
+ * view). */
 function ViewTools({ pv }: { pv: Preview }) {
-  const quality = pv.quality.value, tier = pv.tier.value, leds = pv.mode.value === 'points';
+  const leds = pv.mode.value === 'points';
   return <>
     <button type="button" class="view-btn unlit-btn" title="Show unlit LEDs faintly" aria-pressed={pv.ghost.value}
       onClick={() => pv.setGhost(!pv.ghost.peek())}>Show unlit</button>
     <button type="button" class="view-btn venue-btn" title="Show the venue round the rig: walls, walkways, ground"
       aria-pressed={pv.venue.value} onClick={() => pv.setVenue(!pv.venue.peek())}>Venue</button>
-    <div class="view-modes" role="group" aria-label="Render style">
-      <button type="button" class="view-btn leds-btn" aria-pressed={leds} onClick={() => pv.setMode(leds ? 'playa'
-        : 'points')} title="Every LED a point of light, in its exact colour: the lightest view">LEDs</button>
-      <button type="button" class="view-btn quality-btn" hidden={leds} onClick={pv.nextQuality}
-        title={`Quality: ${quality}${tier && quality === 'auto' ? `, now ${tier}` : ''}. Click to change.`}>
-        {cap(quality)}</button>
-    </div></>;
+    <button type="button" class="view-btn leds-btn" aria-pressed={leds} onClick={() => pv.setMode(leds ? 'playa'
+      : 'points')} title="Every LED a point of light, in its exact colour: the lightest view">LEDs</button></>;
 }
 
 /** Play/pause, restart, the time, scrub and speed. */
@@ -128,6 +117,5 @@ function Transport({ st, pv, el }: Props & { el: { current: HTMLDivElement | nul
       <select id={ids[1]} class="tp-speed" value={String(st.speed.value)}
         onChange={(e) => { st.speed.value = Number(e.currentTarget.value); }}>
         {[0.25, 0.5, 1, 2, 4].map((s) => <option value={String(s)}>{s}×</option>)}</select>
-      <span class="tp-stats" aria-hidden="true">{pv.stats}</span>
     </div>);
 }
