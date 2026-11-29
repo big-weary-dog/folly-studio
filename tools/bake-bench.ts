@@ -6,18 +6,17 @@
 //   npm run bake-bench -- [--seconds 30] [fire preset:plasma]
 //
 // Per look: the seconds baked, the wall time, seconds of bake per second of look, and frames baked per second.
+import { parseArgs } from 'node:util';
+
 import { configOf } from '../src/config.ts';
 import { createRenderBox } from '../src/render-box.ts';
 import { libraryLooks, resolveLook } from './bench-looks.ts';
 
 const FPS = 40;
-const args = process.argv.slice(2);
-const flag = (name: string, fallback: string) => {
-  const i = args.indexOf(name);
-  return i >= 0 ? args.splice(i, 2)[1]! : fallback;
-};
-const seconds = Number(flag('--seconds', '30'));
-const looks = args.length ? args : ['fire', 'preset:plasma'];
+const { values, positionals } = parseArgs({ options: { seconds: { type: 'string', default: '30' } },
+  allowPositionals: true });
+const seconds = Number(values.seconds);
+const looks = positionals.length ? positionals : ['fire', 'preset:plasma'];
 const library = new Map(libraryLooks().map((l) => [l.id, l]));
 
 const box = createRenderBox({ config: configOf(process.env), seconds,

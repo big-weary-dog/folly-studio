@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { afterAll, test } from 'vitest';
+import { test } from 'vitest';
 import { writeFseq, writeFseqHeader } from '../core/fseq.ts';
 import { bakeFile, bakeLoop } from '../render-box/renderer.ts';
+import { tmpDir } from './fixtures/tmp.js';
 
-const dir = mkdtempSync(path.join(tmpdir(), 'bake-stream-'));
-afterAll(() => rmSync(dir, { recursive: true, force: true }));
+const dir = tmpDir('bake-stream');
 
 test('streaming a stateful bake produces exactly the buffered writer bytes and errors', () => {
   const frames = 81, ranges = [[3, 6], [500, 3]], uniqueId = 123n;

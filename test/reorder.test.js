@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 
 import { describe, test } from 'vitest';
 
-import { compileLayer, prepareLayer, prepareScene, renderFrame } from '../core/pattern-core.ts';
+import { prepareScene, renderFrame } from '../core/pattern-core.ts';
 import { tagMask, tagParts } from '../core/scene.ts';
-import { at, COG, layerOf } from './fixtures/layers.js';
+import { at, COG, layerOf, prepared } from './fixtures/layers.js';
 import { libraryCode as lib } from './fixtures/patterns.js';
 
 /** A rig of fixtures [id, tags, points] (y up, z right), a group each under `all`. */
@@ -26,7 +26,7 @@ const line = (n, at) => Array.from({ length: n }, (_, i) => at(i));
 function probe(S, expr) {
   const code = `function pixel(p) { return [${expr}, 0, 0]; }`;
   const layer = { id: 'l', modules: [{ id: 'm', kind: 'source', code }] };
-  const L = prepareLayer(S, layer, compileLayer(layer));
+  const L = prepared(S, layer);
   assert.deepEqual(renderFrame(S, [L], 0).errors, []);
   return Array.from(L.idx, (_, j) => L.buf[4 * j]);
 }
@@ -105,7 +105,7 @@ describe('mask scatter', () => {
   const look = (maskCode, params) => {
     const layer = { id: 'l', modules: [{ id: 's', kind: 'source', ref: 'clouds', code: lib('clouds'), params: {} },
       { id: 'm', kind: 'filter', code: maskCode, params: { by: 'self', ...params } }] };
-    const L = prepareLayer(COG, layer, compileLayer(layer));
+    const L = prepared(COG, layer);
     return Float32Array.from(renderFrame(COG, [L], 1.5).rgb);
   };
 

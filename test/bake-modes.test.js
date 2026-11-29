@@ -12,18 +12,17 @@ import { parseFseq } from '../src/frames.ts';
 import { createRenderBox } from '../src/render-box.ts';
 import { signup } from './fixtures/app.js';
 import { fakeBox } from './fixtures/box.js';
+import { comp } from './fixtures/layers.js';
+import { libraryCode } from './fixtures/patterns.js';
 import { fx, layer, startApp, useFixture } from './fixtures/server.js';
 import { quiet } from './fixtures/quiet.js';
 
 useFixture();
 const PUBLIC = fileURLToPath(new URL('../public/', import.meta.url));
-const PATTERNS = path.join(PUBLIC, 'patterns');
-const source = (name) => fs.readFileSync(path.join(PATTERNS, `${name}.js`), 'utf8');
-const WASH = source('colour-wash'), BARS = source('bars');
-const comp = (layers) => ({ id: 'k', kind: 'composite', title: 'Comp', code: '', params: {}, layers });
+const WASH = libraryCode('colour-wash'), BARS = libraryCode('bars');
 const COMPOSED = { id: 'l2', title: 'Mix', groups: ['cathedral'], blend: 'add', level: 1, modules: [comp([
-  { id: 's1', title: 'Wash', modules: [{ id: 'a', kind: 'source', title: 'Wash', code: WASH }] },
-  { id: 's2', title: 'Bars', modules: [{ id: 'b', kind: 'source', title: 'Bars', code: BARS }] }])] };
+  [{ id: 'a', kind: 'source', title: 'Wash', code: WASH }],
+  [{ id: 'b', kind: 'source', title: 'Bars', code: BARS }]])] };
 const libLayer = (code, extra = {}) => ({ id: 'l1', title: 'Wash', code, params: {}, groups: [], blend: 'add',
   level: 1, ...extra });
 

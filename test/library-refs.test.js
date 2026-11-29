@@ -13,12 +13,11 @@ import { libraryRefs } from '../src/library-refs.ts';
 import { createLoaders } from '../src/static.ts';
 import { createStore } from '../src/store.ts';
 import { signup } from './fixtures/app.js';
+import { libraryCode as file } from './fixtures/patterns.js';
 import { fx, startApp, useFixture } from './fixtures/server.js';
 
 useFixture();
 const publicDir = fileURLToPath(new URL('../public/', import.meta.url));
-const patterns = path.join(publicDir, 'patterns');
-const file = (name) => readFileSync(path.join(patterns, `${name}.js`), 'utf8');
 const git = (spec) => execFileSync('git', ['show', spec], { cwd: publicDir, encoding: 'utf8' });
 const { loadLibrary } = createLoaders(publicDir, { log: { warn() {} } });
 const refs = libraryRefs(loadLibrary);

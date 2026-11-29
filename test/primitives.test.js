@@ -4,24 +4,23 @@ import assert from 'node:assert/strict';
 
 import { describe, test } from 'vitest';
 
-import { compileLayer, prepareLayer, prepareScene, renderFrame, tagCentres } from '../core/pattern-core.ts';
+import { prepareScene, renderFrame, tagCentres } from '../core/pattern-core.ts';
 import { fade } from './fixtures/oklab.js';
 import { folly, mini } from './fixtures/rigs.js';
-import { libraryCode as lib } from './fixtures/patterns.js';
+import { mod, prepared } from './fixtures/layers.js';
+import { near } from './fixtures/near.js';
 
 // A probe source that says what it reads: three of the pixel's fields as its colour.
 const probe = (a, b, c) => ({ id: 'p', kind: 'source',
   code: `function pixel(q) { return [q.${a}, q.${b}, q.${c}]; }` });
-const mod = (name, kind, params = {}, extra = {}) => ({ id: name, kind, code: lib(name), params, ...extra });
 /** The chain on `groups` of `scene` at t: each of its LEDs' colour, and the layer. */
 function run(scene, modules, groups, t = 1.25) {
   const layer = { id: 'l', groups, modules };
-  const L = prepareLayer(scene, layer, compileLayer(layer));
+  const L = prepared(scene, layer);
   const { rgb, errors } = renderFrame(scene, [L], t);
   assert.deepEqual(errors, []);
   return { L, at: (k) => [rgb[3 * k], rgb[3 * k + 1], rgb[3 * k + 2]], alpha: (j) => L.buf[4 * j + 3] };
 }
-const near = (a, b, eps, what) => assert.ok(Math.abs(a - b) <= eps, `${what}: ${a} ≉ ${b}`);
 
 for (const [rigName, rig] of Object.entries({ folly, mini })) {
   const scene = prepareScene(rig);
@@ -30,7 +29,7 @@ for (const [rigName, rig] of Object.entries({ folly, mini })) {
       const layer = { id: 'l', groups: [],
         modules: [mod('anchor', 'warp'), mod('polar', 'warp'), probe('lx', 'ly', 'r'), mod('blur', 'filter'),
           mod('edge-fade', 'filter')] };
-      const L = prepareLayer(scene, layer, compileLayer(layer)), { rgb, errors } = renderFrame(scene, [L], 1.25);
+      const L = prepared(scene, layer), { rgb, errors } = renderFrame(scene, [L], 1.25);
       assert.deepEqual(errors, []);
       assert.equal(L.idx.length, 0);
       assert.ok(rgb.every((v) => v === 0));

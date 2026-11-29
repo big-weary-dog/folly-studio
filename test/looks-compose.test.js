@@ -3,7 +3,6 @@
 // start.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,13 +12,14 @@ import { afterAll, beforeAll, describe, test } from 'vitest';
 import { layersHash, renderFields } from '../src/bake.ts';
 import { signup } from './fixtures/app.js';
 import { fakeBox } from './fixtures/box.js';
+import { libraryCode } from './fixtures/patterns.js';
 import { fx, PIXEL, startApp, useFixture } from './fixtures/server.js';
 
 useFixture();
 const PUBLIC = fileURLToPath(new URL('../public/', import.meta.url));
 /** A layer as a read gives it: each module's code filled from the library. */
 const filled = (layer) => ({ ...layer, modules: layer.modules.map((m) => ({ ...m,
-  code: readFileSync(path.join(PUBLIC, 'patterns', `${m.ref}.js`), 'utf8') })) });
+  code: libraryCode(m.ref) })) });
 const chain = (extra = {}) => ({ id: 'l1', title: 'Chain', groups: ['cathedral'], modules: [
   { id: 'a', kind: 'source', title: 'A', ref: 'streaks', params: { speed: { mod: 'lfo', rate: 2 } } },
   { id: 'b', kind: 'source', title: 'B', ref: 'streaks', as: 'input' },

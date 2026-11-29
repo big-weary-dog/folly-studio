@@ -6,13 +6,15 @@
 //   node tools/composite-bench.ts [--frames 400]
 import { readFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
+import { parseArgs } from 'node:util';
 
 import { compileLayer, prepareLayer, prepareScene, renderFrame } from '../core/pattern-core.ts';
+import { lib } from './bench-looks.ts';
 
-const argv = process.argv, at = argv.indexOf('--frames'), FRAMES = at > 0 ? Number(argv[at + 1]) : 400;
+const FRAMES = Number(parseArgs({ options: { frames: { type: 'string', default: '400' } } }).values.frames);
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const mod = (id: string, kind: string, ref: string, params = {}) => ({ id, kind, ref, title: ref,
-  code: read(`../public/patterns/${ref}.js`), params });
+  code: lib.entries.get(ref)!.code, params });
 const sub = (id: string, modules: object[], more = {}) => ({ id, title: id, modules, ...more });
 const comp = (id: string, layers: object[], more = {}) => ({ id, kind: 'composite', title: 'Composite', code: '',
   params: {}, layers, ...more });

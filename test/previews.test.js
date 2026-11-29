@@ -2,8 +2,7 @@
 // that make and serve them for shared looks.
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import sharp from 'sharp';
@@ -18,6 +17,7 @@ import { lineRig } from './fixtures/rigs.js';
 import { quiet } from './fixtures/quiet.js';
 import { serve, signup } from './fixtures/app.js';
 import { stubBox } from './fixtures/box.js';
+import { tmpDir } from './fixtures/tmp.js';
 
 const N = 4, C = N * 3, SECONDS = 20, FRAMES = SECONDS * 40;
 // Dim and still, but for a bright flicker from 8 s to 14 s.
@@ -90,7 +90,8 @@ test('the Playa camera draws the installation lit as the samples say', async (ct
 });
 
 describe('previews of shared looks', () => {
-  let tmp, app, dataDir, cookie, other, start, release, holding;
+  const tmp = tmpDir('previews');
+  let app, dataDir, cookie, other, start, release, holding;
   const held = new Promise((r) => { release = r; }), rendering = new Promise((r) => { holding = r; });
   const glow = (params = {}) => [glowLayer(params)];
   const req = (p, { method = 'GET', body, as = cookie } = {}) => fetch(app.base + p, { method, headers: {
@@ -107,7 +108,6 @@ describe('previews of shared looks', () => {
   const account = async (username) => (await signup(app, username, 'correct horse battery')).cookie;
 
   beforeAll(async () => {
-    tmp = await mkdtemp(path.join(tmpdir(), 'previews-'));
     const publicDir = path.join(tmp, 'public');
     dataDir = path.join(tmp, 'data');
     await mkdir(path.join(publicDir, 'data'), { recursive: true });
@@ -130,7 +130,6 @@ describe('previews of shared looks', () => {
   });
   afterAll(async () => {
     await app?.close();
-    await rm(tmp, { recursive: true, force: true });
   });
 
   test('a shared look gets a looping WebP and a still; a change makes a new one', async () => {

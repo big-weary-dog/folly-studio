@@ -6,17 +6,18 @@ import { readFileSync } from 'node:fs';
 import { describe, test } from 'vitest';
 
 import {
-  automationAt, compileLayer, DEFAULT_PALETTE, PALETTE_ROLES, prepareLayer, prepareLook,
-  prepareScene, renderFrame, setLibrary, upgradeGlobals,
+  automationAt, compileLayer, DEFAULT_PALETTE, PALETTE_ROLES, prepareLook, prepareScene, renderFrame, setLibrary,
+  upgradeGlobals,
 } from '../core/pattern-core.ts';
 import { libraryCode as lib } from './fixtures/patterns.js';
+import { prepared } from './fixtures/layers.js';
 
 const here = (p) => new URL(p, import.meta.url);
 const rig = JSON.parse(readFileSync(here('../public/data/rig.json'), 'utf8'));
 const palettes = JSON.parse(readFileSync(here('../public/data/palettes.json'), 'utf8'));
 const scene = prepareScene(rig);
+const layerOf = (layer) => prepared(scene, layer);
 const N = scene.count;
-const layerOf = (layer) => prepareLayer(scene, layer, compileLayer(layer));
 const frame = (layers, t, look) => renderFrame(scene, layers, t, undefined, look);
 const src = (id, code, extra = {}) => ({ id, kind: 'source', title: id, code, ...extra });
 const RED = 'function pixel() { return [1, 0, 0]; }';

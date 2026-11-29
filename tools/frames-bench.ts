@@ -10,25 +10,22 @@
 
 import { readFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
+import { parseArgs } from 'node:util';
 
 import { compileLayer, prepareLayer, prepareScene, renderFrame, toChannels } from '../core/pattern-core.ts';
 import type { LayerInput } from '../core/pattern-core.ts';
 import { ledRanges, writeFseq } from '../core/fseq.ts';
 import { parseFseq } from '../src/frames.ts';
 import { encodeWire } from '../src/frames-wire.ts';
+import { lib } from './bench-looks.ts';
 
-const arg = (name: string, fallback: string) => {
-  const i = process.argv.indexOf(name);
-  return i > 0 ? process.argv[i + 1]! : fallback;
-};
-const SECONDS = Number(arg('--seconds', '20'));
-const QUALITIES = arg('--quality', '9,11').split(',').map(Number);
-const ONLY = arg('--only', '');
-const here = (p: string) => new URL(p, import.meta.url);
-const read = (p: string) => JSON.parse(readFileSync(here(p), 'utf8'));
-const rig = read('../public/data/rig.json');
-const index: { name: string, kind?: string }[] = read('../public/patterns/index.json');
-const source = (name: string) => readFileSync(here(`../public/patterns/${name}.js`), 'utf8');
+const { values } = parseArgs({ options: { seconds: { type: 'string', default: '20' },
+  quality: { type: 'string', default: '9,11' }, only: { type: 'string', default: '' } } });
+const SECONDS = Number(values.seconds);
+const QUALITIES = values.quality.split(',').map(Number);
+const ONLY = values.only;
+const rig = JSON.parse(readFileSync(new URL('../public/data/rig.json', import.meta.url), 'utf8'));
+const source = (name: string) => lib.entries.get(name)!.code;
 const scene = prepareScene(rig);
 const FPS = scene.fps;
 
@@ -40,8 +37,8 @@ const NOISE = 'noise (worst case)';
 /** A layer of one pattern: its code plays as the chain's one source. */
 type Layer = LayerInput & { code: string, params?: Record<string, number> };
 const LOOKS = ([
-  ...index.filter((p) => (p.kind ?? 'source') === 'source')
-    .map(({ name }): [string, Layer[]] => [name, [{ id: 'a', code: source(name) }]]),
+  ...[...lib.entries.values()].filter((e) => e.kind === 'source')
+    .map(({ name, code }): [string, Layer[]] => [name, [{ id: 'a', code }]]),
   ['timeline (3 layers)', [
     { id: 'bed', code: source('colour-wash') },
     { id: 'chase', code: source('single-strand'), tags: ['arch'],

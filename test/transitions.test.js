@@ -5,11 +5,10 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'vitest';
 
 import { Layers } from '../shared/schemas/look.ts';
-import {
-  compileLayer, normalizeClips, prepareLayer, prepareLook, prepareScene, renderFrame, transitionWeight,
-} from '../core/pattern-core.ts';
+import { normalizeClips, prepareLook, prepareScene, renderFrame, transitionWeight } from '../core/pattern-core.ts';
 import { editClip, fitClip, moveClip, setTransition, transitionKey } from '../public/js/ui/timeline/model.ts';
 import { cog } from './fixtures/rigs.js';
+import { prepared } from './fixtures/layers.js';
 
 const scene = prepareScene(cog);
 const WHITE = 'function pixel() { return [1, 1, 1]; }';
@@ -28,7 +27,7 @@ describe('transitionWeight', () => {
 describe('a clip\'s transition in a frame', () => {
   function frame(clip, t) {
     const layer = { id: 'l', clips: [clip], modules: [{ id: 's', kind: 'source', code: WHITE }] };
-    const L = prepareLayer(scene, layer, compileLayer(layer)), { rgb } = renderFrame(scene, [L], t);
+    const L = prepared(scene, layer), { rgb } = renderFrame(scene, [L], t);
     return Array.from(L.idx, (k, j) => ({ lz: L.lz[j], v: rgb[3 * k] }));
   }
   const clip = { start: 0, end: 10, fadeIn: 2, fadeOut: 2 };
@@ -75,7 +74,7 @@ describe('speeds in beats', () => {
 function pixel(p, t, P) { return [P.speed / 10, 0, 0]; }`;
   const value = (binding, bpm) => {
     const layer = { id: 'l', modules: [{ id: 's', kind: 'source', code, params: { speed: binding } }] };
-    const L = prepareLayer(scene, layer, compileLayer(layer));
+    const L = prepared(scene, layer);
     return renderFrame(scene, [L], 1, null, prepareLook({ bpm })).rgb[3 * L.idx[0]] * 10;
   };
   test('per × the tempo, held to the param\'s range; 120 with none', () => {
@@ -88,7 +87,7 @@ function pixel(p, t, P) { return [P.speed / 10, 0, 0]; }`;
 function pixel(p, t, P) { return [P.often / 1000, 0, 0]; }`;
     const often = { mod: 'beats', per: 2 }, layer = { id: 'l', modules: [{ id: 's', kind: 'source', code,
       params: { often } }] };
-    const L = prepareLayer(scene, layer, compileLayer(layer));
+    const L = prepared(scene, layer);
     assert.ok(Math.abs(renderFrame(scene, [L], 1, null, prepareLook({ bpm: 90 })).rgb[3 * L.idx[0]] - 0.18) < 1e-5);
   });
 });

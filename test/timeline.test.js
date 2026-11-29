@@ -2,11 +2,10 @@
 // (pattern-core.ts), validation (shared/schemas: look.ts) and baking a look's duration.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { afterAll, beforeEach, describe, test } from 'vitest';
+import { beforeEach, describe, test } from 'vitest';
 
 import {
   layerEnvelope, normalizeClips, prepareLayer, prepareScene, renderFrame,
@@ -19,18 +18,18 @@ import { quiet } from './fixtures/quiet.js';
 import { serve, signup } from './fixtures/app.js';
 import { stubBox } from './fixtures/box.js';
 import { oneSource, sourceLayer } from './fixtures/layers.js';
+import { tmpDir } from './fixtures/tmp.js';
+import { near } from './fixtures/near.js';
 
 const STUDIO = fileURLToPath(new URL('../', import.meta.url));
 const PUBLIC = path.join(STUDIO, 'public');
 const rig = JSON.parse(fs.readFileSync(path.join(PUBLIC, 'data/rig-folly.json'), 'utf8'));
-const near = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) <= eps, `${a} ≉ ${b}`);
 const RED = 'function pixel() { return [1, 0, 0]; }';
 /** A library layer, for what goes through the API (it saves only library modules). */
 const WASH = { modules: [{ id: 'w', kind: 'source', ref: 'colour-wash' }] };
 /** A clip as the API and the runtime keep it. */
 const clip = (start, end, fadeIn = 0, fadeOut = 0) => ({ start, end, fadeIn, fadeOut });
-const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-timeline-'));
-afterAll(() => fs.rmSync(tmpRoot, { recursive: true, force: true }));
+const tmpRoot = tmpDir('studio-timeline');
 
 describe('layerEnvelope', () => {
   test('a hard clip is [start, end): on from start, off at end', () => {

@@ -1,26 +1,25 @@
 // Shared by the server tests: fixture public (sources) and dist (built) dirs in a temp folder, and apps serving them.
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import http from 'node:http';
-import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-import { afterAll, beforeAll } from 'vitest';
+import { beforeAll } from 'vitest';
 
 import { RIG_FILES } from '../../src/rig-choice.ts';
 import { serve } from './app.js';
+import { tmpDir } from './tmp.js';
 
-/** { tmp, publicDir, distDir } once useFixture()'s before hook has run. */
+/** { tmp, publicDir, distDir }, written once useFixture()'s before hook has run. */
 export const fx = {};
 export function useFixture() {
+  fx.tmp = tmpDir('studio-server-test');
   beforeAll(async () => {
-    fx.tmp = await mkdtemp(path.join(tmpdir(), 'studio-server-test-'));
     fx.publicDir = path.join(fx.tmp, 'public');
     fx.distDir = path.join(fx.tmp, 'dist');
     await writeFixture(fx.publicDir);
     await writeBuilt(fx.distDir);
     await writeFile(path.join(fx.tmp, 'secret.txt'), 'TOP SECRET');
   });
-  afterAll(() => rm(fx.tmp, { recursive: true, force: true }));
 }
 
 export const EXPECTED_APP_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "

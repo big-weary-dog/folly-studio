@@ -3,8 +3,7 @@
 // Studio's lazy modules and styles, the pattern worker, rig.json and the API calls) stays within COLD; a reload, even
 // a day later, sends only the shell and the API calls, each a 304; and lists carry no code.
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
-import os from 'node:os';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { afterAll, beforeAll, test } from 'vitest';
@@ -13,6 +12,7 @@ import { browser } from './fixtures/browser.js';
 import { builtApp, removeBuiltApp } from './fixtures/build.js';
 import { serve, signup } from './fixtures/app.js';
 import { libraryCode, libraryIndex } from './fixtures/patterns.js';
+import { tmpDir } from './fixtures/tmp.js';
 
 const KB = 1024;
 // Measured on the Folly's rig: 257 KB in 26 requests with br, 294 KB gzip only (HTTP/1.1 headers in full); the
@@ -24,12 +24,12 @@ const STUDIO = { view: 'js/ui/studio/studio.tsx', api: ['/api/me', '/api/library
 const unfetched = /^\/assets\/rig-(?!folly-)[\w-]{8}\.json$/;
 const PLAYA = { view: 'js/playa/renderer.ts', shell: false };   // the 3D view's default mode, imported on show
 const kb = (n) => `${(n / KB).toFixed(1)} KB`;
-let app, dir, port, cookie, manifest;
+const dir = tmpDir('studio-transfer');
+let app, port, cookie, manifest;
 
 beforeAll(async () => {
   const dist = await builtApp();
   manifest = JSON.parse(await readFile(path.join(dist, '.vite/manifest.json'), 'utf8'));
-  dir = await mkdtemp(path.join(os.tmpdir(), 'studio-transfer-'));
   app = await serve({ dataDir: dir, distDir: dist, admins: 'wire' });
   port = app.port;
   ({ cookie } = await signup(app, 'wire'));
@@ -45,7 +45,6 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await app.close();
-  await rm(dir, { recursive: true, force: true });
   await removeBuiltApp();
 });
 
