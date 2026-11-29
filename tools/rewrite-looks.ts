@@ -30,7 +30,6 @@ import { layersHash, renderFields } from '../src/bake.ts';
 import { libraryRefs } from '../src/library-refs.ts';
 import { createLoaders, DEFAULT_PUBLIC_DIR } from '../src/static.ts';
 import { lockDataDir } from '../src/store-lock.ts';
-import { pickText } from '../public/js/ui/params/bindings.ts';
 import type { StoredLook as Look } from '../src/store.ts';
 
 type Refs = ReturnType<typeof libraryRefs>;
@@ -97,6 +96,18 @@ const RULES: Record<string, Rule> = {
 };
 // Petal mask's cells in each ring (1–14, heart out).
 const RING_CELLS = [[1], [2, 3], [4], [5, 6], [7, 8, 9], [10, 11], [12, 13, 14]];
+/** The 1-based numbers `on` holds as the petal pickers write them: sorted, runs of three or more as a-b. */
+function pickText(on: readonly boolean[]) {
+  const out: string[] = [];
+  for (let i = 0; i < on.length; i++) {
+    if (!on[i]) continue;
+    let j = i;
+    while (j < on.length - 1 && on[j + 1]) j++;
+    out.push(j - i > 1 ? `${i + 1}-${j + 1}` : j > i ? `${i + 1} ${j + 1}` : `${i + 1}`);
+    i = j;
+  }
+  return out.join(' ');
+}
 const num = (v: unknown, d: number, lo: number, hi: number) =>
   (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
 

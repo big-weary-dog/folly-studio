@@ -1,10 +1,12 @@
 // tools/rewrite-looks.ts on a data folder: stored looks written as the current code reads them, what plays and a
 // current bake kept, the old file kept beside, the dry run writing nothing, and a second run changing nothing.
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 
 import { test } from 'vitest';
 
@@ -107,6 +109,14 @@ test('a look whose code the library has changed since keeps the hash of its own,
     const now = read(look);
     assert.deepEqual([now.bake, now.reviewed], [undefined, false], 'as a read of the look before gives it');
   });
+
+test('run by plain node, the dry run reads the folder and writes nothing', async () => {
+  const dir = folder('cli', [stored('cli')]);
+  const tool = fileURLToPath(new URL('../tools/rewrite-looks.ts', import.meta.url));
+  const { stdout } = await promisify(execFile)(process.execPath, [tool, '--data', dir]);
+  assert.match(stdout, /1 of 1 looks to rewrite \(dry run/);
+  assert.deepEqual(readdirSync(dir), ['looks.json']);
+});
 
 test('--apply leaves a folder a server holds alone', async () => {
   const dir = folder('held', [stored('a')]);
