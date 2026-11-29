@@ -6,7 +6,7 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, test } from 'vitest';
 
 import { canonical, PLAYS, type PlaysKey, playsChanged, playsOf } from '../shared/plays.ts';
-import { layersHash, renderFields, renderKey } from '../src/bake.ts';
+import { layersHash, renderFields, renderKey } from '../src/render-key.ts';
 import { versionsWith } from '../src/look-versions.ts';
 import type { StoredLook } from '../src/store.ts';
 import { signup } from './fixtures/app.js';

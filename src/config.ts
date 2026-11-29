@@ -7,7 +7,7 @@
 // Sizes take k, m or g (2GB). On/off: 1, true, on, yes or 0, false, off, no.
 import { z } from 'zod';
 
-import type { Logger } from './http.ts';
+import type { Logger } from './log.ts';
 
 const ON = /^(1|true|on|yes)$/i, OFF = /^(0|false|off|no)$/i;
 const DURATION = /^(\d+(?:\.\d+)?)\s*(ms|s|m|h)?$/i, BYTES = /^(\d+(?:\.\d+)?)\s*([kmg]?)i?b?$/i;

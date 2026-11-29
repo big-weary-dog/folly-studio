@@ -22,13 +22,14 @@ import { upgradeParams } from '../core/compile.ts';
 import { hash } from '../core/stdlib.ts';
 import { flatModules } from '../core/tree.ts';
 import { BLUR_MODES, compileModule, MAX_RADIUS, upgradeGlobals } from '../core/pattern-core.ts';
-import { eachModule, type Node } from '../shared/look-modules.ts';
+import { eachModule, type Node } from '../src/look-walk.ts';
 import { MAX_MODULES } from '../shared/schemas/look.ts';
 import { upgradeStored } from '../src/api-looks.ts';
 import { writeFileAtomic } from '../src/atomic-file.ts';
-import { layersHash, renderFields } from '../src/bake.ts';
+import { layersHash, renderFields } from '../src/render-key.ts';
 import { libraryRefs } from '../src/library-refs.ts';
-import { createLoaders, DEFAULT_PUBLIC_DIR } from '../src/static.ts';
+import { createLoaders } from '../src/library-loaders.ts';
+import { DEFAULT_PUBLIC_DIR } from '../src/static.ts';
 import { lockDataDir } from '../src/store-lock.ts';
 import type { StoredLook as Look } from '../src/store.ts';
 

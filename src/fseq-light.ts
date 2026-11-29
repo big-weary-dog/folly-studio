@@ -8,7 +8,7 @@ import { Readable } from 'node:stream';
 
 import { type Light, ledChannels, prepareLight, prepareScene, type Scene } from '../core/pattern-core.ts';
 import type { Rig } from '../shared/schemas/rig.ts';
-import { MAX_FRAMES_BYTES } from './bake.ts';
+import { MAX_FRAMES_BYTES } from './frame-files.ts';
 import { parseFseqHeader } from './frames.ts';
 
 const HEAD = 65536;      // an FSEQ v2 header ends by its u16 data offset

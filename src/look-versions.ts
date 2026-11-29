@@ -6,7 +6,7 @@
 import type { FastifyRequest } from 'fastify';
 
 import PALETTES from '../public/data/palettes.json' with { type: 'json' };
-import { canonical, type PlaysKey, playsOf } from '../shared/plays.ts';
+import { type PlaysKey, playsOf } from '../shared/plays.ts';
 import type { Action } from '../shared/policy.ts';
 import {
   type Version, type VersionHow, type VersionListed, type VersionMeta, VersionNamePatch,
@@ -18,7 +18,7 @@ const MAX_VERSIONS = 20;
 export const MAX_NAMED = 50;
 
 /** A version as stored: its meta, words and what plays, when it was saved, and the review it had. */
-type Stored = Record<string, unknown> & { [K in PlaysKey]?: unknown } & VersionMeta & { savedAt?: string,
+export type Stored = Record<string, unknown> & { [K in PlaysKey]?: unknown } & VersionMeta & { savedAt?: string,
   reviewed?: { by: string, flashOverride?: Look['flashOverride'] } };
 
 /** The look's versions, oldest first, each numbered (one kept before numbers were is numbered by its place). */
@@ -64,12 +64,6 @@ export function nameFields(look: Look, n: number, name: string | null): Partial<
   };
   return n === now ? { version: set(look.version ?? { n, how: 'auto' }) }
     : { versions: kept.map((v) => (v.n === n ? set(v) as Stored : v)) };
-}
-
-/** The review of a version that plays exactly as `look` does, if one was reviewed. */
-export function reviewFor(versions: Stored[], look: Look) {
-  const plays = canonical(playsOf(look));
-  return versions.findLast((v) => v.reviewed && 'bpm' in v && canonical(playsOf(v)) === plays)?.reviewed;
 }
 
 const HOUSE = PALETTES.palettes.find((p) => p.name === 'chapel') ?? PALETTES.palettes[0];

@@ -1,29 +1,31 @@
-// The HTTP API under /api (SPEC "HTTP API"): accounts and the library here, looks in api-looks.ts, baked frames in
-// frames-http.ts, plumbing in http.ts. Each mutation passes the CSRF check first; then every route but the public
-// ones needs a session. Logins are limited per IP, and failed ones per IP and username.
-import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+// The HTTP API under /api (SPEC "HTTP API"): the library here, signing in in api-session.ts, looks in api-looks.ts,
+// baked frames in frames-http.ts, plumbing in http.ts. Each mutation passes the CSRF check first; then every route but
+// the public ones needs a session.
+import type { FastifyInstance } from 'fastify';
 
-import { type FlashSettings, Login, Signup } from '../shared/schemas/api.ts';
+import type { FlashSettings } from '../shared/schemas/api.ts';
 import { accountRoutes } from './api-account.ts';
 import { peopleRoutes } from './api-people.ts';
 import { lightRoutes } from './api-light.ts';
 import { bakingRoutes } from './baking.ts';
 import { reportRoutes } from './api-reports.ts';
 import { lookRoutes } from './api-looks.ts';
-import { type Auth, COOKIE_NAME, SESSION_TTL_MS, sessionHook } from './auth.ts';
-import { type createBakeQueue, removeFrames } from './bake.ts';
+import { sessionHook, sessionRoutes } from './api-session.ts';
+import type { Auth } from './auth.ts';
+import type { createBakeQueue } from './bake.ts';
+import { removeFrames } from './frame-files.ts';
 import type { createFramesCache } from './frames-cache.ts';
 import { framesRoutes } from './frames-http.ts';
 import type { LightStore } from './light.ts';
 import type { Reports } from './reports/store.ts';
 import type { createPreviews } from './previews/index.ts';
-import { adminsDeclared, checkMutation, forAnyone, type Log, parse, routes, sendJson } from './http.ts';
-import { limiter, perAccount, type RateLimits, TOO_MANY_TRIES, tooMany } from './rate-limit.ts';
+import { adminsDeclared, checkMutation, forAnyone, routes } from './http.ts';
+import { sendJson } from './json-send.ts';
+import type { createLoaders } from './library-loaders.ts';
+import type { Log } from './log.ts';
+import { perAccount, type RateLimits } from './rate-limit.ts';
 import type { RigName } from '../shared/schemas/rig.ts';
-import type { createLoaders } from './static.ts';
 import type { Store } from './store.ts';
-
-type Stored = NonNullable<ReturnType<Auth['authenticate']>>['user'];
 
 /** The /api plugin. */
 export function apiRoutes(o: { store: Store, auth: Auth, log: Log,
@@ -44,27 +46,7 @@ export function apiRoutes(o: { store: Store, auth: Auth, log: Log,
     api.addHook('onRequest', sessionHook(auth));
     api.addHook('onSend', sendJson);
 
-    const nameOf = (req: FastifyRequest) => {
-      const name = (req.body as { username?: unknown } | undefined)?.username;
-      return typeof name === 'string' ? name.trim().toLowerCase().slice(0, 64) : '';
-    };
-    const { windowMs } = limits;
-    const perIp = limiter(api, { windowMs, max: limits.ipMax, key: (req) => req.ip });
-    const perName = limiter(api, { windowMs, max: limits.max, key: (req) => `${req.ip}|${nameOf(req)}` });
-    /** Sign up or log in: a fresh session replaces any old one. */
-    const signIn = (status: number, run: (req: FastifyRequest) => Promise<Stored>) => async (req: FastifyRequest,
-      reply: FastifyReply) => {
-      const [ip, name] = [await perIp(req), await perName(req, { increment: false })];
-      const wait = !ip.isAllowed && ip.isExceeded ? ip.ttlInSeconds
-        : !name.isAllowed && name.remaining === 0 ? name.ttlInSeconds : 0;
-      if (wait) throw tooMany(TOO_MANY_TRIES, wait);
-      const user = await run(req).catch(async (err) => { await perName(req); throw err; });
-      auth.logout(req.cookies[COOKIE_NAME]);
-      reply.setCookie(COOKIE_NAME, auth.createSession(user), cookie(SESSION_TTL_MS / 1000)).code(status);
-      return { user: auth.publicUser(user), flash, rig };
-    };
-    const cookie = (maxAge: number) => ({ httpOnly: true, sameSite: 'lax' as const, path: '/', maxAge,
-      secure: secureCookies });
+    const session = sessionRoutes(api, { auth, limits, secureCookies, flash, rig });
     const dropFrames = (id: string) => removeFrames(framesDir, id).then(() => frames.prune());
     const removal = { store, auth, dropFrames, previews: o.previews, log };
     const limitWrites = perAccount(api, { name: 'look', windowMs: limits.windowMs, max: limits.writeMax,
@@ -73,15 +55,9 @@ export function apiRoutes(o: { store: Store, auth: Auth, log: Log,
       codeGate: o.codeGate, limitWrites, log });
     const reports = reportRoutes(api, { reports: o.reports, build: o.build, tail: o.tail });
     routes(api, {
-      'POST /signup': [signIn(201, (req) => auth.signup(parse(Signup, req.body))), { public: true }],
-      'POST /login': [signIn(200, (req) => auth.login(Login.parse(req.body))), { public: true }],
-      'POST /logout': [async (req, reply) => {
-        auth.logout(req.cookies[COOKIE_NAME]);
-        reply.setCookie(COOKIE_NAME, '', cookie(0));
-        return { ok: true };
-      }, { public: true }],
+      ...session.routes,
       ...accountRoutes(api, { ...removal, limit: { max: limits.max, windowMs: limits.windowMs },
-        clearCookie: (reply) => reply.setCookie(COOKIE_NAME, '', cookie(0)) }),
+        clearCookie: session.clearCookie }),
       ...peopleRoutes(removal),
       // Who is signed in, if anyone, and what the app needs either way (spec/http "Visitors").
       'GET /me': forAnyone(async (req) => ({ user: req.user && auth.publicUser(req.user), flash, rig })),

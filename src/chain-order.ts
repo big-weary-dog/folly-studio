@@ -7,7 +7,7 @@
 // fields. A stage that needs two runs, bent differently, is split by a warp stop (a blur of radius 0: the stage buffer
 // carries c unclamped, exact) or, with two visible sources only, turned over (below). A stage after a stage end gets
 // copies of the warps it read. Over 8 modules, the warps stay in their stage, bending all of it, and a note says so.
-import { MAX_MODULES, type Module } from './schemas/look.ts';
+import { MAX_MODULES, type Module } from '../shared/schemas/look.ts';
 import { isStageEnd, stageOf } from '../core/pattern-core.ts';
 
 /** A look's `chain`: its chains follow the one rule. A look without it is converted once, on its way in. */

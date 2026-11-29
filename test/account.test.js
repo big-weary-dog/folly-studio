@@ -4,7 +4,8 @@ import path from 'node:path';
 
 import { afterAll, beforeAll, describe, test } from 'vitest';
 
-import { createAuth, hashPassword } from '../src/auth.ts';
+import { createAuth } from '../src/auth.ts';
+import { hashPassword } from '../src/passwords.ts';
 import { createStore } from '../src/store.ts';
 import { CHEAP_SCRYPT, client, signup } from './fixtures/app.js';
 import { quiet } from './fixtures/quiet.js';

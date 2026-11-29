@@ -47,7 +47,7 @@ below.
   changes that code, a read gives the look without its bake or review (`reviewed` false, no `reviewedBy` or
   `flashOverride`), to be baked and reviewed afresh, and the version `reviewed` false. Every rule on a look's
   modules (this one, the save check, a bake's key) walks them by one walk
-  (`shared/look-modules.ts`): each module that runs code, in order, composites'
+  (`src/look-walk.ts`): each module that runs code, in order, composites'
   sub-layers' modules at any depth among them, a composite itself (no code: spec/library "Composites") never.
   Filters and updates see the look as a read gives it, so what it leaves out stays out. A
   module whose `ref` the library has is standard: it keeps the
@@ -65,7 +65,7 @@ below.
   without plays nothing.
 - **chain**: `2`, the one rule (spec/library "Modules"). Without it a warp bends every module after it, on through blurs and
   trails, so a look without `chain: 2` (stored, or a body to `POST`/`PUT` without it) is converted once on its way
-  in (`shared/chain-order.ts`, by the code its refs name), exactly wherever it can be: warps leading a stage move to its end, reversed; a stage
+  in (`src/chain-order.ts`, by the code its refs name), exactly wherever it can be: warps leading a stage move to its end, reversed; a stage
   after a stage end gets copies of the warps it read; two sources bent differently turn over (the first goes
   `under`, or adds or maxes as the second did); otherwise a warp stop (a blur of radius 0, `ref: 'blur'`) splits the
   stage. Where it cannot (more than 8 modules, or trails reading a pixel a warp changed), each warp moves to the end of

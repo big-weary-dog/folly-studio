@@ -5,7 +5,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
 import { AccountDelete, PasswordChange } from '../shared/schemas/api.ts';
 import { Tour } from '../shared/schemas/tour.ts';
-import { COOKIE_NAME } from './auth.ts';
+import { COOKIE_NAME } from './api-session.ts';
 import { removeAccount, type Removal } from './account-removal.ts';
 import { HttpError, parse } from './http.ts';
 import { limiter, TOO_MANY_TRIES, tooMany } from './rate-limit.ts';

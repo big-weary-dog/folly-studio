@@ -1,6 +1,6 @@
 // Only library patterns save (spec/frames "Library only"): a look saved, by hand or by an import, has each module name
 // a library module by `ref`, and plays that module's current file. A ref the library lacks is refused.
-import { findModule } from '../shared/look-modules.ts';
+import { findModule } from './look-walk.ts';
 import type { LibraryEntry } from '../shared/schemas/rig.ts';
 
 const named = (v: unknown) => (typeof v === 'string' ? v.slice(0, 60) : '');
@@ -20,7 +20,7 @@ export function unknownRef(layers: unknown, refs: ReadonlySet<string>) {
 }
 
 /** The check in front of saving: check(layers, fail) throws fail(why) when a module names no library module (the
- * loader's, src/static.ts). */
+ * loader's, src/library-loaders.ts). */
 export function createCodeGate(loadLibrary: () => readonly LibraryEntry[]) {
   return {
     async check(layers: unknown, fail: (why: string) => Error) {

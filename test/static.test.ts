@@ -9,7 +9,7 @@ import zlib from 'node:zlib';
 
 import { afterAll, beforeAll, describe, test } from 'vitest';
 
-import { etagMatches, pickEncoding } from '../src/http.ts';
+import { etagMatches, pickEncoding } from '../src/json-send.ts';
 import { CACHE_ASSET, CACHE_IMMUTABLE, CSP_APP } from '../src/static.ts';
 import { precompress } from '../tools/vite-compress.ts';
 import { serve } from './fixtures/app.js';

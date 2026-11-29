@@ -13,7 +13,7 @@ import type { Browser, Page } from 'playwright-core';
 
 import type { Light } from '../../core/pattern-core.ts';
 import type { Rig } from '../../shared/schemas/rig.ts';
-import type { Logger } from '../http.ts';
+import type { Logger } from '../log.ts';
 import { type Camera, HEIGHT, WIDTH } from './motion.ts';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));

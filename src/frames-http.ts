@@ -11,11 +11,12 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { Light } from '../core/pattern-core.ts';
 import type { Rig } from '../shared/schemas/rig.ts';
 import type { lookRoutes } from './api-looks.ts';
-import { framesPath } from './bake.ts';
+import { framesPath } from './frame-files.ts';
 import { type createFramesCache, HASH } from './frames-cache.ts';
 import { litFseq } from './fseq-light.ts';
 import { sha256 } from './hash.ts';
-import { etagMatches, forAnyone, HttpError, pickEncoding } from './http.ts';
+import { forAnyone, HttpError } from './http.ts';
+import { etagMatches, pickEncoding } from './json-send.ts';
 // Private: who may fetch a look's frames is checked per request, and a look can stop being shared.
 import { CACHE_PRIVATE, CACHE_PRIVATE_IMMUTABLE, CACHE_PRIVATE_NONE } from './static.ts';
 
@@ -29,7 +30,7 @@ export function framesRoutes({ framesDir, cache, visibleLook, loadRig, loadLight
   cache: ReturnType<typeof createFramesCache>, visibleLook: ReturnType<typeof lookRoutes>['visibleLook'],
   loadRig: () => Rig | null, loadLight: () => Light }) {
   const noFrames = () => new HttpError(404, 'This look has no baked frames.');
-  // Frames evicted for the disk cap are baked again (src/frames-cache.ts): ask again in a while.
+  // Frames evicted for the disk cap are baked again (src/frames-disk.ts): ask again in a while.
   const rebaking = () => new HttpError(503, 'These frames are being baked again. Try again in a minute.',
     { 'Retry-After': '30' });
 

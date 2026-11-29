@@ -1,5 +1,5 @@
-// JSON-file document store: a file per collection, loaded at start (each document through its collection's upgrade,
-// written back once if one changed), kept in memory, written atomically (atomic-file.ts), each collection's
+// JSON-file document store: a file per collection (collection-file.ts), loaded at start (each document through its
+// collection's upgrade, written back once if one changed), kept in memory, written atomically, each collection's
 // writes serialized and coalesced (a failed one tried again until it lands), by the one process holding the
 // folder's lock (store-lock.ts) until close(). Each document's JSON is kept from its last change, so a write joins
 // them and bytes() sums them. Objects handed out are copies; create() adds id, createdAt and updatedAt; update() is
@@ -10,9 +10,9 @@ import { promises as fsp } from 'node:fs';
 import path from 'node:path';
 
 import type { Look, User, VersionMeta } from '../shared/schemas/api.ts';
-import { writeFileAtomic } from './atomic-file.ts';
 import { stamp } from './clock.ts';
-import type { Log } from './http.ts';
+import { collectionWriter, readDocs } from './collection-file.ts';
+import type { Log } from './log.ts';
 import { lockDataDir } from './store-lock.ts';
 
 type Doc = { id: string, createdAt: string, updatedAt: string };
@@ -91,50 +91,13 @@ async function openCollection(file: string, log: Pick<Log, 'error'>, upgrade?: U
     json.set(item.id, JSON.stringify(item));
   };
   let upgraded = false;
-  const text = await fsp.readFile(file, 'utf8').catch((err) => {
-    if (err.code !== 'ENOENT') throw err;
-  });
-  if (text !== undefined && text.trim()) {
-    let data;
-    try {
-      data = JSON.parse(text);
-    } catch (err) {
-      throw new Error(`store: ${file} is not valid JSON (${(err as Error).message})`, { cause: err });
-    }
-    const items = Array.isArray(data) ? data : Array.isArray(data?.items) ? data.items : null;
-    if (!items) throw new Error(`store: ${file} does not hold an array`);
-    for (const item of items) {
-      if (!item || typeof item.id !== 'string') continue;
-      const now = upgrade ? upgrade(item) : item;
-      upgraded ||= now !== item;
-      put(now);
-    }
+  for (const item of await readDocs<Item>(file)) {
+    const now = upgrade ? upgrade(item) : item;
+    upgraded ||= now !== item;
+    put(now);
   }
-
-  let chain = Promise.resolve(), queued = false, lastError: unknown = null;
-  // A failed write stays due: tried again after a backoff (1 s doubling to a minute), or at once by flush().
-  let retry: NodeJS.Timeout | undefined, backoff = 0;
-
-  function schedule() {
-    if (queued) return chain;
-    queued = true;
-    clearTimeout(retry);
-    chain = chain.then(async () => {
-      queued = false; // anything changed from here on schedules another write
-      const items = [...json.values()];
-      const text = items.length ? `[\n${items.join(',\n')}\n]\n` : '[]\n';
-      try {
-        await writeFileAtomic(file, text);
-        lastError = null; backoff = 0;
-      } catch (err) {
-        lastError = err;
-        log.error(`store: could not write ${file}:`, err);
-        backoff = Math.min(backoff * 2 || 1000, 60_000);
-        if (!queued) retry = setTimeout(schedule, backoff).unref();
-      }
-    });
-    return chain;
-  }
+  const writer = collectionWriter(file, () => [...json.values()], log);
+  const { schedule } = writer;
 
   const api: Collection<Doc & Record<string, unknown>> = {
     get: (id) => { const item = map.get(id); return item ? read(copy(item)) : null; },
@@ -197,6 +160,5 @@ async function openCollection(file: string, log: Pick<Log, 'error'>, upgrade?: U
   };
 
   if (upgraded) schedule();
-  return { api, pending: () => chain, queued: () => queued, lastError: () => lastError,
-    retry: () => (lastError ? schedule() : chain), stop: () => clearTimeout(retry) };
+  return { api, ...writer };
 }

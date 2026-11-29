@@ -10,10 +10,12 @@ import path from 'node:path';
 
 import type { Rig } from '../../shared/schemas/rig.ts';
 import { writeFileAtomic } from '../atomic-file.ts';
-import { bakeSeconds, createLane, framesPath, layersHash, renderFields } from '../bake.ts';
+import { framesPath } from '../frame-files.ts';
+import { createLane } from '../lane.ts';
+import { bakeSeconds, layersHash, renderFields } from '../render-key.ts';
 import { createFailures } from '../failures.ts';
 import { sha256 } from '../hash.ts';
-import type { Logger } from '../http.ts';
+import type { Logger } from '../log.ts';
 import type { RenderBox } from '../render-box.ts';
 import type { Store, StoredLook } from '../store.ts';
 import { type Camera, frontView, type Loop, type Motion, previewFrames } from './motion.ts';
