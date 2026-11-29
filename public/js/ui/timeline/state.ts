@@ -58,8 +58,11 @@ export function createTimeline(st: Studio, pv: Preview) {
     },
     zoomToFit() { fit.value = true; },
 
-    /** Select clip `index` of layer `id` (null: just the layer), and its layer. */
+    /** Select clip `index` of layer `id` (null: just the layer), and its layer. A clip number being typed commits
+     * (on blur) to the clip it was typed for first. */
     selectClip(id: string, index: number | null, { focus = false } = {}) {
+      const typing = globalThis.document?.activeElement as HTMLElement | null | undefined;
+      if (typing?.closest?.('.tl-inspector')) typing.blur();
       sel.value = index === null ? null : { id, index };
       if (st.selectedId.peek() !== id) st.select(id);
       if (focus && index !== null) tl.focusClip(id, index);

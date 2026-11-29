@@ -2,8 +2,8 @@
 // scrollbar that comes and goes is what made the timeline and the 3D view jump at each wrap). The new look's wrap moves
 // no box. A look with a module the Studio has no code for and one that throws as it plays (the page's library lacks
 // one module and has another throw): those two layers add nothing and say why on their cards; the rest keeps playing
-// through every loop, lit, every box still. A clip's numbers: one typed and left by a click away is kept, and Esc
-// closes them.
+// through every loop, lit, every box still. A clip's numbers: one typed and left by a click away (the 3D view, an
+// empty lane) is kept, and Esc closes them.
 import { blankStudio, expect, signIn, signup, test } from './studio.js';
 
 test.use({ viewport: { width: 1366, height: 768 }, launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'],
@@ -100,6 +100,14 @@ test('a clip keeps a number typed before a click away; Esc closes its numbers', 
   await expect(numbers).toHaveCount(0);
   await page.locator('.tl-clip').first().click();
   await expect(fade).toHaveValue('1');
+  await fade.fill('2');
+  const lane = page.locator('.tl-row .tl-lane').first(), box = await lane.boundingBox();
+  const c = await page.locator('.tl-clip').first().boundingBox();
+  const left = c.x - box.x > box.x + box.width - c.x - c.width;
+  await lane.click({ position: { x: left ? 5 : box.width - 5, y: box.height / 2 } });   // the side the clip is not on
+  await expect(numbers).toHaveCount(0);
+  await page.locator('.tl-clip').first().click();
+  await expect(fade).toHaveValue('2');
   await fade.focus();
   await page.keyboard.press('Escape');
   await expect(numbers).toHaveCount(0);

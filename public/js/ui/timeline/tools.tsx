@@ -79,10 +79,7 @@ function Inspector({ tl }: Props) {
   const close = () => { const now = tl.selected.peek(); if (now) tl.selectClip(now.layer.id, null); };
   useEffect(() => {   // a press away from the clip and its numbers closes them (the timeline's own lanes select)
     const away = (e: PointerEvent) => {
-      if ((e.target as Element).closest?.('.tl-inspector, .tl-scroll, .dialog, .toast')) return;
-      const typing = document.activeElement;   // a number being typed commits (on blur) while its clip is selected
-      if (typing instanceof HTMLElement && typing.closest('.tl-inspector')) typing.blur();
-      close();
+      if (!(e.target as Element).closest?.('.tl-inspector, .tl-scroll, .dialog, .toast')) close();
     };
     document.addEventListener('pointerdown', away);
     return () => document.removeEventListener('pointerdown', away);
