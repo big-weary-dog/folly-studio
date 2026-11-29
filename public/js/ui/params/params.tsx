@@ -14,7 +14,8 @@ import {
   beatsAt, fmt, keepsTime, normaliseParam, optionText, type Param, perBeat, shownValue, upgradedOf, visibleParams,
 } from './bindings.ts';
 import { cx, Field, Scrub } from '../kit.tsx';
-import { addModulator, modulatorEdits } from '../globals/look-globals-edit.ts';
+import { addModulator } from '../globals/look-globals-edit.ts';
+import { openCard } from '../globals/open-card.ts';
 import { BoundChip, ModButton, type ModCtx } from './modulate.tsx';
 import { type Colours, type Help, PickRow, Slot } from './picks.tsx';
 import { CellPick, PetalPick } from './petal-pick.tsx';
@@ -44,7 +45,8 @@ export function ParamsPanel({ st }: { st: Studio }) {
   const colours = { palette: st.look.value.globals?.palette ?? DEFAULT_PALETTE };
   const ctx: ModCtx = { look: () => st.look.peek(), t: () => st.clock.t, clips: () => st.selected.peek()?.clips,
     narrow: st.narrow.value, share: (mod, hint) => addModulator(st, mod,
-    l.groups?.length ? st.groupNames(l.groups).split(',')[0] : l.title ?? '', hint), edit: modulatorEdits(st) };
+    l.groups?.length ? st.groupNames(l.groups).split(',')[0] : l.title ?? '', hint),
+    card: (name) => openCard(st, name) };
   const row = ([key, p]: readonly [string, Param]) => <div key={`${l.id}/${m.id}/${key}`}><Control name={key} p={p}
     values={values} set={set} colours={colours} narrow={st.narrow.value} ctx={{ ...ctx, automate: (range, now, self) =>
       automate(st, range, now, self ? { macro: self } : { layer: l.id, module: m.id, key,
@@ -65,8 +67,6 @@ export function ParamsPanel({ st }: { st: Studio }) {
       {rows(primary)}
       {!!more.length && <details class="phone-more-settings" key={`${l.id}/${m.id}`}>
         <summary>More settings</summary>{rows(more)}</details>}
-      <div class="params-foot"><button type="button" class="btn small ghost"
-        onClick={() => st.editModule(l.id, m.id, () => ({ params: {} }))}>Reset all to defaults</button></div>
     </div>);
 }
 

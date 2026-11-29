@@ -52,25 +52,25 @@ what the Studio saves the API accepts.
   modules and sub-layers share one Blend list (Over, Add, Max, Multiply; Under too for a module or sub-layer), where
   a module or sub-layer left unset reads as its default, Over for the first and Add after. The
   params on the selected module (each number param can be modulated), and a Look panel of globals, the palette
-  (its theme line under the menu; each swatch titled by its slot, `body2 · #fd7f40`), its modulators and its faders
-  (macros without a mod; `ui/globals/look-mods.tsx`), with + Macro on laptop. A modulator is a card:
-  its name to rename, how it moves, its value now, ∿ to edit it, × to delete it, and a chip for each param it drives
-  (layer › param), which selects that layer and
-  module and opens the param's ∿; a fader's row lists what it drives, paces or swings the same way. Modulating is in
+  (its theme line under the menu; each swatch titled by its slot, `body2 · #fd7f40`), and one list under "Macros and
+  modulators", with + Macro on laptop: a macro you set, a modulator moves by itself (a macro with a mod;
+  `ui/globals/look-mods.tsx`, laptop Advanced only). Each has one box for its name, its value now and × to delete
+  it; a modulator's card adds how it moves and ∿ to edit it. Each lists a chip for each param it drives
+  (layer › param), which selects that layer and module and opens the param's ∿, or that it paces or swings. Modulating is in
   place (`ui/params/modulate.tsx`, `ui/params/mod-live.tsx`): ∿ opens a drawer (`ui/studio/drawer.tsx`), a panel the Studio's full
   height between the 3D view and the side, which shrinks the view beside it and fits a 1366×768 screen unscrolled
   (a sheet on a phone); one drawer shows at a time, one opened from inside another stacks over it, Escape or ×
   closes it. Kinds LFO (its wave over two cycles in the param's range with the playhead, shape, rate in beats a
-  cycle with pills from ¼ beat to 4 bars or, its beat clock off, in Hz, Rate × and Swing × a fader (when the look has one), From/To; a new
-  one swings a quarter of the range round the field's value), Macro (the look's modulators with their value now, its
-  faders, its globals; at its lowest and at its highest), Off. A binding to the clip envelope, or a modulator's
+  cycle or, its beat clock off, in Hz, Rate × and Swing × a macro (when the look has one), From/To; a new
+  one swings a quarter of the range round the field's value), Macro (the look's modulators and macros with their value now; at its lowest and at its highest), Off. A binding to the clip envelope, or a modulator's
   tempo pulse, still plays with no kind pressed; neither is offered, and Off clears it. A speed (a param named for one or for a spin, or a
   rate a minute) has a beat clock beside its number: on, it reads per beat and stores `{ mod: 'beats', per }`
   (keeping its value at the look's bpm); off, a plain number a second. Each change applies as it is made; Revert
   puts back what was there when it opened.
   "Share this LFO as a modulator…" makes the LFO a new modulator, named from where the layer plays and the param
-  (`roseSpeed`), and binds the param to it. With a modulator picked, the drawer renames it and its own ∿ (LFO,
-  Macro: following a fader, Off) sets how it moves, for every setting that follows it. A bound row shows a live
+  (`roseSpeed`), and binds the param to it. With a modulator picked, the drawer closes onto its card on the Look panel, where it is
+  renamed and its ∿ (LFO, Macro: following a macro, Off) sets how it moves, for every setting that follows it.
+  A changed setting's row has ↺, back to its default. A bound row shows a live
   chip: what moves it, its range, its value now and a bar. Renaming a macro carries its lane, its bindings, a
   colour's rotate and the modulators that follow it, throughout Composite sub-layers too; deleting it
   drops them. Its explicit live-control entry is renamed or removed in the same undoable edit.
@@ -87,7 +87,7 @@ what the Studio saves the API accepts.
   Check & bake… (spec/frames "Baked frames"): the .fseq it offers is the baked one, the whole look.
 - <a id="simple"></a>**Simple.** On a laptop the Studio is Simple until the user menu's **Advanced editing** is
   switched on: the 3D view, its camera, the layers (name, mute, solo, order), the selected module's settings, the
-  dock's Look tab (the palette, and the look's faders if it has any), Export
+  dock's Look tab (the palette, and the look's macros if it has any), Export
   and Save. Advanced adds the Timeline tab, History, ∿ on every setting, modulators and + Macro, Plays on,
   a layer's blend and level, Composite and + Module and the 3D view's style buttons. The choice is
   kept per browser; unset, everyone starts Simple (a visitor has no menu, so stays Simple). A phone has its own light view (below) and no Advanced editing. Clips, automation, modulation and
@@ -97,12 +97,12 @@ what the Studio saves the API accepts.
   Look and More. The preview and transport occupy 240 px while using these panels; venue scenery stays.
   Time, Full detail and automation/modulation authoring are unavailable; the Timeline does not
   mount on phone. Existing clips, automation and bindings keep playing. Look keeps palette and existing performance
-  faders, and description under Share details.
+  macros, and description under Share details.
   It omits macro/modulator authoring, bake/export and recent-look navigation.
   The separate brand header is omitted in Studio: Menu, the look title and Save share a row, with rename and
   History behind Look details. The module chain opens behind a module selector. Every module keeps its first
   visible control row in front; the remaining rows open under More settings. A paired petals/cells row stays together.
-  Palette access stays in Look. Solo and Reset all sit in the layer menu.
+  Palette access stays in Look. Solo sits in the layer menu.
   My looks and Gallery omit file import/export, dates and introductions; Share to gallery, Delete, Approve, Hide and
   Report open from each card's Actions. Admin uses a page selector without Light and Reports, and opens on Stats: the
   bake setting and the server's health and queue stay available. Light calibration/files, report investigation,

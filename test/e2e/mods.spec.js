@@ -1,6 +1,6 @@
 // npm run smoke, too: a look's modulators at a laptop's size. The dock is one height on every tab, at least 220px,
-// the same after a reload, and the splitter's drag is kept; the Look tab has a card per modulator whose chips open
-// the param's ∿ and whose name renames it everywhere; the timeline has a lane per modulator that folds as a group.
+// the same after a reload, the splitter's drag kept; the Look tab lists macros and a card per modulator, whose chips
+// open the param's ∿ (linking back) and whose name renames it everywhere; a timeline lane per modulator folds.
 
 import { expect, signIn, signup, test } from './studio.js';
 import { libraryCode as code } from '../fixtures/patterns.js';
@@ -53,12 +53,15 @@ test('modulators on the Look tab and the timeline; the dock keeps one height', a
   await expect(card.locator('.mod-how')).toHaveText('sine 1 bar × storm');
   await expect(card.locator('.mod-tag')).toHaveText([/Bars › Speed/, /Clouds › Speed/]);
   await expect(page.locator('.macro .mod-tag')).toHaveText(['pace of breath']);
+  await expect(page.locator('.macro-list:has(> li.macro + li.mod-card)')).toHaveCount(1);   // one list, in order
   await page.screenshot({ path: info.outputPath('2-look.png') });
 
   await card.locator('.mod-tag').nth(1).click();                            // a chip opens the param's ∿
   await expect(page.locator('.layer.selected .layer-name')).toHaveText('Clouds');
   await expect(page.locator('.drawer:last-child .drawer-title')).toHaveText(/Modulate Speed/);
-  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Edit breath on the Look panel' }).click();   // and closes for the card
+  await expect(page.locator('.mod-drawer')).toHaveCount(0);
+  await expect(card.locator('input.macro-name')).toBeFocused();
 
   const rename = card.locator('input.macro-name');                          // renaming carries the bindings
   await rename.fill('sway');
@@ -82,7 +85,7 @@ test('modulators on the Look tab and the timeline; the dock keeps one height', a
 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-  test('existing faders remain without Time or modulator authoring', async ({ page, studio }, info) => {
+  test('existing macros remain without Time or modulator authoring', async ({ page, studio }, info) => {
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e)));
     await open(page, studio, 'mods-phone');

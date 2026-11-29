@@ -1,5 +1,6 @@
 // Macro edits that reach across the look (SPEC "Globals"): renaming or deleting one carries its lane, the params
-// bound to it and the modulators that follow it; sharing a param's LFO adds a modulator, which ∿ edits and renames.
+// bound to it and the modulators that follow it; sharing a param's LFO adds a modulator, which its card edits and
+// renames.
 import type { Binding, Globals, ParamValue } from '../../../../shared/schemas/look.ts';
 import { isBinding, macroNameOk } from '../../../../core/globals.ts';
 import { mapEvery } from '../../../../core/tree.ts';
@@ -67,8 +68,8 @@ export function addModulator(st: Studio, mod: Binding, ...hint: string[]) {
   return name;
 }
 
-/** What ∿'s popover may do to a modulator: rename it (false: the name is taken or not allowed) and set how it moves
- * (a binding; a number or undefined: it stops moving, a fader again). */
+/** What the Look panel may do to a macro: rename it (false: the name is taken or not allowed) and set how it moves
+ * (a binding; a number or undefined: it stops moving, a macro again). */
 export function modulatorEdits(st: Studio) {
   return {
     rename(from: string, to: string) {

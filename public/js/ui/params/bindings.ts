@@ -37,10 +37,10 @@ export function visibleParams(entries: [string, Param][], values: Record<string,
 }
 /** A number as the popover writes it: 3 decimals, or 3 significant digits below 1 (0.0025 stays 0.0025). */
 export const fmt = (v: number) => String(Math.abs(v) >= 1 ? Math.round(v * 1000) / 1000 : Number(v.toPrecision(3)));
-/** Rates in beats as the popover offers them: cycles a beat for a period of ¼ beat … 4 bars (4 beats a bar). */
-export const RATES: [string, number][] = [['¼ beat', 4], ['½ beat', 2], ['1 beat', 1], ['1 bar', 0.25],
+/** Rates in beats with names, cycles a beat for a period of ¼ beat … 4 bars (4 beats a bar). */
+const RATES: [string, number][] = [['¼ beat', 4], ['½ beat', 2], ['1 beat', 1], ['1 bar', 0.25],
   ['2 bars', 0.125], ['4 bars', 0.0625]];
-/** A rate in beats in words: a pill's name, else "every n beats". */
+/** A rate in beats in words: its name, else "every n beats". */
 const rateText = (rate: number) => RATES.find((r) => r[1] === rate)?.[0] ?? `every ${fmt(1 / rate)} beats`;
 
 const HEX = /^#[0-9a-f]{6}$/i;

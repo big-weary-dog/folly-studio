@@ -294,6 +294,6 @@ input.layer-rename { cursor: text; background: var(--night-1); border: 1px solid
 
 /* Simple (spec/studio "Simple"): on a laptop, what Advanced editing adds stays out of sight. */
 .studio[data-detail=simple] :is(.history-btn, .param-mod, .plays-on, .sub-plays, .layer-bottom,
-  .chain-group, .chain-add, .unlit-btn, .venue-btn, .leds-btn, .globals-mods,
-  [data-tour=macro-add], .globals-macros:not(:has(.macro-list > li))) {
+  .chain-group, .chain-add, .unlit-btn, .venue-btn, .leds-btn, .mod-card,
+  [data-tour=macro-add], .globals-macros:not(:has(.macro-list > li.macro))) {
   display: none !important; }
