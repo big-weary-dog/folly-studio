@@ -1,19 +1,24 @@
 // tools/rewrite-looks.ts on a data folder: stored looks written as the current code reads them, what plays and a
 // current bake kept, the old file kept beside, the dry run writing nothing, and a second run changing nothing.
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 
 import { test } from 'vitest';
 
 import { compileLayer, prepareLayer, prepareLook, prepareScene, renderFrame } from '../core/pattern-core.ts';
+import { hash } from '../core/stdlib.ts';
+import { readPicks } from '../public/js/ui/params/bindings.ts';
 import { layersHash, renderFields } from '../src/bake.ts';
 import { libraryRefs } from '../src/library-refs.ts';
 import { createLoaders } from '../src/static.ts';
 import { lockDataDir } from '../src/store-lock.ts';
-import { rewriteLooks } from '../tools/rewrite-looks.ts';
+import { regionToPetals, rewriteLooks } from '../tools/rewrite-looks.ts';
+import { at, COG, layerOn } from './fixtures/layers.js';
 import { cog } from './fixtures/rigs.js';
 import { fx, useFixture } from './fixtures/server.js';
 
@@ -106,6 +111,14 @@ test('a look whose code the library has changed since keeps the hash of its own,
     const now = read(look);
     assert.deepEqual([now.bake, now.reviewed], [undefined, false], 'as a read of the look before gives it');
   });
+
+test('run by plain node, the dry run reads the folder and writes nothing', async () => {
+  const dir = folder('cli', [stored('cli')]);
+  const tool = fileURLToPath(new URL('../tools/rewrite-looks.ts', import.meta.url));
+  const { stdout } = await promisify(execFile)(process.execPath, [tool, '--data', dir]);
+  assert.match(stdout, /1 of 1 looks to rewrite \(dry run/);
+  assert.deepEqual(readdirSync(dir), ['looks.json']);
+});
 
 test('--apply leaves a folder a server holds alone', async () => {
   const dir = folder('held', [stored('a')]);
@@ -234,4 +247,56 @@ test('a soften\'s blur takes an id no module of its layer has, composites\' and 
   const dir = folder('ids', [was]);
   await rewriteLooks({ dataDir: dir, publicDir, apply: true });
   assert.equal(looksIn(dir)[0].layers[0].modules.at(-1).id, 'soften-3');
+});
+
+test('a mask by region a petal mask of the same panes where petals and cells say them, else the nearest', () => {
+  assert.deepEqual(regionToPetals({ by: 'region' }), { petals: '2 4 6 8 10 12 14 16', cells: '1-14', bound: [],
+    exact: true });
+  assert.deepEqual(regionToPetals({ rule: 'ring', pick: 'one', index: 2 }),
+    { petals: '1-16', cells: '4', bound: [], exact: true });
+  assert.deepEqual(regionToPetals({ rule: 'centre', pick: 'every', index: 2 }),
+    { petals: '1-16', cells: '1 7-14', bound: [], exact: true });
+  assert.deepEqual(regionToPetals({ rule: 'wedges', size: 4, pick: 'one', index: 1 }),
+    { petals: '5-8', cells: '1-14', bound: [], exact: true });
+  const spiral = regionToPetals({ rule: 'spiral', size: 2, pick: 'even' });
+  assert.equal(spiral.exact, false);
+  assert.ok(spiral.petals && spiral.cells, 'the nearest picks show something');
+  const lfo = { mod: 'lfo', shape: 'saw', rate: 0.5, unit: 'hz' };
+  assert.deepEqual(regionToPetals({ rule: 'petal', pick: 'one', index: lfo }),
+    { petals: '1', cells: '1-14', bound: ['index'], exact: false }, 'an animated petal is held at the first, and said');
+  // Random, seed 1: 33 panes differ at the nearest petals and cells, a ring set no petal shows by itself.
+  const shown = (r) => Array.from({ length: 112 }, (_, k) => {
+    const s = k % 16, j = Math.floor(k / 16);
+    return Math.floor(hash(s * 7 + j * 131 + 977) * 64) % 2 === 1;
+  }).filter((v, k) => v !== (readPicks(r.petals, 16)[k % 16]
+    && [[1], [2, 3], [4], [5, 6], [7, 8, 9], [10, 11], [12, 13, 14]][Math.floor(k / 16)]
+      .every((c) => readPicks(r.cells, 14)[c - 1]))).length;
+  assert.equal(shown(regionToPetals({ rule: 'random' })), 33);
+  const WHITE = ['white', {}, 'function pixel() { return 1; }'];
+  const L = at(layerOn(['rose-window'], WHITE, ['petal-mask', { ...regionToPetals({ rule: 'petal', pick: 'odd' }),
+    softness: 0.01 }]), 1);
+  L.idx.forEach((k, j) => assert.equal(L.buf[4 * j + 3], COG.sector[k] % 2, `${k}`));
+});
+
+test('a look\'s mask by region becomes a petal mask; its bake and review go, the nearest named', async () => {
+  const dir = folder('masks', [stored('masks')]);
+  await rewriteLooks({ dataDir: dir, publicDir, apply: true });
+  const [was] = looksIn(dir);
+  const mask = (rule) => ({ id: 'k', kind: 'filter', title: 'Mask', ref: 'mask', input: 'm1',
+    params: { by: 'region', rule, softness: 0.2, invert: true } });
+  was.layers[0].modules.push(mask('petal'));
+  was.versions[0].layers[0].modules.push({ ...mask('checker'), params: { ...mask().params, rule: 'checker',
+    seed: { mod: 'lfo', shape: 'sine', rate: 1, unit: 'hz' } } });
+  was.versions[0].reviewed = true;
+  was.bake.layersHash = layersHash(renderFields(read(was)));
+  writeFileSync(path.join(dir, 'looks.json'), `[\n${JSON.stringify(was)}\n]\n`);
+  const { rewrites } = await rewriteLooks({ dataDir: dir, publicDir, apply: true, now: new Date(2e12) });
+  assert.equal(rewrites[0].bake, 'stale');
+  assert.deepEqual(rewrites[0].changes, ['mask by region a petal mask: Mask', 'mask by region the nearest petal mask'
+    + ' (checker: petals 3 4 7 8 11 12 15 16, cells 1 4 7-9 12-14; seed unbound, at the default): Mask (version 1)']);
+  const now = looksIn(dir)[0];
+  assert.deepEqual(now.layers[0].modules[2], { id: 'k', kind: 'filter', title: 'Petal mask', ref: 'petal-mask',
+    params: { petals: '2 4 6 8 10 12 14 16', cells: '1-14', softness: 0.2, invert: true } });
+  assert.deepEqual([now.reviewed, now.versions[0].reviewed], [false, false]);
+  assert.deepEqual((await rewriteLooks({ dataDir: dir, publicDir })).rewrites[0].changes, [], 'again changes nothing');
 });
