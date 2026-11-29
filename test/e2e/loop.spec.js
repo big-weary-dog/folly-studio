@@ -109,7 +109,7 @@ test('a clip keeps a number typed before a click away; Esc closes its numbers', 
   await page.locator('.tl-clip').first().click();
   await expect(fade).toHaveValue('2');
   await fade.fill('3');
-  const at = await page.locator('.tl-clip').first().boundingBox(), y = at.y + at.height / 2;
+  const at = await page.locator('.tl-clip').first().boundingBox(), y = at.y + at.height - 3;   // under the fade handles
   await page.mouse.move(at.x + at.width / 2, y);
   await page.mouse.down();
   await page.mouse.move(at.x + at.width / 2 + (left ? -20 : 20), y, { steps: 4 });   // toward the room
