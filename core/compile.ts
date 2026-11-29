@@ -1,12 +1,11 @@
-// Compiling pattern and module source: the stdlib (and use()) as locals, browser globals shadowed, readable
-// errors; and the library that use() runs.
+// Compiling pattern and module source: the stdlib as locals, browser globals shadowed, readable errors.
 import { type Clocks, newClocks } from './clocks.ts';
 import { HISTORY_MAX, type History, newHistory } from './history.ts';
-import { type G, readText, resolveParams, TEXT_MAX, type Values } from './globals.ts';
+import { type G, readText, TEXT_MAX, type Values } from './globals.ts';
 import { newPicks, type PickBlend, type Picks, pickText, readPick } from './picks.ts';
 import { EMPTY_PICTURE, type Picture, pictureProblem, readPicture } from './picture.ts';
 import type { ModuleKind, Pixel } from './render.ts';
-import { hex, isNum, RUN, STDLIB, STDLIB_NAMES } from './stdlib.ts';
+import { isNum, STDLIB, STDLIB_NAMES } from './stdlib.ts';
 import { STAGES } from './warps.ts';
 import { paramControls, type ParamControls } from './param-controls.ts';
 
@@ -35,13 +34,6 @@ export const SOURCE_PARAMS: Readonly<ParamSchema> = Object.freeze({ brightness: 
 /** A source's params and then the SOURCE_PARAMS it does not declare itself. */
 export const withSourceParams = <T extends object>(params: T): T & ParamSchema => ({ ...params, ...Object.fromEntries(
   Object.entries(SOURCE_PARAMS).filter(([n]) => !(n in params)).map(([n, d]) => [n, { ...d }])) });
-/** v (a pixel() result) with its rgb times b, alpha kept; v itself at b = 1. */
-export function dimmed(v: unknown, b: number) {
-  if (b === 1 || v === undefined || v === null) return v;
-  if (typeof v === 'number') return v * b;
-  const c = (typeof v === 'string' ? hex(v) : v) as ArrayLike<number>;
-  return c.length > 3 ? [c[0]! * b, c[1]! * b, c[2]! * b, c[3]] : [c[0]! * b, c[1]! * b, c[2]! * b];
-}
 
 // Browser globals hidden from pattern code as undefined locals: defence in depth (the sandbox is the boundary).
 const SHADOWED = [
@@ -50,9 +42,9 @@ const SHADOWED = [
   'navigator', 'localStorage', 'sessionStorage', 'indexedDB', 'caches', 'Worker', 'SharedWorker',
   'BroadcastChannel', 'history', 'setTimeout', 'setInterval', 'requestAnimationFrame', 'queueMicrotask',
 ];
-// Each instance's scope: the stdlib, use(), pal() and swatch() bound to its own colours (picks.ts), clock() to its
+// Each instance's scope: the stdlib, pal() and swatch() bound to its own colours (picks.ts), clock() to its
 // own speeds (clocks.ts) and past() to its own frames (history.ts).
-const scopeOf = (picks: Picks, clocks: Clocks, frames: History) => Object.freeze({ ...STDLIB, use, pal: picks.pal,
+const scopeOf = (picks: Picks, clocks: Clocks, frames: History) => Object.freeze({ ...STDLIB, pal: picks.pal,
   swatch: picks.swatch, clock: clocks.clock, past: frames.past });
 const SCOPE = scopeOf(newPicks(), newClocks(), newHistory());
 // What `const spatial = …` may name (SPEC "Spatial modules")
@@ -60,7 +52,7 @@ const SPATIAL_OPS = Object.freeze(['blur', 'sort'] as const);
 const CHOICE = /^[a-z][a-z0-9-]{0,31}$/;
 const PRELUDE =
   '"use strict";\n' +
-  `const { ${[...STDLIB_NAMES, 'use', 'swatch', 'clock', 'past'].join(', ')} } = __stdlib;\n` +
+  `const { ${[...STDLIB_NAMES, 'swatch', 'clock', 'past'].join(', ')} } = __stdlib;\n` +
   `const ${SHADOWED.map((n) => `${n} = undefined`).join(', ')};\n` +
   'return (function () {\n';
 const EPILOGUE =
@@ -238,45 +230,4 @@ export function upgradedParams(c: Compiled, saved: unknown): Record<string, [unk
   const up = upgradeParams(c, s) as Record<string, unknown>, json = (v: unknown) => JSON.stringify(v);
   const changed = Object.keys(up).filter((k) => up[k] !== undefined && json(up[k]) !== json(s[k]));
   return changed.length ? Object.fromEntries(changed.map((k) => [k, [s[k], up[k]]])) : undefined;
-}
-
-/** Compile pattern source (a source module) → { pixel, frame, params }. */
-export const compilePattern = (code: string) => compileModule(code, 'source');
-
-const LIBRARY = new Map<string, string>();         // name → source code, for use()
-
-/** The library sources use() can run: [{ name, code }] (the app's /api/library, the render box's mount). */
-export function setLibrary(list?: readonly { name: string, code: string, kind?: string }[] | null) {
-  LIBRARY.clear();
-  for (const e of list ?? []) if ((e.kind ?? 'source') === 'source') LIBRARY.set(e.name, e.code);
-}
-
-// Sources the library retired, by the preset that replaced each (a preset is layers, which use() cannot run).
-const RETIRED: Record<string, string> = { aurora: 'Aurora', butterfly: 'Butterfly', 'canopy-rain': 'Rain',
-  curtain: 'Curtain reveal', 'depth-wave': 'Playa wave', galaxy: 'Galaxy', 'groups-in-turn': 'Arch chase',
-  lighthouse: 'Lighthouse', marquee: 'Marquee', meteors: 'Meteors', 'nave-procession': 'Nave procession',
-  'palette-drift': 'Palette drift', pinwheel: 'Galaxy', plasma: 'Plasma', 'random-fixtures': 'Glitch', ripple: 'Ripple',
-  'rising-sweep': 'Rising sweep', 'rose-bloom': 'Rose bloom', 'rose-chase': 'Rose chase', 'rose-ripple': 'Rose ripple',
-  shimmer: 'Shimmer', shockwave: 'Shockwave', snowflakes: 'Snowflakes', snowstorm: 'Snowstorm',
-  'spire-helix': 'Tower helix', spot: 'Glow', twinkle: 'Starfield', 'wash-breathe': 'Breathe' };
-
-/** use(name, params?): library source `name` as its own instance, a function (p, t) → colour ([0, 0, 0, 0] for
- * null). */
-function use(name: string, params?: Record<string, unknown>) {
-  const code = LIBRARY.get(String(name));
-  if (code === undefined) {
-    const now = Object.hasOwn(RETIRED, String(name)) && RETIRED[String(name)];
-    throw new Error(now ? `use(): "${name}" is retired: add the ${now} preset instead`
-      : `use(): unknown library pattern "${name}"`);
-  }
-  const m = compileModule(code, 'source'), saved = upgradeParams(m, params) as Record<string, unknown> | undefined;
-  const P = resolveParams(m.params, saved);
-  m.picks.bind(m.params, saved, P);
-  m.clocks.bind(P, [], null);           // its params are values: clock(name) is value × T
-  const pixel = m.pixel!, frame = m.frame, b = m.bright ? P.brightness as number : 1;
-  let last = NaN;
-  return function used(p: Pixel, t: number) {
-    if (t !== last) { last = t; m.picks.frame(); if (frame) frame(t, P, RUN.G!); }
-    return dimmed(pixel(p, t, P, RUN.G!), b) ?? [0, 0, 0, 0];   // nothing drawn: transparent, still a colour
-  };
 }

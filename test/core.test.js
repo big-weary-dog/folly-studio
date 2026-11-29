@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { describe, test } from 'vitest';
 
 import {
-  STDLIB, compilePattern, prepareScene, prepareLayer, renderFrame, setLibrary, SOURCE_PARAMS, toChannels,
+  STDLIB, compileModule, prepareScene, prepareLayer, renderFrame, SOURCE_PARAMS, toChannels,
   pixelsForGroups,
 } from '../core/pattern-core.ts';
 import { fade } from './fixtures/oklab.js';
@@ -94,9 +94,9 @@ describe('stdlib', () => {
   });
 });
 
-describe('compilePattern', () => {
+describe('compileModule', () => {
   test('returns pixel, frame and normalised params', () => {
-    const c = compilePattern(`
+    const c = compileModule(`
       const params = { speed: { value: 0.4, min: 0, max: 2 }, color: { value: '#FF6A00', type: 'color' },
                        on: { value: true, type: 'toggle' }, n: 3 };
       function frame(t, P) {}
@@ -114,36 +114,36 @@ describe('compilePattern', () => {
   });
 
   test('forgives export on declarations', () => {
-    const c = compilePattern('export const params = { k: 0.5 };\n'
+    const c = compileModule('export const params = { k: 0.5 };\n'
       + 'export function pixel(p, t, P) { return [P.k, 0, 0]; }');
     assert.equal(c.params.k.value, 0.5);
     assert.deepEqual(c.pixel({}, 0, { k: 0.5 }), [0.5, 0, 0]);
   });
 
   test('stdlib names can be redeclared by the pattern', () => {
-    const c = compilePattern('const mix = 1; function noise() { return 0.25; } '
+    const c = compileModule('const mix = 1; function noise() { return 0.25; } '
       + 'function pixel() { return [noise(), mix, 0]; }');
     assert.deepEqual(c.pixel(), [0.25, 1, 0]);
   });
 
   test('syntax error, missing pixel, top-level throw, bad params', () => {
-    assert.throws(() => compilePattern('function pixel(p { }'), /^Error: Syntax error: /);
-    assert.throws(() => compilePattern('}); (function () {'), /Syntax error/);
-    assert.throws(() => compilePattern('const params = {};'), /no function pixel/);
-    assert.throws(() => compilePattern(''), /empty/);
-    assert.throws(() => compilePattern('throw new Error("boom"); function pixel() {}'), /boom/);
-    assert.throws(() => compilePattern('const params = { c: { value: "zz", type: "color" } }; function pixel() {}'),
+    assert.throws(() => compileModule('function pixel(p { }'), /^Error: Syntax error: /);
+    assert.throws(() => compileModule('}); (function () {'), /Syntax error/);
+    assert.throws(() => compileModule('const params = {};'), /no function pixel/);
+    assert.throws(() => compileModule(''), /empty/);
+    assert.throws(() => compileModule('throw new Error("boom"); function pixel() {}'), /boom/);
+    assert.throws(() => compileModule('const params = { c: { value: "zz", type: "color" } }; function pixel() {}'),
       /not a colour/);
-    assert.throws(() => compilePattern('const params = { s: { value: 1, type: "weird" } }; function pixel() {}'),
+    assert.throws(() => compileModule('const params = { s: { value: 1, type: "weird" } }; function pixel() {}'),
       /unknown type/);
   });
 
   test('dangerous globals are shadowed; strict mode', () => {
-    const c = compilePattern(`function pixel() {
+    const c = compileModule(`function pixel() {
       return [typeof fetch, typeof globalThis, typeof window, typeof self, typeof XMLHttpRequest, typeof postMessage];
     }`);
     assert.deepEqual(c.pixel(), Array(6).fill('undefined'));
-    const leak = compilePattern('function pixel() { leaked = 1; return [0, 0, 0]; }');
+    const leak = compileModule('function pixel() { leaked = 1; return [0, 0, 0]; }');
     assert.throws(() => leak.pixel(), ReferenceError);
     assert.equal(globalThis.leaked, undefined);
   });
@@ -168,7 +168,7 @@ describe('scene and groups', () => {
   });
 
   test('a runs clockwise from 12 o\'clock as seen from the playa', () => {
-    const c = compilePattern('function pixel(p) { return [p.a, p.r, p.sector]; }');
+    const c = compileModule('function pixel(p) { return [p.a, p.r, p.sector]; }');
     const L = prepareLayer(scene, oneSource({ id: 'a', groups: ['rose-window'] }), [c]);
     for (let j = 0; j < L.idx.length; j++) {
       const k = L.idx[j];
@@ -185,7 +185,7 @@ describe('scene and groups', () => {
   });
 
   test('lx/ly/lz fill the layer; flat axes sit at 0.5', () => {
-    const c = compilePattern('function pixel() {}');
+    const c = compileModule('function pixel() {}');
     const L = prepareLayer(scene, oneSource({ id: 's', groups: ['spire-front-left'] }), [c]);
     assert.equal(Math.min(...L.ly), 0); assert.equal(Math.max(...L.ly), 1);
     const A = prepareLayer(scene, oneSource({ id: 'm', groups: ['main-arch-1'] }), [c]);
@@ -233,16 +233,13 @@ describe('renderFrame', () => {
 
   test('every source has Brightness, applied by the core unless it declares its own', () => {
     const at0 = (code, params) => Array.from(renderFrame(scene, [layer(code, { params })], 0).rgb.slice(0, 3));
-    assert.deepEqual(Object.keys(compilePattern(solid(1, 1, 1)).params), ['brightness']);
+    assert.deepEqual(Object.keys(compileModule(solid(1, 1, 1)).params), ['brightness']);
     nearC(at0(solid(0.8, 0.4, 0.2)), [0.8, 0.4, 0.2]);                        // a look without it reads 1
     nearC(at0(solid(0.8, 0.4, 0.2), { brightness: 0.5 }), [0.4, 0.2, 0.1]);
     const own = `const params = { brightness: { value: 1, min: 0, max: 1 } };
       function pixel(p, t, P) { return [1, P.brightness, 0]; }`;
-    assert.equal(compilePattern(own).params.brightness.max, 1);
+    assert.equal(compileModule(own).params.brightness.max, 1);
     nearC(at0(own, { brightness: 0.25 }), [1, 0.25, 0]);                    // its own, never dimmed twice
-    setLibrary([{ name: 'red', code: solid(1, 0, 0) }]);
-    nearC(at0("const r = use('red', { brightness: 0.5 }); function pixel(p, t) { return r(p, t); }"), [0.5, 0, 0]);
-    setLibrary([]);
   });
 
   test('upgrade(saved) reads a module\'s saved params as its code does now; a throw keeps them', () => {

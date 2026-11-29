@@ -42,7 +42,7 @@ async function which(cmd: string, PATH: string | undefined) {
  * the box runs at low priority), frameTimeoutMs (2 CPU s; VM wall time and loading get ten times it),
  * publicDir, script, node, prlimit, systemdRun ('' = no scope), tmpRoot.
  */
-type Options = Partial<Record<'publicDir' | 'script' | 'fseqFile' | 'rigFile' | 'coreFile' | 'patternsDir' | 'node'
+type Options = Partial<Record<'publicDir' | 'script' | 'fseqFile' | 'rigFile' | 'coreFile' | 'node'
   | 'prlimit' | 'systemdRun' | 'tmpRoot', string> & Record<'seconds' | 'timeoutMs' | 'cpuSeconds' | 'tasks'
   | 'nice' | 'memoryBytes' | 'maxFramesBytes' | 'frameTimeoutMs', number> & { env: NodeJS.ProcessEnv, config: Config,
   log: Logger }>;
@@ -74,7 +74,6 @@ export function createRenderBox(o: Options = {}) {
       'rig.json': o.rigFile || rigFileOf(publicDir, rigOf(c)),
     },
     coreFile: o.coreFile || path.join(STUDIO, 'core/pattern-core.ts'),
-    patternsDir: o.patternsDir || path.join(publicDir, 'patterns'),    // the library, for use()
     node: o.node || process.execPath, prlimit: o.prlimit || 'prlimit',
     systemdRun: o.systemdRun ?? 'systemd-run',
     tmpRoot: o.tmpRoot || tmpdir(), log: o.log || console,
@@ -93,9 +92,6 @@ export function createRenderBox(o: Options = {}) {
       if (!(await fs.stat(f).catch(() => null))?.isFile()) {
         throw new BakeError('The render box is not set up on this server.', { detail: `missing ${f}` });
       }
-    }
-    if (!(await fs.stat(cfg.patternsDir).catch(() => null))?.isDirectory()) {
-      throw new BakeError('The render box is not set up on this server.', { detail: `missing ${cfg.patternsDir}` });
     }
     const nice = await which('nice', env.PATH), envBin = await which('env', env.PATH);
     if (!envBin) throw missing('env (coreutils)');
@@ -174,7 +170,6 @@ export function createRenderBox(o: Options = {}) {
       await fs.writeFile(path.join(here, 'pattern-core.js'), bundle(cfg.coreFile).text);
       const files = { [path.basename(cfg.script)]: cfg.script, ...cfg.files };
       for (const [name, from] of Object.entries(files)) await fs.copyFile(from, path.join(here, name));
-      await fs.symlink(path.resolve(cfg.patternsDir), path.join(here, 'patterns'));
       const command = [path.join(here, path.basename(cfg.script)), '--out', out, '--seconds', String(secs),
         '--frame-ms', String(cfg.frameTimeoutMs), '--parent-pid', String(process.pid)];
       const started = Date.now();

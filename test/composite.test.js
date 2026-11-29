@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 
 import { describe, test } from 'vitest';
 
-import { prepareScene, renderFrame } from '../core/pattern-core.ts';
+import { compileChain, compileLayer, prepareScene, renderFrame } from '../core/pattern-core.ts';
 import { libraryCode as lib } from './fixtures/patterns.js';
 import { comp, prepared } from './fixtures/layers.js';
 
@@ -60,6 +60,17 @@ describe('a composite', () => {
     const look = { id: 'l', modules: [{ ...comp([[RED]]), layers: [{ id: 's0', title: 'On', modules: [RED] },
       { id: 's1', title: 'Off', enabled: false, modules: [broken] }] }] };
     assert.deepEqual(rgbOf(look), rgbOf({ id: 'l', modules: [RED] }));
+  });
+
+  test('a switched-off sub-layer compiles to nothing, its modules still shown to the compiler as off', () => {
+    const off = { id: 'c', kind: 'composite', layers: [{ id: 's0', modules: [RED] },
+      { id: 's1', enabled: false, modules: [BLUE, { ...FLIP, enabled: false }] }] };
+    const seen = [];
+    const list = compileChain([off, DARK], (m, isOff) => { seen.push([m.id, isOff]); return m.kind ? {} : null; });
+    assert.deepEqual(seen, [['c', false], ['r', false], ['b', true], ['w', true], ['d', false]], 'depth first');
+    assert.deepEqual(list[0].subs.map((s) => s.length), [1, 0]);
+    assert.deepEqual(compileLayer({ modules: [off] })[0].subs[1], []);
+    assert.equal(compileChain([{ ...off, enabled: false }], () => ({}))[0], null);
   });
 
   test('a sub-layer\'s explicit blend leaves the next one\'s default alone', () => {
