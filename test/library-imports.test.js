@@ -11,7 +11,7 @@ import { test } from 'vitest';
 import { createCodeGate } from '../src/library-gate.ts';
 import { parseFseq } from '../src/frames.ts';
 import { createRenderBox } from '../src/render-box.ts';
-import { createLoaders } from '../src/static.ts';
+import { createLoaders } from '../src/library-loaders.ts';
 import { signup } from './fixtures/app.js';
 import { quiet } from './fixtures/quiet.js';
 import { fx, startApp, useFixture } from './fixtures/server.js';

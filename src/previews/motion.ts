@@ -5,7 +5,7 @@
 
 import { prepareScene } from '../../core/pattern-core.ts';
 import type { Rig } from '../../shared/schemas/rig.ts';
-import { MAX_FRAMES_BYTES } from '../bake.ts';
+import { MAX_FRAMES_BYTES } from '../frame-files.ts';
 import { frameOffsets, parseFseq } from '../frames.ts';
 import { inflateBlock } from '../fseq-codec.ts';
 

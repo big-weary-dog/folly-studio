@@ -1,10 +1,10 @@
 // A stored module is its library `ref` and params (spec/looks "Modules"): reads fill each module's `code` from the
 // library's current file, ignoring any code stored, and writes keep none. A module whose ref the library lacks, or
 // that has none, takes the ref of the one entry whose current file its code is exactly. The library, hidden entries
-// too, is the loader's (src/static.ts), indexed again only when it changes. A look or version keeps the hash of the
-// code it was saved with (`codeHash`): when the library changes that code, a read leaves out the look's bake and
-// review, and a version's review.
-import { eachModule, isNode, moduleCodes, type Node } from '../shared/look-modules.ts';
+// too, is the loader's (src/library-loaders.ts), indexed again only when it changes. A look or version keeps the hash
+// of the code it was saved with (`codeHash`): when the library changes that code, a read leaves out the look's bake
+// and review, and a version's review.
+import { eachModule, isNode, moduleCodes, type Node } from './look-walk.ts';
 import type { LibraryEntry } from '../shared/schemas/rig.ts';
 import { sha256 } from './hash.ts';
 

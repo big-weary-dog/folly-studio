@@ -1,7 +1,7 @@
 // An account deleted, by itself or on People (spec/http "Your account", "People"): the account, its sessions and
 // every look it owns (shared ones too), and the looks' frames and previews.
 import type { Auth } from './auth.ts';
-import type { Logger } from './http.ts';
+import type { Logger } from './log.ts';
 import type { Store } from './store.ts';
 
 export type Removal = { store: Store, auth: Auth, dropFrames: (id: string) => Promise<unknown>,

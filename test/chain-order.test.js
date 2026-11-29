@@ -1,5 +1,5 @@
 // Looks from before the one rule (a warp bent the modules after it) converted so they render as they did
-// (shared/chain-order.ts): each plan on its own, then every frozen look (test/fixtures/chains-v1.js, its digest made
+// (src/chain-order.ts): each plan on its own, then every frozen look (test/fixtures/chains-v1.js, its digest made
 // by the old engine) byte for byte; rig-folly.test.js holds the Folly's composed look to its frozen bytes too.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { describe, test } from 'vitest';
 
 import * as core from '../core/pattern-core.ts';
-import { CHAIN, convertChain, convertLayers, touches, upgradeLook } from '../shared/chain-order.ts';
+import { CHAIN, convertChain, convertLayers, touches, upgradeLook } from '../src/chain-order.ts';
 import { Layers } from '../shared/schemas/look.ts';
 import { digest, LOOKS } from './fixtures/chains-v1.js';
 

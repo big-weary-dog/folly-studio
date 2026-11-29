@@ -1,4 +1,4 @@
-// The CPU-heavy side of baked frames, in a worker thread that src/frames-cache.ts starts. It lowers its own
+// The CPU-heavy side of baked frames, in a worker thread that src/frame-jobs.ts starts. It lowers its own
 // priority (on Linux, nice is per thread) and compresses on its own thread, one job at a time, so the
 // server's event loop and its thread pool stay free for requests. Jobs: wire (<dir>/<n>.br chunks, then
 // manifest.json) and gzip (the chunk for a client without br).

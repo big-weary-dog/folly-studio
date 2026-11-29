@@ -6,7 +6,7 @@ import zlib from 'node:zlib';
 import { describe, test } from 'vitest';
 
 import { fseqBlocks, MAX_BLOCKS, writeFseq } from '../core/fseq.ts';
-import { checkFrames } from '../src/box-output.ts';
+import { checkFrames } from '../src/frames-check.ts';
 import { FseqError, parseFseq } from '../src/frames.ts';
 import { compressFseq, inflateBlock } from '../src/fseq-codec.ts';
 import { lineRig } from './fixtures/rigs.js';

@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 import { afterAll, beforeAll, describe, test } from 'vitest';
 
-import { layersHash, renderFields } from '../src/bake.ts';
+import { layersHash, renderFields } from '../src/render-key.ts';
 import { signup } from './fixtures/app.js';
 import { fakeBox } from './fixtures/box.js';
 import { libraryCode } from './fixtures/patterns.js';

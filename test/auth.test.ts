@@ -5,7 +5,7 @@ import path from 'node:path';
 
 import { describe, test } from 'vitest';
 
-import { costOf, hashPassword, SCRYPT, verifyPassword, weaker } from '../src/auth.ts';
+import { costOf, hashPassword, SCRYPT, verifyPassword, weaker } from '../src/passwords.ts';
 import { client } from './fixtures/app.js';
 import { fx, startApp, useFixture } from './fixtures/server.js';
 

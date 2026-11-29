@@ -7,8 +7,11 @@ import { afterEach, test, vi } from 'vitest';
 
 import { ledRanges, writeFseq } from '../core/fseq.ts';
 import { LIGHT } from '../core/pattern-core.ts';
-import { createBakeQueue, layersHash, renderFields, renderKey, reviewBlocker } from '../src/bake.ts';
-import { checkFrames, cleanBoxStats, failedBake } from '../src/box-output.ts';
+import { createBakeQueue } from '../src/bake.ts';
+import { reviewBlocker } from '../src/look-review.ts';
+import { layersHash, renderFields, renderKey } from '../src/render-key.ts';
+import { cleanBoxStats } from '../src/box-output.ts';
+import { checkFrames, failedBake } from '../src/frames-check.ts';
 import { lineRig } from './fixtures/rigs.js';
 import { stubBox } from './fixtures/box.js';
 import { quiet } from './fixtures/quiet.js';

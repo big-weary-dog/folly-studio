@@ -9,8 +9,10 @@ import path from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, test } from 'vitest';
 
 import { writeFseq } from '../core/fseq.ts';
-import { createLane } from '../src/bake.ts';
-import { createFrameJobs, createFramesCache, createFramesDisk } from '../src/frames-cache.ts';
+import { createLane } from '../src/lane.ts';
+import { createFrameJobs } from '../src/frame-jobs.ts';
+import { createFramesCache } from '../src/frames-cache.ts';
+import { createFramesDisk } from '../src/frames-disk.ts';
 import { wireHash } from '../src/frames-wire.ts';
 import { createRenderBox } from '../src/render-box.ts';
 import { glowLayer, writeLibrary } from './fixtures/library.js';

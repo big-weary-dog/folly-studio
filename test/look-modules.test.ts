@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 
 import { test } from 'vitest';
 
-import { eachModule, findModule, moduleCodes } from '../shared/look-modules.ts';
-import { renderFields } from '../src/bake.ts';
+import { eachModule, findModule, moduleCodes } from '../src/look-walk.ts';
+import { renderFields } from '../src/render-key.ts';
 import { unknownRef } from '../src/library-gate.ts';
 
 const mod = (id: string, extra: object = {}) => ({ id, kind: 'source', title: id.toUpperCase(), code: id, ...extra });

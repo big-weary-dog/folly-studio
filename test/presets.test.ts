@@ -11,7 +11,7 @@ import { compileLayer, prepareLayer, prepareLook, prepareScene, renderFrame } fr
 import { compileModule } from '../core/compile.ts';
 import { presetLayers, withPresetGlobals } from '../public/js/ui/studio/model.ts';
 import { LibraryEntry, type ModuleEntry, Preset, type PresetEntry } from '../shared/schemas/rig.ts';
-import { createLoaders } from '../src/static.ts';
+import { createLoaders } from '../src/library-loaders.ts';
 import { folly, mini } from './fixtures/rigs.js';
 import { quiet } from './fixtures/quiet.js';
 import { libraryIndex, withCode } from './fixtures/patterns.js';
