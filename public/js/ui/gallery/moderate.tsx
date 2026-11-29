@@ -5,9 +5,7 @@ import { useState } from 'preact/hooks';
 import { api } from '../../api.ts';
 import type { Listed } from '../../../../shared/schemas/api.ts';
 import { snapshot } from '../bug-report/bug-report.tsx';
-import { openDialog, toast } from '../kit.tsx';
-
-const titleOf = (look: { title: string }) => look.title || 'Untitled look';
+import { openDialog, titleOf, toast } from '../kit.tsx';
 
 /** A curator's Hide (or Unhide) on a card; `changed(hidden)` once the server has it. */
 export function Hide({ look, changed }: { look: Listed; changed: (hidden: boolean) => void }) {

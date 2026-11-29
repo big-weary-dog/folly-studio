@@ -12,7 +12,7 @@ import type { Listed } from '../../../../shared/schemas/api.ts';
 import { setTitle, user, type ViewProps } from '../session.ts';
 import { Approve } from './approve.tsx';
 import { deleteLook, mayDelete } from './delete-look.ts';
-import { cx, jewelGradient, timeAgo } from '../kit.tsx';
+import { cx, jewelGradient, timeAgo, titleOf } from '../kit.tsx';
 import { approvedOnly as kept } from './look-file.ts';
 import { LookFiles } from './look-files.tsx';
 import { Hide, ReportLook } from './moderate.tsx';
@@ -98,7 +98,7 @@ function Card({ look, gallery, remove, changed }: {
         </picture>}
       </a>
       <div class="card-body">
-        <h2 class="card-title"><a href={href}>{look.title || 'Untitled look'}</a></h2>
+        <h2 class="card-title"><a href={href}>{titleOf(look)}</a></h2>
         {look.summary && <p class="card-summary">{look.summary}</p>}
         <div class="card-meta">
           {gallery && <span class="meta-item">{`by ${look.ownerName || 'someone'}`}</span>}
