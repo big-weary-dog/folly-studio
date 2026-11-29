@@ -19,7 +19,7 @@ import {
 } from './model.ts';
 import { cleanBpm, cleanDuration } from '../timeline/model.ts';
 import { guestSave } from './guest-work.ts';
-import { PHONE } from '../phone/viewport.ts';
+import { phoneQuery } from '../phone/viewport.ts';
 
 /** The look as edited: what saves (saveBody), and where it came from. */
 export interface Draft { id: string | null; title: string; summary: string; layers: Layer[]; duration: number;
@@ -66,7 +66,7 @@ export function createStudio(me: User | null) {
     const l = groupsFor.value && look.value.layers.find((x) => x.id === groupsFor.value);
     return l ? JSON.stringify([l.groups ?? null, l.tags ?? null]) : null;
   });
-  const narrow = signal(PHONE.matches);
+  const narrow = signal(phoneQuery().matches);
   const knownDock = (d: string | null): Dock => (d === 'look' ? d : 'timeline');
   const dock = signal(knownDock(pref('studio.dock'))), wasFolded = pref('studio.dockFolded');
   const knownTab = (id: string | null): Tab => (TABS.includes(id as Tab) ? id as Tab : 'layers');
@@ -332,11 +332,11 @@ export function createStudio(me: User | null) {
   const failed = (err: unknown, prefix = '') => {
     toast(`${prefix}${(err as Error).message}`, { kind: 'error' });
   };
-  const onNarrow = () => { narrow.value = PHONE.matches; };
-  PHONE.addEventListener('change', onNarrow);
+  const onNarrow = () => { narrow.value = phoneQuery().matches; };
+  phoneQuery().addEventListener('change', onNarrow);
   return Object.assign(st, { dispose: () => {
     open = false;
-    PHONE.removeEventListener('change', onNarrow);
+    phoneQuery().removeEventListener('change', onNarrow);
   } });
 }
 export type Studio = ReturnType<typeof createStudio>;

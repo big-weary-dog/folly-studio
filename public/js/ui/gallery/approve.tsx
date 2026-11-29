@@ -8,7 +8,7 @@ import type { Bake } from '../../../../shared/schemas/api.ts';
 import { askWhy } from './ask-why.tsx';
 import { titleOf, toast } from '../kit.tsx';
 import { navigate } from '../session.ts';
-import { PHONE } from '../phone/viewport.ts';
+import { phoneQuery } from '../phone/viewport.ts';
 
 const POLL_MS = 1500, WAIT_MS = 10 * 60_000;
 const pause = (ms: number) => new Promise((done) => { setTimeout(done, ms); });
@@ -23,7 +23,7 @@ export function nextStep(bake?: Bake | null): 'bake' | 'wait' | 'approve' | 'rea
 
 /** Bakes the look as needed, then marks it reviewed; whether it was. `baking()` is called while the box works. */
 export async function approve(id: string, baking: () => void): Promise<boolean> {
-  const refused = (why: string) => (PHONE.matches  // a phone's Studio has no Export menu
+  const refused = (why: string) => (phoneQuery().matches  // a phone's Studio has no Export menu
     ? toast(`${why} Check & bake it on a laptop.`, { kind: 'error', timeout: 12_000 })
     : toast(`${why} Open it for Export → Check & bake….`, { kind: 'error', timeout: 12_000,
       action: { label: 'Open', onClick: () => navigate(`/studio/${encodeURIComponent(id)}`) } }));
