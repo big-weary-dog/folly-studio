@@ -1,7 +1,8 @@
 // Playwright Test fixtures for the smoke and perf specs: `studio`, the real server (src/app.ts) on a temporary data
 // folder, serving the run's fresh build of the app (test/e2e/setup.mjs), one per worker; `serverOptions` are its
-// createServer() options (the perf check turns the render box off).
-import { mkdtemp, rm } from 'node:fs/promises';
+// createServer() options (the perf check turns the render box off); `errors`, what goes wrong in a page; and helpers
+// that sign up, save and open looks and take screenshots.
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -11,6 +12,14 @@ import { serve } from '../fixtures/app.js';
 import { builtApp } from '../fixtures/build.js';
 
 export { expect };
+
+// The two screens the browser checks run each flow on: a laptop and a phone.
+export const SIZES = {
+  laptop: { viewport: { width: 1366, height: 768 } },
+  phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
+};
+
+const LOAD_REFUSED = /Failed to load resource: the server responded with a status of 40[14]/;
 
 // Every context a test opens is closed when it ends, passed or failed, so no page keeps rendering into the next.
 const opened = new Set();
@@ -45,6 +54,19 @@ export const test = base.extend({
     await use();
     await Promise.all([...opened].map((context) => context.close()));
   }, { auto: true }],
+  // `errors(page)`: the errors thrown in the page, a list that fills as they come; with `{ console: true }`, its
+  // console's errors too, but for the 401s and 404s a page asks for on purpose.
+  // oxlint-disable-next-line no-empty-pattern -- Playwright reads a fixture's needs from this pattern: it needs none
+  errors: async ({}, use) => use((page, { console = false } = {}) => {
+    const seen = [];
+    page.on('pageerror', (e) => seen.push(String(e)));
+    if (console) {
+      page.on('console', (m) => {
+        if (m.type() === 'error' && !LOAD_REFUSED.test(m.text())) seen.push(m.text());
+      });
+    }
+    return seen;
+  }),
   studio: [async ({ serverOptions }, use) => {
     const dataDir = await mkdtemp(path.join(os.tmpdir(), 'studio-browser-'));
     const app = await serve({ dataDir, distDir: await builtApp(), ...serverOptions });
@@ -83,4 +105,34 @@ export async function signupIn(request, origin, username, password = 'correct ho
 export async function signIn(context, origin, cookie) {
   const [name, value] = cookie.split('=');
   await context.addCookies([{ name, value, url: origin }]);
+}
+
+/** A JSON caller in `context`'s session (a browser context, a page or their `request`): `(method, url, data)` sends,
+ * expects a 2xx and returns the reply's body. */
+export function api(context, origin) {
+  const request = context.request ?? context;
+  return async (method, url, data) => {
+    const res = await request.fetch(origin + url, { method, data });
+    expect(res.ok(), `${method} ${url}: ${res.status()} ${res.ok() ? '' : await res.text()}`).toBe(true);
+    return res.json();
+  };
+}
+
+/** Signs `user` up in the page's context, saves `body` as their look and opens it in the Studio: the look as saved. */
+export async function openLook(page, studio, user, body) {
+  await signupIn(page.context().request, studio.origin, user);
+  const { look } = await api(page.context(), studio.origin)('POST', '/api/looks', body);
+  await page.goto(`${studio.origin}/studio/${look.id}`);
+  return look;
+}
+
+/** A screenshot taker for `page`: `(name, options, of = page)` saves `<prefix><name>.png` of the page or a locator in
+ * STUDIO_SHOTS/<spec> when that is set, else in the test's output folder; `options` are screenshot()'s. */
+export function shot(page, info, prefix = '') {
+  const dir = process.env.STUDIO_SHOTS && path.join(process.env.STUDIO_SHOTS, path.basename(info.file, '.spec.js'));
+  return async (name, options = {}, of = page) => {
+    const file = `${prefix}${name}.png`;
+    if (dir) await mkdir(dir, { recursive: true });
+    return of.screenshot({ ...options, path: dir ? path.join(dir, file) : info.outputPath(file) });
+  };
 }

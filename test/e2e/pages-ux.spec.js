@@ -1,20 +1,18 @@
 // Audit regressions: drafts, reporting eligibility and tutorial availability.
-import { expect, signIn, signup, test } from './studio.js';
+import { expect, shot, signupIn, test } from './studio.js';
 
 test.use({ serverOptions: { admins: 'pages-admin-1366,pages-admin-390,pages-admin-360' } });
 
 for (const width of [1366, 390, 360]) {
   test.describe(`${width}`, () => {
     test.use({ viewport: { width, height: width < 900 ? 844 : 900 } });
-    const shot = (page, name) => page.screenshot({ path: test.info().outputPath(`${name}-${width}.png`),
-      fullPage: true });
+    const snap = (page, name) => shot(page, test.info())(`${name}-${width}`, { fullPage: true });
     const menu = async (page) => {
       await page.locator(width < 900 ? '#nav-toggle' : '#user-menu-btn').click();
     };
 
     test('a draft survives cancelled navigation', async ({ page, studio }) => {
-      const cookie = await signup(studio.origin, `pages-admin-${width}`);
-      await signIn(page.context(), studio.origin, cookie);
+      await signupIn(page.request, studio.origin, `pages-admin-${width}`);
       await page.goto(`${studio.origin}/admin`);
       await expect(page).toHaveURL(width < 900 ? /\/admin\/stats$/ : /\/admin\/light$/);
       if (width < 900) {
@@ -29,7 +27,7 @@ for (const width of [1366, 390, 360]) {
       await gamma.fill('1.5');
       await gamma.press('Enter');
       await expect(page.getByRole('button', { name: 'Download light.json' })).toBeDisabled();
-      await shot(page, 'light-draft');
+      await snap(page, 'light-draft');
       await page.locator('.admin-tabs').getByRole('link', { name: 'People' }).click();
       const leave = page.getByRole('dialog', { name: 'Unsaved changes' });
       await expect(leave).toBeVisible();
@@ -42,23 +40,23 @@ for (const width of [1366, 390, 360]) {
     test('signed-out visitors cannot enter an unsendable report',
       async ({ page, studio }) => {
         await page.goto(`${studio.origin}/login?mode=signup`);
-        await shot(page, 'signup');
+        await snap(page, 'signup');
         await page.keyboard.press('F8');
         await expect(page.getByRole('dialog', { name: 'Report a problem' })).toHaveCount(0);
         await expect(page.getByText(/Reporting a problem needs an account/).last()).toBeVisible();
-        await shot(page, 'report-signedout');
+        await snap(page, 'report-signedout');
         await page.getByText(/Reporting a problem needs an account/).hover();
         await page.fill('input[name=username]', `pages-member-${width}`);
         await page.fill('input[name=password]', 'correct horse');
         await page.locator('input[name=password]').press('Enter');
         await expect(page).toHaveURL(/\/gallery$/);
         await expect(page.getByText(/Reporting a problem needs an account/)).toHaveCount(0);
-        await shot(page, 'looks');
+        await snap(page, 'looks');
         await page.keyboard.press('F8');
         const report = page.getByRole('dialog', { name: 'Report a problem' });
         await expect(report).toBeVisible();
         await report.getByLabel('What went wrong?').fill('An account can report.');
-        await shot(page, 'report-account');
+        await snap(page, 'report-account');
         const sent = page.waitForResponse((r) => r.url().endsWith('/api/reports') && r.request().method() === 'POST');
         await report.getByRole('button', { name: 'Send', exact: true }).click();
         expect((await sent).status()).toBe(201);
@@ -74,14 +72,14 @@ for (const width of [1366, 390, 360]) {
           expect(box.x).toBeGreaterThanOrEqual(0);
           expect(box.x + box.width).toBeLessThanOrEqual(width);
         }
-        await shot(page, 'account-menu');
+        await snap(page, 'account-menu');
         await logOut.click();
         await expect(page).toHaveURL(/\/login$/);
         await page.goto(`${studio.origin}/gallery`);
         await page.keyboard.press('F8');
         await expect(page.getByRole('dialog', { name: 'Report a problem' })).toHaveCount(0);
         await expect(page.getByText(/Reporting a problem needs an account/).last()).toBeVisible();
-        await shot(page, 'report-visitor');
+        await snap(page, 'report-visitor');
       });
   });
 }

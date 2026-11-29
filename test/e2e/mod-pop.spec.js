@@ -1,7 +1,7 @@
 // npm run smoke: ∿'s popover fits a laptop's screen with no scrolling inside it, in every mode (LFO, a modulator,
 // whose card it links to, or a macro), and stays on screen; on a phone it is a sheet. A speed's beat clock.
 
-import { expect, signIn, signup, test } from './studio.js';
+import { expect, openLook, SIZES, shot, test } from './studio.js';
 import { libraryCode as code } from '../fixtures/patterns.js';
 
 const look = { title: 'Breathing bars', duration: 16, bpm: 120, layers: [
@@ -16,13 +16,7 @@ const look = { title: 'Breathing bars', duration: 16, bpm: 120, layers: [
       depth: 0.3 } } } } };
 
 async function open(page, studio, user) {
-  const cookie = await signup(studio.origin, user);
-  const res = await fetch(`${studio.origin}/api/looks`, { method: 'POST', body: JSON.stringify(look),
-    headers: { 'content-type': 'application/json', cookie } });
-  expect(res.status).toBe(201);
-  const { look: { id } } = await res.json();
-  await signIn(page.context(), studio.origin, cookie);
-  await page.goto(`${studio.origin}/studio/${id}`);
+  await openLook(page, studio, user, look);
   const phone = page.viewportSize().width < 900;
   if (phone) {
     await page.locator('.layer-name').first().click();
@@ -34,7 +28,7 @@ async function open(page, studio, user) {
 }
 
 /** The drawer shown fits the Studio's height with nothing to scroll, and the 3D view stays beside it. */
-async function fits(page, info, shot, sheet = false) {
+async function fits(page, info, name, sheet = false) {
   const pop = page.locator('.drawer:last-child');
   await expect(pop).toBeVisible();
   await expect(async () => {
@@ -53,11 +47,11 @@ async function fits(page, info, shot, sheet = false) {
     expect(m.right).toBeLessThanOrEqual(vp.width);
     if (sheet) return;
     expect(m.top, 'under the header').toBeGreaterThanOrEqual(m.under - 1);
-    expect(m.scroll, `${shot} scrolls`).toBeLessThanOrEqual(1);
+    expect(m.scroll, `${name} scrolls`).toBeLessThanOrEqual(1);
     expect(m.view.width, 'the 3D view stays').toBeGreaterThan(300);
     expect(m.view.right, 'the 3D view sits beside the drawer').toBeLessThanOrEqual(m.left + 1);
   }).toPass({ timeout: 5000 });
-  await page.screenshot({ path: info.outputPath(`${shot}.png`) });
+  await shot(page, info)(name);
 }
 
 async function modes(page, info, tag, sheet = false) {
@@ -78,12 +72,11 @@ async function modes(page, info, tag, sheet = false) {
 for (const [width, height] of [[1366, 768], [1920, 1080]]) {
   test.describe(`at ${width}×${height}`, () => {
     test.use({ viewport: { width, height } });
-    test('every mode fits with no scrolling', async ({ page, studio }, info) => {
-      const errors = [];
-      page.on('pageerror', (e) => errors.push(String(e)));
+    test('every mode fits with no scrolling', async ({ page, studio, errors }, info) => {
+      const seen = errors(page);
       await open(page, studio, `pop-${width}`);
       await modes(page, info, `${width}`);
-      expect(errors).toEqual([]);
+      expect(seen).toEqual([]);
     });
   });
 }
@@ -92,6 +85,7 @@ test.describe('the beat clock', () => {
   test.use({ viewport: { width: 1366, height: 768 } });
   test('a speed keeps time with the beat, or counts a second; an old clip fade plays until Off', async ({ page,
     studio }, info) => {
+    const snap = shot(page, info);
     await open(page, studio, 'pop-clock');
     await page.keyboard.press('Escape');
     await page.locator('.layer-name', { hasText: 'Clouds' }).click();
@@ -99,17 +93,17 @@ test.describe('the beat clock', () => {
     await expect(clock).toHaveAttribute('aria-pressed', 'true');
     await expect(row.locator('input.scrub')).toHaveValue('0.10/beat');
     await expect(row).toContainText('Speed (clouds a beat)');
-    await page.screenshot({ path: info.outputPath('clock-on.png') });
+    await snap('clock-on');
     await clock.click();                                                       // off: 0.1 a beat at 120 is 0.2 a second
     await expect(clock).toHaveAttribute('aria-pressed', 'false');
     await expect(row.locator('input.scrub')).toHaveValue('0.20');
     await expect(row).toContainText('Speed (clouds a second)');
-    await page.screenshot({ path: info.outputPath('clock-off.png') });
+    await snap('clock-off');
     await page.locator('.field.param', { hasText: 'Cover' }).locator('.param-mod').click();
     const pop = page.locator('.drawer:last-child');
     const kinds = pop.locator('.mod-kinds');
     await expect(kinds.locator('[aria-pressed=true]')).toHaveCount(0);
-    await page.screenshot({ path: info.outputPath('clip-fade-old.png') });
+    await snap('clip-fade-old');
     await kinds.getByRole('button', { name: 'Off' }).click();
     await expect(kinds.getByRole('button', { name: 'Off' })).toHaveAttribute('aria-pressed', 'true');
     await expect(pop.locator('.mod-kinds').getByRole('button')).toHaveText(['LFO', 'Macro', 'Off', 'Automate']);
@@ -117,7 +111,7 @@ test.describe('the beat clock', () => {
 });
 
 test.describe('on a phone', () => {
-  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  test.use({ ...SIZES.phone, deviceScaleFactor: 1 });
   test('existing bindings play without modulation authoring', async ({ page, studio }) => {
     await open(page, studio, 'pop-phone');
     await expect(page.locator('.param-mod')).toHaveCount(0);

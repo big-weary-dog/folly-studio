@@ -1,8 +1,5 @@
 // Settings show only controls used by the selected mode, without resetting the hidden saved values.
-import { mkdirSync } from 'node:fs';
-import path from 'node:path';
-
-import { expect, signIn, signup, test } from './studio.js';
+import { api, expect, SIZES, shot, signupIn, test } from './studio.js';
 import { libraryCode as code } from '../fixtures/patterns.js';
 
 const names = { bars: 'source', 'in-turn': 'warp', heartbeat: 'source', lightning: 'source',
@@ -16,31 +13,23 @@ const look = { title: 'Pattern controls', duration: 16, layers: Object.entries(n
     { id: name, title: name, ref: name, kind, code: code(name), params: name === 'bars' ? { duty: 0.37 } : {} },
   ],
 })) };
-const DEVICES = { laptop: { viewport: { width: 1366, height: 768 } },
-  phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } };
-
-for (const [device, settings] of Object.entries(DEVICES)) {
+for (const [device, settings] of Object.entries(SIZES)) {
   test.describe(device, () => {
     test.use(settings);
     test('mode controls retain hidden settings', async ({ page, studio }, info) => {
-      const cookie = await signup(studio.origin, `controls-${device}`);
-      await signIn(page.context(), studio.origin, cookie);
+      await signupIn(page.request, studio.origin, `controls-${device}`);
+      const call = api(page, studio.origin), snap = shot(page, info, `${device}-`);
       const row = (text) => page.locator('.params .field.param', { hasText: text });
       const select = (label, value) => row(label).locator('select').selectOption(value);
-      const shot = async (name) => {
-        const out = process.env.PARAM_SHOTS || info.outputDir;
-        mkdirSync(out, { recursive: true });
+      const both = async (name) => {
         await page.locator('.params').scrollIntoViewIfNeeded();
-        await page.screenshot({ path: path.join(out, `${device}-${name}.png`) });
-        await page.locator('.params').screenshot({ path: path.join(out, `${device}-${name}-panel.png`),
-          style: '.side, .pane-body { overflow: visible !important; }' });
+        await snap(name);
+        await snap(`${name}-panel`, { style: '.side, .pane-body { overflow: visible !important; }' },
+          page.locator('.params'));
       };
-      for (const name of process.env.PARAM_SOFT_ONLY ? ['twist'] : Object.keys(names)) {
-        const res = await fetch(`${studio.origin}/api/looks`, { method: 'POST',
-          body: JSON.stringify({ ...look, layers: look.layers.filter((l) => l.id === name) }),
-          headers: { 'content-type': 'application/json', cookie } });
-        expect(res.status, await res.clone().text()).toBe(201);
-        const { look: { id } } = await res.json();
+      for (const name of Object.keys(names)) {
+        const { look: { id } } = await call('POST', '/api/looks',
+          { ...look, layers: look.layers.filter((l) => l.id === name) });
         await page.goto(`${studio.origin}/studio/${id}`);
         await page.locator('.layer-name:visible', { hasText: new RegExp(`^${name}$`) }).click();
         if (device === 'phone') await page.locator('.phone-module-picker').click();
@@ -48,7 +37,7 @@ for (const [device, settings] of Object.entries(DEVICES)) {
         if (await button.getAttribute('aria-current') !== 'true') await button.click();
         await expect(page.locator('.params .field.param').first()).toBeVisible();
         if (device === 'phone') await page.getByText('More settings', { exact: true }).click();
-        await shot(name);
+        await both(name);
         if (name === 'twist') {
           const input = row('Swirl').getByRole('spinbutton');
           await input.fill('-6');
@@ -56,7 +45,7 @@ for (const [device, settings] of Object.entries(DEVICES)) {
           await expect(input).toHaveValue('-6.00');
           await expect(input).toHaveAttribute('aria-valuenow', '-6');
           expect(await input.evaluate((el) => el.style.getPropertyValue('--fill'))).toBe('0.000');
-          await shot('twist-minus-six');
+          await both('twist-minus-six');
           await input.fill('6');
           await input.press('Tab');
           await expect(input).toHaveValue('6.00');
@@ -68,7 +57,7 @@ for (const [device, settings] of Object.entries(DEVICES)) {
           await select('Profile', 'smooth');
           await expect(row('Duty')).toHaveCount(0);
           await expect(row('Edge softness')).toHaveCount(0);
-          await shot('bars-smooth');
+          await both('bars-smooth');
           await select('Profile', 'step');
           await expect(row('Duty').locator('input').first()).toHaveValue('0.37');
         } else if (name === 'in-turn') {
@@ -78,17 +67,17 @@ for (const [device, settings] of Object.entries(DEVICES)) {
           await expect(row('Drops at once')).toBeVisible();
           await select('Gate', 'flash');
           await expect(row('Direction')).toHaveCount(0);
-          await shot('in-turn-drops');
+          await both('in-turn-drops');
         } else if (name === 'heartbeat') {
           await expect(row('Second beat')).toBeVisible();
           await select('Shape', 'single');
           await expect(row('Second beat')).toHaveCount(0);
-          await shot('heartbeat-single');
+          await both('heartbeat-single');
         } else if (name === 'noise') {
           await expect(row('Detail')).toHaveCount(0);
           await select('Kind', 'static');
           await expect(row('Size')).toHaveCount(0);
-          await shot('noise-static');
+          await both('noise-static');
           await select('Kind', 'layered');
           await expect(row('Detail')).toBeVisible();
           await row('Speed').locator('.beat-clock').click();
@@ -103,7 +92,7 @@ for (const [device, settings] of Object.entries(DEVICES)) {
             await expect(row('Comet tail')).toBeVisible();
             await select('Mode', 'out');
             await expect(row('Alternate strands')).toHaveCount(0);
-            await shot('single-strand-comet-out');
+            await both('single-strand-comet-out');
             await select('Profile', 'bands');
             await expect(row('Gap').locator('input').first()).toHaveValue('0.37');
           } else if (name === 'streaks') {
@@ -111,18 +100,18 @@ for (const [device, settings] of Object.entries(DEVICES)) {
             await select('Profile', 'flake');
             await expect(row('Tail')).toHaveCount(0);
             await expect(row('Sway')).toBeVisible();
-            await shot('streaks-flake');
+            await both('streaks-flake');
           } else if (name === 'replay') {
             await select('Play', 'hold');
             await expect(row('Length')).toHaveCount(0);
-            await shot('replay-hold');
+            await both('replay-hold');
           } else if (name === 'reorder') {
             await expect(row('Seed')).toHaveCount(0);
             await select('Order by', 'random');
             await expect(row('From')).toHaveCount(0);
             await expect(row('Reach')).toHaveCount(0);
             await expect(row('Seed')).toBeVisible();
-            await shot('reorder-random');
+            await both('reorder-random');
           }
         }
       }

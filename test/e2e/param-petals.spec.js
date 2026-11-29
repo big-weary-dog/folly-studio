@@ -2,7 +2,7 @@
 // click, side by side, at a laptop's and a phone's size: a click flips one and rewrites the text; typed text relights.
 
 import { drawn } from './drawn.js';
-import { expect, signIn, signup, test } from './studio.js';
+import { expect, openLook, SIZES, shot, test } from './studio.js';
 import { libraryCode as code } from '../fixtures/patterns.js';
 
 const look = { title: 'Picked petals', duration: 16, layers: [{ title: 'Rose', groups: ['rose-window'], modules: [
@@ -11,22 +11,12 @@ const look = { title: 'Picked petals', duration: 16, layers: [{ title: 'Rose', g
     params: { petals: '1-3 7 9-11 15', cells: '1-4 7-9 12-14' } },
 ] }] };
 
-const DEVICES = {
-  laptop: { viewport: { width: 1366, height: 768 } },
-  phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
-};
-
-for (const [name, device] of Object.entries(DEVICES)) {
+for (const [name, device] of Object.entries(SIZES)) {
   test.describe(`${name}`, () => {
     test.use(device);
     test('petal-mask\'s Petals and Cells shown are a rose and a petal to click', async ({ page, studio }, info) => {
-      const cookie = await signup(studio.origin, `petals-${name}`);
-      const res = await fetch(`${studio.origin}/api/looks`, { method: 'POST', body: JSON.stringify(look),
-        headers: { 'content-type': 'application/json', cookie } });
-      expect(res.status).toBe(201);
-      const { look: { id } } = await res.json();
-      await signIn(page.context(), studio.origin, cookie);
-      await page.goto(`${studio.origin}/studio/${id}`);
+      const snap = shot(page, info, name);
+      await openLook(page, studio, `petals-${name}`, look);
       const pick = page.locator('.view-select:visible, .view-btn[data-view=rose]:visible').first();
       if (name === 'phone') await pick.selectOption('rose', { timeout: 30_000 });
       else await pick.click({ timeout: 30_000 });
@@ -45,9 +35,9 @@ for (const [name, device] of Object.entries(DEVICES)) {
       await expect(cell(12)).toHaveAttribute('aria-checked', 'true');
       await expect(cell(5)).toHaveAttribute('aria-checked', 'false');
       await drawn(page);
-      await page.screenshot({ path: info.outputPath(`${name}.png`) });
+      await snap('');
       await page.locator('.rose-pickers').evaluate((el) => el.scrollIntoView({ block: 'center' }));
-      await page.locator('.rose-pickers').screenshot({ path: info.outputPath(`${name}-field.png`) });
+      await snap('-field', {}, page.locator('.rose-pickers'));
       await cell(5).click();
       await expect(cells.locator('input.param-text')).toHaveValue('1-5 7-9 12-14');
       await cell(1).press(' ');
@@ -65,7 +55,7 @@ for (const [name, device] of Object.entries(DEVICES)) {
       await expect(petal(16)).toHaveAttribute('aria-checked', 'true');
       await expect(petal(5)).toHaveAttribute('aria-checked', 'true');
       await expect(petal(7)).toHaveAttribute('aria-checked', 'false');
-      await page.screenshot({ path: info.outputPath(`${name}-typed.png`) });
+      await snap('-typed');
     });
   });
 }

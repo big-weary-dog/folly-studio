@@ -1,9 +1,8 @@
 // npm run smoke, too: the privacy page (spec/http "Privacy") from sign-in, signed out, and from the user menu,
-// signed in, on a laptop and a phone. Screenshots land in the test's output folder.
-import { SIZES } from './sizes.js';
-import { expect, test } from './studio.js';
+// signed in, on a laptop and a phone.
+import { expect, SIZES, shot, test } from './studio.js';
 
-const shot = (page, info, step) => page.screenshot({ path: info.outputPath(`${step}.png`), fullPage: true });
+const snap = (page, info, step) => shot(page, info)(step, { fullPage: true });
 
 for (const [size, options] of Object.entries(SIZES)) {
   test(`Privacy from sign-in and the user menu, ${size}`, async ({ browser, studio }, info) => {
@@ -12,7 +11,7 @@ for (const [size, options] of Object.entries(SIZES)) {
     await page.getByRole('link', { name: /Privacy/ }).click();
     await expect(page).toHaveURL(`${studio.origin}/privacy`);
     await expect(page.getByText('each is deleted after 90 days')).toBeVisible();
-    await shot(page, info, `1-signed-out-${size}`);
+    await snap(page, info, `1-signed-out-${size}`);
     await page.getByRole('link', { name: 'Back to sign in' }).click();
     await expect(page).toHaveURL(`${studio.origin}/login`);
 
@@ -28,6 +27,6 @@ for (const [size, options] of Object.entries(SIZES)) {
     await expect(page).toHaveURL(`${studio.origin}/privacy`);
     await expect(page.getByRole('heading', { name: 'Deleting your data' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Back to sign in' })).toHaveCount(0);
-    await shot(page, info, `2-signed-in-${size}`);
+    await snap(page, info, `2-signed-in-${size}`);
   });
 }

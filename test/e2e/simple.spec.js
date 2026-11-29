@@ -6,9 +6,8 @@ import { blankStudio, expect, signupIn, test } from './studio.js';
 
 test.use({ viewport: { width: 1366, height: 768 }, advancedEditing: false });
 
-test('a new account\'s Studio is Simple until Advanced editing is on', async ({ page, studio }) => {
-  const errors = [];
-  page.on('pageerror', (e) => errors.push(String(e)));
+test('a new account\'s Studio is Simple until Advanced editing is on', async ({ page, studio, errors }) => {
+  const seen = errors(page);
   await signupIn(page.request, studio.origin, 'simple-studio');
   await blankStudio(page, studio.origin);
   await expect(page.locator('li.layer')).toHaveCount(1, { timeout: 60_000 });
@@ -33,12 +32,11 @@ test('a new account\'s Studio is Simple until Advanced editing is on', async ({ 
   await expect(items).toHaveText(['Export look file', 'Check & bake…']);
   await page.reload();
   await expect(timeline).toBeVisible({ timeout: 60_000 });   // kept in this browser
-  expect(errors).toEqual([]);
+  expect(seen).toEqual([]);
 });
 
-test('an account plays Getting around in Simple, each step by its control', async ({ page, studio }) => {
-  const errors = [];
-  page.on('pageerror', (e) => errors.push(String(e)));
+test('an account plays Getting around in Simple, each step by its control', async ({ page, studio, errors }) => {
+  const seen = errors(page);
   await signupIn(page.request, studio.origin, 'simple-tour');
   await blankStudio(page, studio.origin);
   await expect(page.locator('li.layer')).toHaveCount(1, { timeout: 60_000 });
@@ -67,5 +65,5 @@ test('an account plays Getting around in Simple, each step by its control', asyn
   await card.getByRole('button', { name: /^(Next|Finish)$/, disabled: false }).click();
   await expect(page.locator('#tour')).toHaveCount(0);   // Finish closes it
   await expect(page.locator('.dock-tab[data-dock=timeline]')).toHaveCount(0);   // still Simple
-  expect(errors).toEqual([]);
+  expect(seen).toEqual([]);
 });

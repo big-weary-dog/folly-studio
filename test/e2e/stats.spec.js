@@ -1,15 +1,12 @@
 // npm run smoke, too: Admin → Stats (spec/http "Stats") at a laptop's and a phone's size: today's row after a few
-// page loads on laptop; phone keeps health, queues and Refresh. Screenshots go to STATS_SHOTS, else the test's output.
-import path from 'node:path';
-
-import { expect, signupIn, test } from './studio.js';
+// page loads on laptop; phone keeps health, queues and Refresh.
+import { expect, shot, signupIn, test } from './studio.js';
 
 test.use({ serverOptions: { admins: 'stats-admin-390,stats-admin-1366' } });
 
 for (const width of [390, 1366]) {
-  test(`stats at ${width}`, async ({ page, studio }, info) => {
-    const errors = [];
-    page.on('pageerror', (e) => errors.push(String(e)));
+  test(`stats at ${width}`, async ({ page, studio, errors }, info) => {
+    const seen = errors(page);
     await page.setViewportSize({ width, height: width < 600 ? 844 : 768 });
     const request = page.context().request;
     await signupIn(request, studio.origin, `stats-admin-${width}`);
@@ -23,7 +20,7 @@ for (const width of [390, 1366]) {
       await expect(page.getByRole('combobox', { name: 'Admin page' })).toHaveValue('stats');
       await page.getByRole('button', { name: 'Refresh' }).click();
       await expect(page.getByText(/^Up \d+ min/)).toBeVisible();
-      expect(errors).toEqual([]);
+      expect(seen).toEqual([]);
       return;
     }
     const today = (col) => page.locator('.stats-table tbody tr').first().locator('th, td').nth(col);
@@ -35,8 +32,7 @@ for (const width of [390, 1366]) {
     await page.getByRole('button', { name: 'Refresh' }).click();
     await expect(today(4)).not.toHaveText(String(before));
     await expect(page.locator('.admin-tabs [aria-current=page]')).toHaveText('Stats');
-    await page.screenshot({ fullPage: true, path: process.env.STATS_SHOTS
-      ? path.join(process.env.STATS_SHOTS, `stats-${width}.png`) : info.outputPath('stats.png') });
-    expect(errors).toEqual([]);
+    await shot(page, info)(`stats-${width}`, { fullPage: true });
+    expect(seen).toEqual([]);
   });
 }

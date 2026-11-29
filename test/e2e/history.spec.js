@@ -2,43 +2,33 @@
 // jumps back (the later ones grey), Ctrl+Shift+Z and Ctrl+Z walk them. Versions, under the steps: a look saved three
 // times lists its versions, restores one in a click (Undo takes it back), saves a named version and names a past one.
 // Ctrl+S saves a focused field's typing.
-// With HISTORY_SHOTS set to a folder, each state's screenshot goes there.
-import path from 'node:path';
-
 import { drawn } from './drawn.js';
-import { SIZES } from './sizes.js';
-import { expect, signIn, signup, test } from './studio.js';
+import { api, expect, SIZES, shot, signupIn, test } from './studio.js';
 const layer = (level) => ({ id: 'l1', title: 'Glow', level,
   modules: [{ id: 'm1', kind: 'source', ref: 'colour-wash', params: {} }] });
 const palette = (body) => ({ low: ['#120a2a'], body: [body], accent: ['#ffb070'], high: ['#fff4e0'] });
 
-/** A look of `cookie`'s, saved three times: versions 1 (red), 2 (green) and 3 (blue, as saved). */
-async function savedThrice(origin, cookie) {
-  const call = async (method, url, body) => (await fetch(`${origin}${url}`, { method, body: JSON.stringify(body),
-    headers: { 'content-type': 'application/json', cookie } })).json();
+/** A new account's look, saved three times (versions 1 red, 2 green and 3 blue, as saved), open in the Studio: its
+ * id. */
+async function savedThrice(page, origin, user) {
+  await signupIn(page.request, origin, user);
+  const call = api(page, origin);
   const { look } = await call('POST', '/api/looks', { title: 'Embers', summary: 'Earlier words', layers: [layer(1)],
     globals: { palette: palette('#c0281e') } });
   await call('PUT', `/api/looks/${look.id}`, { layers: [layer(0.6)], globals: { palette: palette('#2ec060') } });
   await call('PUT', `/api/looks/${look.id}`, { title: 'New embers', summary: 'Later words',
     layers: [layer(0.8)], globals: { palette: palette('#3060f0') } });
+  await page.goto(`${origin}/studio/${look.id}`);
   return look.id;
 }
-
-const shooter = (page, device, info) => (step) => page.screenshot({ timeout: 60_000,
-  path: process.env.HISTORY_SHOTS ? path.join(process.env.HISTORY_SHOTS, `${device.viewport.width}-${step}.png`)
-    : info.outputPath(`${step}.png`) });
 
 for (const [name, device] of Object.entries(SIZES)) {
   test.describe(`${name}, ${device.viewport.width} × ${device.viewport.height}`, () => {
     test.use(device);
 
-    test('History: each edit a step, a jump back, undo and redo', async ({ page, studio }, info) => {
-      const errors = [];
-      page.on('pageerror', (e) => errors.push(String(e)));
-      const shot = shooter(page, device, info);
-      const cookie = await signup(studio.origin, `steps-${name}`);
-      await signIn(page.context(), studio.origin, cookie);
-      await page.goto(`${studio.origin}/studio/${await savedThrice(studio.origin, cookie)}`);
+    test('History: each edit a step, a jump back, undo and redo', async ({ page, studio, errors }, info) => {
+      const seen = errors(page), snap = shot(page, info, `${name}-`);
+      await savedThrice(page, studio.origin, `steps-${name}`);
 
       if (name === 'phone') await page.locator('.phone-look-menu').click();
       await page.getByRole('button', { name: 'History', exact: true }).click();
@@ -61,28 +51,23 @@ for (const [name, device] of Object.entries(SIZES)) {
       }
       await expect(page.locator('.save-state')).not.toHaveText('Saved');
       await drawn(page);
-      await shot('steps');
+      await snap('steps');
 
       await steps.first().locator('.hstep-btn').click();
       await expect(drawer.locator('.hstep.is-ahead')).toHaveCount(2);
       await expect(page.locator('.save-state')).toHaveText('Saved');
-      await shot('jumped-back');
+      await snap('jumped-back');
 
       await page.keyboard.press('Control+Shift+z');
       await expect(drawer.locator('.hstep.is-ahead')).toHaveCount(1);
       await page.keyboard.press('Control+z');
       await expect(drawer.locator('.hstep.is-now .hstep-label')).toHaveText('Opened the look');
-      expect(errors).toEqual([]);
+      expect(seen).toEqual([]);
     });
 
-    test('History: versions listed under the steps, one restored, undone', async ({ page, studio }, info) => {
-      const errors = [];
-      page.on('pageerror', (e) => errors.push(String(e)));
-      const shot = shooter(page, device, info);
-      const cookie = await signup(studio.origin, `versions-${name}`);
-      await signIn(page.context(), studio.origin, cookie);
-      const id = await savedThrice(studio.origin, cookie);
-      await page.goto(`${studio.origin}/studio/${id}`);
+    test('History: versions listed under the steps, one restored, undone', async ({ page, studio, errors }, info) => {
+      const seen = errors(page), snap = shot(page, info, `${name}-`);
+      const id = await savedThrice(page, studio.origin, `versions-${name}`);
 
       if (name === 'phone') await page.locator('.phone-look-menu').click();
       await page.getByRole('button', { name: 'History', exact: true }).click();
@@ -91,7 +76,7 @@ for (const [name, device] of Object.entries(SIZES)) {
       await expect(versions.first()).toContainText('v3');
       await expect(versions.first().locator('.version-strip i')).toHaveCount(4);
       await drawn(page);
-      await shot('versions');
+      await snap('versions');
 
       await expect(drawer.locator('.hstep')).toHaveCount(1);
       await drawer.getByRole('button', { name: 'Restore version 1' }).click();
@@ -106,7 +91,7 @@ for (const [name, device] of Object.entries(SIZES)) {
       const restored = await (await page.request.get(`${studio.origin}/api/looks/${id}`)).json();
       expect(restored.look.title).toBe('Embers');
       expect(restored.look.summary).toBe('Earlier words');
-      await shot('restored');
+      await snap('restored');
       await drawer.getByRole('button', { name: 'Undo' }).click();
       await titleIs('New embers');
       await drawer.getByRole('button', { name: 'Redo' }).click();
@@ -115,7 +100,7 @@ for (const [name, device] of Object.entries(SIZES)) {
       await drawer.getByRole('button', { name: 'Save a named version…' }).click();
       const dialog = page.getByRole('dialog', { name: 'Save a named version' });
       await dialog.getByLabel('Name').fill('Before the drop rework');
-      await shot('named-save');
+      await snap('named-save');
       await dialog.getByRole('button', { name: 'Save' }).click();
       await expect(versions.first()).toContainText('Before the drop rework');
       await expect(versions.first().locator('.t-named')).toBeVisible();
@@ -123,16 +108,13 @@ for (const [name, device] of Object.entries(SIZES)) {
       await page.getByRole('dialog', { name: 'Name version 2' }).getByLabel('Name').fill('Green');
       await page.getByRole('dialog', { name: 'Name version 2' }).getByRole('button', { name: 'Name it' }).click();
       await expect(versions.filter({ hasText: 'v2' })).toContainText('Green');
-      expect(errors).toEqual([]);
+      expect(seen).toEqual([]);
     });
   });
 }
 
 test('Ctrl+S saves what a focused field shows, before it is left', async ({ page, studio }) => {
-  const cookie = await signup(studio.origin, 'ctrl-s');
-  await signIn(page.context(), studio.origin, cookie);
-  const id = await savedThrice(studio.origin, cookie);
-  await page.goto(`${studio.origin}/studio/${id}`);
+  const id = await savedThrice(page, studio.origin, 'ctrl-s');
   const level = page.getByRole('spinbutton', { name: 'Level for Glow' });
   await level.fill('23');
   const put = page.waitForRequest((r) => r.method() === 'PUT' && r.url().endsWith(`/api/looks/${id}`));

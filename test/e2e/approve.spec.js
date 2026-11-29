@@ -1,10 +1,8 @@
 // npm run smoke, too: a curator approves gallery looks in one click (SPEC "Baked frames"), from Waiting (spec/http
 // "Moderation"). Approve bakes a look that has no bake in the real render box (the card says Baking…), then marks it
 // reviewed, and it leaves Waiting for the approved list; frames that fail the flash check ask the curator's reason
-// first. Screenshots land in APPROVE_SHOTS when set, else the test's output folder.
-import path from 'node:path';
-
-import { expect, signupIn, test } from './studio.js';
+// first.
+import { api, expect, shot, signupIn, test } from './studio.js';
 
 test.use({ serverOptions: { curators: 'approve-curator-390,approve-curator-1366' } });
 
@@ -17,19 +15,18 @@ const LOOKS = { Breathe: (n) => layer('colour-wash', { speed: 0.1 + n / 100000 }
 /** Signs `username` up in `context`; with `share` (a width), shares a short look of each of LOOKS, titled and set
  * for it, so no bake is one another test stored. */
 async function account(context, origin, username, share = 0) {
-  const post = (url, data) => context.request.post(origin + url, { data });
+  const call = api(context, origin);
   await signupIn(context.request, origin, username);
   for (const [name, made] of share ? Object.entries(LOOKS) : []) {
-    const { look } = await (await post('/api/looks', { title: `${name} ${share}`, duration: 2,
-      layers: [made(share)] })).json();
-    expect((await context.request.put(`${origin}/api/looks/${look.id}`, { data: { shared: true } })).ok()).toBe(true);
+    const { look } = await call('POST', '/api/looks', { title: `${name} ${share}`, duration: 2,
+      layers: [made(share)] });
+    await call('PUT', `/api/looks/${look.id}`, { shared: true });
   }
 }
 
 for (const width of [390, 1366]) {
   test(`a curator approves gallery looks at ${width}`, async ({ browser, page, studio }, info) => {
-    const shot = (name) => page.screenshot({ path: process.env.APPROVE_SHOTS
-      ? path.join(process.env.APPROVE_SHOTS, `${width}-${name}.png`) : info.outputPath(`${name}.png`) });
+    const snap = shot(page, info, `${width}-`);
     await page.setViewportSize({ width, height: width < 600 ? 844 : 768 });
     const owner = await browser.newContext();
     await account(owner, studio.origin, `approve-owner-${width}`, width);
@@ -48,18 +45,18 @@ for (const width of [390, 1366]) {
       await expect(card('Breathe').getByRole('button', { name: `Approve Breathe ${width}` })).toBeHidden();
     }
     else await expect(card('Breathe').getByRole('button', { name: `Approve Breathe ${width}` })).toBeVisible();
-    await shot('1-before');
+    await snap('1-before');
     if (width < 900) await card('Breathe').locator('summary').click();
     await card('Breathe').getByRole('button', { name: `Approve Breathe ${width}` }).click();
     await expect(card('Breathe').getByRole('button', { name: `Approve Breathe ${width}` })).toHaveText('Baking…');
-    await shot('2-baking');
+    await snap('2-baking');
     await expect(page.getByText(`Approved “Breathe ${width}”.`, { exact: true })).toBeVisible({ timeout: 120_000 });
     await expect(card('Breathe')).toHaveCount(0);                 // approved: no longer waiting
     await waiting.click();
     await expect(waiting).toHaveAttribute('aria-pressed', 'false');
     await expect(card('Breathe').locator('.tag')).toHaveText('Approved');
     await expect(card('Breathe').getByRole('button', { name: `Approve Breathe ${width}` })).toHaveCount(0);
-    await shot('3-approved');
+    await snap('3-approved');
     await expect(card('Strobe')).toHaveCount(0);
     const search = page.getByRole('searchbox', { name: 'Search looks' });
     await search.fill('Strobe');
@@ -67,7 +64,7 @@ for (const width of [390, 1366]) {
     await search.fill('Breathe');
     await expect(card('Breathe')).toBeVisible();
     await search.fill('');
-    await shot('approved-filter');
+    await snap('approved-filter');
     await waiting.click();
     await expect(card('Strobe')).toBeVisible();
 
@@ -76,7 +73,7 @@ for (const width of [390, 1366]) {
     const why = page.getByRole('dialog', { name: 'Approve despite flashing?' });
     await expect(why).toBeVisible({ timeout: 120_000 });
     await why.getByLabel('Why is this flashing acceptable?').fill('The finale, announced and fenced off.');
-    await shot('4-flash-reason');
+    await snap('4-flash-reason');
     await why.getByRole('button', { name: 'Approve' }).click();
     await expect(card('Strobe')).toHaveCount(0);
     await waiting.click();
@@ -99,6 +96,6 @@ for (const width of [390, 1366]) {
     const bake = page.locator('dialog section.bake');
     await expect(bake).toContainText('This bakes and approves the look as shared: its saved version, not your edits.');
     await expect(bake.getByRole('button', { name: 'Bake again' })).toBeVisible();
-    await shot('5-bake-theirs');
+    await snap('5-bake-theirs');
   });
 }

@@ -178,7 +178,10 @@ test('Studio → sACN → relay → Mirage, byte for byte', async ({ browser }, 
 
     await test.step(`a moving library pattern: ${MOVING}`, async () => {
       await stack.play(files.moving, ['--loop']);
-      await page.waitForTimeout(3000);
+      const sums = new Set();   // the drive changes from frame to frame: the moving file has reached Mirage
+      const sum = () => page.evaluate(() => window.mirage.app.store.drive.reduce((a, v) => a + v, 0));
+      await expect.poll(async () => sums.add(await sum()).size, { message: `${MOVING} moves in Mirage`,
+        timeout: 30_000, intervals: [200] }).toBeGreaterThan(3);
       const motion = [];
       for (const view of ['front', 'rose']) {
         const store = await waitForDrive(page, () => true, { timeout: 5000 });
@@ -200,7 +203,9 @@ test('Studio → sACN → relay → Mirage, byte for byte', async ({ browser }, 
       const oldErrors = [];
       old.on('pageerror', (e) => oldErrors.push(String(e)));
       await old.goto(`http://localhost:${HTTP_PORT}/cathedral-3d-sim.html`, { waitUntil: 'commit', timeout: 120_000 });
-      await old.waitForTimeout(20_000);
+      await expect(old.locator('#loading')).toBeHidden({ timeout: 120_000 });          // the scene is built
+      await expect(old.locator('#live-badge.active')).toBeAttached({ timeout: 60_000 });   // the zone look arrives
+      await old.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
       await shoot(old, 'old-sim-zones.png');
       md.push('## cathedral-3d-sim.html (older sim), zone colours', '',
         `Opened once with the zone look held; page errors: ${oldErrors.length ? oldErrors.join('; ') : 'none'}. `

@@ -1,7 +1,7 @@
 // npm run smoke: a text param with `lines` (rhythm's Pattern) shows a line per place, stacked and in monospace, at a
 // laptop's and a phone's size; what it stores is still the lines with spaces between.
 
-import { expect, signIn, signup, test } from './studio.js';
+import { expect, openLook, SIZES, shot, test } from './studio.js';
 import { libraryCode as code } from '../fixtures/patterns.js';
 
 const PATTERN = 'X...X...X...X... ..x...x...x...x. x.x.x.x.x.x.x.x.';
@@ -11,29 +11,19 @@ const look = { title: 'Drums', duration: 16, bpm: 120, layers: [{ title: 'Kit', 
     params: { pattern: PATTERN, tag: 'tower arch rose' } },
 ] }] };
 
-const DEVICES = {
-  laptop: { viewport: { width: 1366, height: 768 } },
-  phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
-};
-
-for (const [name, device] of Object.entries(DEVICES)) {
+for (const [name, device] of Object.entries(SIZES)) {
   test.describe(`${name}`, () => {
     test.use(device);
     test('rhythm\'s Pattern is a line per place', async ({ page, studio }, info) => {
-      const cookie = await signup(studio.origin, `lines-${name}`);
-      const res = await fetch(`${studio.origin}/api/looks`, { method: 'POST', body: JSON.stringify(look),
-        headers: { 'content-type': 'application/json', cookie } });
-      expect(res.status).toBe(201);
-      const { look: { id } } = await res.json();
-      await signIn(page.context(), studio.origin, cookie);
-      await page.goto(`${studio.origin}/studio/${id}`);
+      const snap = shot(page, info, name);
+      await openLook(page, studio, `lines-${name}`, look);
       if (name === 'phone') await page.locator('.layer-name:visible').first().click({ timeout: 30_000 });
       if (name === 'phone') await page.locator('.phone-module-picker').click();
       await page.locator('.chain-name:visible', { hasText: /rhythm/i }).click({ timeout: 30_000 });
       const field = page.locator('.field.param', { hasText: 'Pattern' });
       await field.scrollIntoViewIfNeeded();
-      await page.screenshot({ path: info.outputPath(`${name}.png`) });
-      await field.screenshot({ path: info.outputPath(`${name}-field.png`) });
+      await snap('');
+      await snap('-field', {}, field);
 
       const box = field.locator('textarea.param-lines');
       await expect(box).toHaveValue(PATTERN.split(' ').join('\n'));

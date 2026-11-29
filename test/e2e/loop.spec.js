@@ -4,7 +4,8 @@
 // one module and has another throw): those two layers add nothing and say why on their cards; the rest keeps playing
 // through every loop, lit, every box still. A clip's numbers: one typed and left by a click away (the ruler, an
 // empty lane) or a drag of the clip is kept, and Esc closes them.
-import { blankStudio, expect, signIn, signup, test } from './studio.js';
+import { drawn } from './drawn.js';
+import { blankStudio, expect, openLook, shot, signupIn, test } from './studio.js';
 
 test.use({ viewport: { width: 1366, height: 768 }, launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'],
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] } });
@@ -53,6 +54,18 @@ async function watchBoxes(page) {
   return () => page.evaluate(() => [.../** @type {any} */ (window).boxes]);
 }
 
+/** Waits until the look has wrapped `n` times more: its scrub has gone back. */
+async function wrapped(page, n) {
+  const scrub = page.locator('.tp-scrub').first();
+  let last = Number(await scrub.inputValue()), wraps = 0;
+  await expect.poll(async () => {
+    const t = Number(await scrub.inputValue());
+    if (t < last) wraps++;
+    last = t;
+    return wraps;
+  }, { message: `the look wraps ${n} times`, timeout: 30_000, intervals: [50] }).toBeGreaterThanOrEqual(n);
+}
+
 /** Opens the Timeline dock and plays. */
 async function playWithTimeline(page) {
   await expect(page.locator('.viewer-msg').first()).toHaveAttribute('hidden', '', { timeout: 30_000 });   // ready
@@ -66,7 +79,7 @@ async function playWithTimeline(page) {
 
 test('the new look loops with the timeline open and nothing jumps', async ({ page, studio }) => {
   const { origin } = studio;
-  await signIn(page.context(), origin, await signup(origin, 'wrap'));
+  await signupIn(page.request, origin, 'wrap');
   await blankStudio(page, origin);
   const bar = await page.evaluate(() => {
     const d = Object.assign(document.createElement('div'), { style: 'overflow: scroll; width: 100px' });
@@ -80,16 +93,15 @@ test('the new look loops with the timeline open and nothing jumps', async ({ pag
   const length = page.getByLabel('Length').first();
   await length.fill('2');
   await length.press('Enter');
-  await page.waitForTimeout(500);
+  await expect(page.locator('.tp-time, .tp-clock').first()).toHaveText(/\/ 0:02\.00/);
   const boxes = await watchBoxes(page);
-  await page.waitForTimeout(5000);      // two wraps and more
-  expect(await page.locator('.tp-time, .tp-clock').first().textContent()).toMatch(/\/ 0:02\.00/);
+  await wrapped(page, 2);
   expect(await boxes(), 'the timeline, the view pane and the 3D view hold still through the wraps').toHaveLength(1);
 });
 
 test('a clip keeps a number typed before a click away; Esc closes its numbers', async ({ page, studio }) => {
   const { origin } = studio;
-  await signIn(page.context(), origin, await signup(origin, 'clipper'));
+  await signupIn(page.request, origin, 'clipper');
   await blankStudio(page, origin);
   await page.locator('.dock-tab', { hasText: 'Timeline' }).click();
   await page.getByRole('button', { name: '+ Clip' }).click();
@@ -120,17 +132,9 @@ test('a clip keeps a number typed before a click away; Esc closes its numbers', 
   await expect(numbers).toHaveCount(0);
 });
 
-test('a looping look: broken layers say why, the rest plays on, nothing jumps', async ({ page, studio }, info) => {
-  const { origin } = studio;
-  const cookie = await signup(origin, 'looper');
-  await signIn(page.context(), origin, cookie);
-  const res = await fetch(`${origin}/api/looks`, { method: 'POST', body: JSON.stringify(LOOK),
-    headers: { cookie, 'content-type': 'application/json' } });
-  expect(res.status, await res.clone().text()).toBeLessThan(300);
-  const { look } = await res.json();
-  const errors = [];
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  page.on('pageerror', (e) => errors.push(String(e)));
+test('a looping look: broken layers say why, the rest plays on, nothing jumps', async ({ page, studio, errors },
+  info) => {
+  const seen = errors(page, { console: true });
   // The page plays each module by ref from the library: here it has no Sparkle, and Clouds throws.
   await page.route('**/api/library', async (route) => {
     const body = await (await route.fetch()).json();
@@ -140,7 +144,7 @@ test('a looping look: broken layers say why, the rest plays on, nothing jumps', 
     await route.fulfill({ json: body });
   });
 
-  await page.goto(`${origin}/studio/${look.id}`);
+  await openLook(page, studio, 'looper', LOOK);
   const play = await playWithTimeline(page);
 
   const card = (title) => page.locator('.layer', { has: page.locator('.layer-name', { hasText: title }) });
@@ -152,15 +156,15 @@ test('a looping look: broken layers say why, the rest plays on, nothing jumps', 
   const blank = await page.context().newPage();
   const lit = [];
   for (let i = 0; i < 6; i++) {
-    await page.waitForTimeout(1000);
+    await drawn(page, 12);
     lit.push(await litPixels(blank, await page.locator('canvas.viewer-canvas').screenshot()));
   }
+  await wrapped(page, 2);
   await blank.close();
-  await page.screenshot({ path: info.outputPath('looping.png') });
+  await shot(page, info)('looping');
   expect(await boxes(), 'the timeline, the view pane and the 3D view hold still through the loops').toHaveLength(1);
-  expect(Math.min(...lit), `bright pixels each second: ${lit.join(', ')}`).toBeGreaterThan(2000);
+  expect(Math.min(...lit), `bright pixels at each sample: ${lit.join(', ')}`).toBeGreaterThan(2000);
   expect(await page.locator('.tp-time, .tp-clock').first().textContent()).toMatch(/\/ 0:02\.00/);
   await expect(play).toHaveAttribute('aria-label', 'Pause');
-  expect(errors.filter((e) => !/Failed to load resource: the server responded with a status of 40[14]/.test(e)),
-    'console errors').toEqual([]);
+  expect(seen, 'console errors').toEqual([]);
 });
