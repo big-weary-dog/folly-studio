@@ -40,16 +40,18 @@ for (const [name, device] of Object.entries(SIZES)) {
       await signIn(page.context(), studio.origin, cookie);
       await page.goto(`${studio.origin}/studio/${await savedThrice(studio.origin, cookie)}`);
 
-      if (name === 'phone') await page.locator('.phone-look-menu > summary').click();
+      if (name === 'phone') await page.locator('.phone-look-menu').click();
       await page.getByRole('button', { name: 'History', exact: true }).click();
       const drawer = page.locator('.history-drawer'), steps = drawer.locator('.hstep');
       await expect(steps).toHaveCount(1, { timeout: 30_000 });
       if (name === 'phone') {
         await drawer.getByRole('button', { name: 'Close' }).click();
+        await page.locator('.phone-look-menu').click();
         await page.getByRole('textbox', { name: 'Look title', exact: true }).fill('Changed title');
         await page.locator('.studio-tabs .tab[data-tab=look]').click();
         await page.getByText('Share details', { exact: true }).click();
         await page.getByRole('textbox', { name: 'Description', exact: true }).fill('Changed description');
+        await page.locator('.phone-look-menu').click();
         await page.getByRole('button', { name: 'History', exact: true }).click();
         await expect(steps).toHaveCount(3);
       } else {
@@ -82,7 +84,7 @@ for (const [name, device] of Object.entries(SIZES)) {
       const id = await savedThrice(studio.origin, cookie);
       await page.goto(`${studio.origin}/studio/${id}`);
 
-      if (name === 'phone') await page.locator('.phone-look-menu > summary').click();
+      if (name === 'phone') await page.locator('.phone-look-menu').click();
       await page.getByRole('button', { name: 'History', exact: true }).click();
       const drawer = page.locator('.history-drawer'), versions = drawer.locator('.version');
       await expect(versions).toHaveCount(3, { timeout: 30_000 });

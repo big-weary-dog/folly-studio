@@ -125,11 +125,13 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline-offs
 }
 .dialog-text { color: var(--text-2); }
 .dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 6px; }
-.menu-wrap { position: relative; }
-.menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; min-width: 210px; padding: 4px; display: flex;
-  flex-direction: column; box-shadow: var(--bevel), var(--shadow); }
-.menu button { padding: 9px 12px; text-align: left; font-size: 14px; background: none; border: 0; cursor: pointer; }
-.menu button:hover, .menu button:focus-visible { background: var(--night-4); outline: none; }
+/* A menu is a popover (js/ui/studio/menu.ts) placed under its button. */
+.menu { position: fixed; inset: auto; margin: 0; min-width: 210px; max-width: calc(100vw - 16px); padding: 4px;
+  flex-direction: column; color: inherit; box-shadow: var(--bevel), var(--shadow); }
+.menu:popover-open { display: flex; }
+.menu [role=menuitem] { padding: 9px 12px; text-align: left; font-size: 14px; color: inherit; background: none;
+  border: 0; cursor: pointer; }
+.menu [role=menuitem]:hover, .menu [role=menuitem]:focus-visible { background: var(--night-4); outline: none; }
 
 .toasts { position: fixed; z-index: 90; right: 16px; bottom: var(--toasts-bottom, 16px); display: flex;
   flex-direction: column; gap: 8px; max-width: min(420px, calc(100vw - 32px)); }
@@ -258,7 +260,9 @@ input.switch:disabled { opacity: .5; cursor: default; }
 .field:is(.toggle, .end) > * + * { flex: none; }
 .field-control { display: flex; align-items: center; gap: 6px; }
 :where(.field-control) > :where(input:not([type=checkbox], [type=color]), select, textarea) { flex: 1; min-width: 0; }
-.field-hint { font-size: 12.5px; color: var(--text-3); }
+/* A note beside what it explains: one size and colour wherever it sits. */
+.field-hint, .pane-hint, .history-hint, .mod-note, .chain-note, .tour-note, .bake-note {
+  font-size: 12.5px; color: var(--text-3); }
 .form-error { color: var(--error); font-size: 14px; }
 @media (max-width: 899px) {
   input.switch { width: 52px; height: 30px; }
@@ -360,7 +364,7 @@ input.switch:disabled { opacity: .5; cursor: default; }
 .head-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .search { width: 240px; max-width: 100%; }
 .empty { margin-top: 16px; padding: 36px 20px; text-align: center; color: var(--text-2); }
-.pane-hint { color: var(--text-3); font-size: 13.5px; padding: 6px 2px; }
+.pane-hint { padding: 6px 2px; }
 
 .auth { min-height: 100dvh; max-width: 1080px; margin: 0 auto; padding: 40px 28px; display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(320px, 420px); align-items: center; gap: 64px; }

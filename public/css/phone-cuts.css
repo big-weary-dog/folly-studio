@@ -22,11 +22,10 @@
   body[data-view=studio] .nav-panel { top: 56px; }
   body[data-view=studio] .view-studio { height: 100dvh; }
   .studio .studio-bar { min-height: 56px; padding-left: 60px; }
-  .phone-look-menu { min-width: 0; width: 100%; position: relative; }
-  .phone-look-menu > summary { min-height: 44px; padding: 12px 4px; cursor: pointer; white-space: nowrap;
-    overflow: hidden; text-overflow: ellipsis; font-size: 15px; }
-  .phone-look-details { position: absolute; z-index: 15; top: 100%; left: -52px; width: min(320px, 90vw);
-    padding: 12px; background: var(--night-1); border: var(--came) solid var(--lead); box-shadow: var(--shadow); }
+  .phone-look-menu { min-width: 0; width: 100%; min-height: 44px; padding: 12px 4px; color: inherit; text-align: left;
+    background: none; border: 0; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-size: 15px; }
+  .phone-look-details { gap: 8px; width: min(320px, 90vw); padding: 12px; }
   .phone-look-details .look-title { width: 100%; min-height: 44px; }
   .phone-look-details .history-btn { min-height: 44px; }
 }
