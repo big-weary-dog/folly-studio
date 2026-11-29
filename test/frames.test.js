@@ -255,14 +255,14 @@ describe('the flash check\'s settings', () => {
 
   test('checked frames use them; with the check off, large-area flashing is only a warning', () => {
     const bytes = fseqOf(C, 2, (f) => gray(square(4)(f)));
-    const strict = checkFrames(bytes, { source: 'render-box', rig: C, flash: flashSettings(configOf({})) }).bake;
+    const strict = checkFrames(bytes, { rig: C, flash: flashSettings(configOf({})) }).bake;
     assert.equal(strict.ok, false);
     assert.match(strict.reason, /up to 4 flashes a second \(over 3 /);
-    const relaxed = checkFrames(bytes, { source: 'render-box', rig: C,
+    const relaxed = checkFrames(bytes, { rig: C,
       flash: flashSettings(configOf({ STUDIO_FLASH_PER_SECOND: '4' })) }).bake;
     assert.equal(relaxed.ok, true);
     assert.deepEqual(relaxed.analysis.flicker.limits, { perSecond: 4, delta: 0.5, area: 0.25 });
-    const off = checkFrames(bytes, { source: 'render-box', rig: C,
+    const off = checkFrames(bytes, { rig: C,
       flash: flashSettings(configOf({ STUDIO_FLASH_CHECK: 'off' })) }).bake;
     assert.equal(off.ok, true);
     assert.equal(off.analysis.flicker.ok, false, 'still measured');

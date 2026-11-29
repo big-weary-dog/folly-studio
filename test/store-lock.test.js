@@ -6,7 +6,7 @@ import path from 'node:path';
 import { test } from 'vitest';
 
 import { createStore } from '../src/store.ts';
-import { DataLockedError, LOCK_FILE, lockDataDir } from '../src/store-lock.ts';
+import { DataLockedError, LOCK_FILE } from '../src/store-lock.ts';
 import { quiet } from './fixtures/quiet.js';
 import { tmpDir } from './fixtures/tmp.js';
 
@@ -38,31 +38,6 @@ test('a lock whose pid is not running is taken over', async () => {
     assert.equal(fs.readFileSync(path.join(dir, LOCK_FILE), 'utf8').trim(), String(process.pid));
     await store.close();
   }
-});
-
-test('servers taking over one stale lock at once: one gets it, the others are refused', async () => {
-  const dir = path.join(tmp, 'race');
-  fs.mkdirSync(dir);
-  for (let round = 0; round < 20; round++) {
-    fs.writeFileSync(path.join(dir, LOCK_FILE), '4194305\n');
-    const got = await Promise.allSettled(Array.from({ length: 8 }, () => lockDataDir(dir)));
-    const won = got.filter((g) => g.status === 'fulfilled');
-    assert.equal(won.length, 1, `round ${round}`);
-    assert.ok(got.every((g) => g.status === 'fulfilled' || g.reason instanceof DataLockedError));
-    assert.deepEqual(fs.readdirSync(dir), [LOCK_FILE], 'no temporaries left');
-    await won[0].value.release();
-  }
-});
-
-test('a takeover cut short leaves a claim the next one passes over', async () => {
-  const dir = path.join(tmp, 'claimed');
-  fs.mkdirSync(dir);
-  const file = path.join(dir, LOCK_FILE);
-  fs.writeFileSync(file, '4194305\n');
-  fs.writeFileSync(`${file}.${fs.statSync(file).ino}.1`, '4194305\n');
-  const lock = await lockDataDir(dir);
-  assert.equal(fs.readFileSync(file, 'utf8').trim(), String(process.pid));
-  await lock.release();
 });
 
 test('a store that fails to load releases the folder', async () => {

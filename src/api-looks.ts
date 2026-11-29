@@ -27,7 +27,7 @@ import { etagMatches, forAnyone, HttpError, type Logger, parse } from './http.ts
 import { currentN, nameFields, reviewFor, revisedFields, versionRoutes, versionsOf } from './look-versions.ts';
 import { roomForLook, roomToGrow } from './look-cap.ts';
 import type { createPreviews } from './previews/index.ts';
-import { CACHE_IMMUTABLE } from './static.ts';
+import { CACHE_PRIVATE_IMMUTABLE } from './static.ts';
 import type { Store, StoredLook as Look, StoredUser as User } from './store.ts';
 
 /** Newest `field` first (its creation time when unset). */
@@ -319,7 +319,7 @@ export function lookRoutes({ store, auth, bakes, dropFrames, previews, codeGate,
       reply.code(202);
       return { bake: queued };
     } catch (err) {
-      if (err instanceof BakeError) throw new HttpError((err as { status?: number }).status || 503, err.reason);
+      if (err instanceof BakeError) throw new HttpError(err.status || 503, err.reason);
       throw err;
     }
   }
@@ -337,7 +337,7 @@ export function lookRoutes({ store, auth, bakes, dropFrames, previews, codeGate,
     const file = previews?.file(id, name);
     const body = file && await fs.readFile(file).catch(() => null);
     if (!body) throw new HttpError(404, 'No such preview.');
-    const headers = { 'cache-control': CACHE_IMMUTABLE.replace('public', 'private'), etag: `"${name}"` };
+    const headers = { 'cache-control': CACHE_PRIVATE_IMMUTABLE, etag: `"${name}"` };
     if (etagMatches(req.headers['if-none-match'], headers.etag)) return reply.headers(headers).code(304).send();
     return reply.headers(headers).type('image/webp').send(body);
   }

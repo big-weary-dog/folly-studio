@@ -118,7 +118,7 @@ describe('low priority, one at a time', () => {
 });
 
 describe('the disk cap', () => {
-  test('evicts the least recently used bakes, never a reviewed one or one no render box made', async () => {
+  test('evicts the least recently used bakes, never a reviewed one', async () => {
     const framesDir = path.join(tmp, 'cap');
     fs.mkdirSync(framesDir);
     const looks = [];
@@ -135,22 +135,21 @@ describe('the disk cap', () => {
     };
     add('old', 'a'.repeat(64));
     add('reviewed', 'b'.repeat(64), {}, { reviewed: true });
-    add('fleet', 'c'.repeat(64), { source: 'fleet-box' });
     add('mid', 'd'.repeat(64));
     add('new', 'e'.repeat(64));
     fs.linkSync(path.join(framesDir, 'new.fseq'), path.join(framesDir, 'twin.fseq'));
     looks.push({ id: 'twin', bake: { source: 'render-box', status: 'done', frames: { sha256: 'e'.repeat(64) } } });
-    [['old', 500], ['reviewed', 900], ['fleet', 800], ['mid', 300], ['new', 10]].forEach(([id, s]) => age(id, s));
+    [['old', 500], ['reviewed', 900], ['mid', 300], ['new', 10]].forEach(([id, s]) => age(id, s));
     const store = { looks: { list: (fn = () => true) => looks.filter(fn) } };
-    const disk = createFramesDisk({ framesDir, store, maxBytes: 3500, log: quiet });
+    const disk = createFramesDisk({ framesDir, store, maxBytes: 2500, log: quiet });
     const { total } = await disk.usage();
-    assert.equal(total, 5 * 1100, 'a hard link counts once');
+    assert.equal(total, 4 * 1100, 'a hard link counts once');
     disk.touch(looks.find((l) => l.id === 'old')); // used just now: newest
     await disk.evict();
     const left = fs.readdirSync(framesDir).filter((n) => n.endsWith('.fseq')).sort();
-    assert.deepEqual(left, ['fleet.fseq', 'old.fseq', 'reviewed.fseq']);
+    assert.deepEqual(left, ['old.fseq', 'reviewed.fseq']);
     assert.ok(!fs.existsSync(path.join(framesDir, wireHash('d'.repeat(64)))), 'its wire folder went with it');
-    assert.ok((await disk.usage()).total <= 3500);
+    assert.ok((await disk.usage()).total <= 2500);
   });
 });
 

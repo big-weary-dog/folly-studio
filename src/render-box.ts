@@ -9,7 +9,8 @@ import { fileURLToPath } from 'node:url';
 
 import { DEFAULT_BAKE_SECONDS, framesBytesFor } from './bake.ts';
 import { busEnv, scopeLimits } from './box-limits.ts';
-import { BakeError, cleanBoxStats, CONTROL, readUntrusted } from './box-output.ts';
+import { BakeError, cleanBoxStats, readUntrusted } from './box-output.ts';
+import { CONTROL } from './frames.ts';
 import type { LayerInput } from '../core/pattern-core.ts';
 import { type Config, configOf } from './config.ts';
 import { rigFileOf, rigOf } from './rig-choice.ts';
@@ -90,11 +91,11 @@ export function createRenderBox(o: Options = {}) {
     if (!prlimit) throw missing('prlimit (util-linux)');
     for (const f of [cfg.script, cfg.coreFile, ...Object.values(cfg.files)]) {
       if (!(await fs.stat(f).catch(() => null))?.isFile()) {
-        throw new BakeError('The render box is not set up on this server.', `missing ${f}`);
+        throw new BakeError('The render box is not set up on this server.', { detail: `missing ${f}` });
       }
     }
     if (!(await fs.stat(cfg.patternsDir).catch(() => null))?.isDirectory()) {
-      throw new BakeError('The render box is not set up on this server.', `missing ${cfg.patternsDir}`);
+      throw new BakeError('The render box is not set up on this server.', { detail: `missing ${cfg.patternsDir}` });
     }
     const nice = await which('nice', env.PATH), envBin = await which('env', env.PATH);
     if (!envBin) throw missing('env (coreutils)');
@@ -197,12 +198,12 @@ export function createRenderBox(o: Options = {}) {
           const why = r.error?.message || r.stderr.split('\n').slice(-3).join(' | ');
           cfg.log.warn?.(`[bake] render box exit ${r.code}${r.signal ? ` (${r.signal})` : ''}: ${why}`);
         }
-        throw Object.assign(new BakeError(reason), { boxStats });
+        throw new BakeError(reason, { boxStats });
       }
       const bytes = await readUntrusted(path.join(out, 'frames.fseq'), { maxBytes: cfg.maxFramesBytes, within: out })
         .catch((err: BakeError) => {
           const why = `The render box left no usable frames: ${err.reason || 'unreadable'}.`;
-          throw Object.assign(new BakeError(why), { boxStats });
+          throw new BakeError(why, { boxStats });
         });
       return { bytes, boxStats, ms: Date.now() - started, seconds: secs };
     } finally {

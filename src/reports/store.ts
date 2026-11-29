@@ -38,6 +38,11 @@ export function createReports({ dir, keep = 500, maxBytes = 500 * 2 ** 20, days 
   const find = async (id: string) => (REPORT_ID.test(id)
     ? (await reportFolders(dir)).find((f) => f.id === id) ?? null : null);
   let pruning: Promise<void> | null = null;
+  /** A folder's report.json (null when unreadable) and whether it has a screenshot. */
+  const read = async (name: string) => ({
+    r: await fs.readFile(path.join(dir, name, 'report.json'), 'utf8').then(JSON.parse, () => null),
+    shot: await fs.stat(path.join(dir, name, 'shot.jpg')).then(() => true, () => false),
+  });
 
   /** Folders past the newest `keep`, past `maxBytes` in all or older than `days` removed, oldest first. */
   async function prune(now = Date.now()) {
@@ -77,8 +82,7 @@ export function createReports({ dir, keep = 500, maxBytes = 500 * 2 ** 20, days 
     async list(): Promise<ReportSummary[]> {
       const out: ReportSummary[] = [];
       for (const f of await reportFolders(dir)) {
-        const r = await fs.readFile(path.join(dir, f.name, 'report.json'), 'utf8').then(JSON.parse, () => null);
-        const shot = await fs.stat(path.join(dir, f.name, 'shot.jpg')).then(() => true, () => false);
+        const { r, shot } = await read(f.name);
         if (r && typeof r === 'object') out.push(summaryOf(f.id, f.at, r, shot));
       }
       return out;
@@ -87,8 +91,7 @@ export function createReports({ dir, keep = 500, maxBytes = 500 * 2 ** 20, days 
     async get(id: string) {
       const f = await find(id);
       if (!f) return null;
-      const r = await fs.readFile(path.join(dir, f.name, 'report.json'), 'utf8').then(JSON.parse, () => null);
-      const shot = await fs.stat(path.join(dir, f.name, 'shot.jpg')).then(() => true, () => false);
+      const { r, shot } = await read(f.name);
       return r ? { ...r, id: f.id, savedAt: f.at, shot } : null;
     },
     /** A report's JPEG bytes, or null. */
