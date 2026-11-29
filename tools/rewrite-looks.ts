@@ -112,7 +112,7 @@ const num = (v: unknown, d: number, lo: number, hi: number) =>
   (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
 
 /** Old mask region params as petal-mask's: the petals and cells it shows (the product of petals and rings nearest the
- * panes shown when they are not one), and whether that is exact. */
+ * panes shown when they are not one), the params whose bindings it held at their defaults, and whether it is exact. */
 export function regionToPetals(params: Node) {
   const rule = RULES[String(params.rule ?? 'alternate')] ?? RULES.random, pick = String(params.pick ?? 'odd');
   const w = Math.round(num(params.size, 2, 1, 8)), n = Math.round(num(params.index, 0, 0, 15));
@@ -134,7 +134,8 @@ export function regionToPetals(params: Node) {
   }
   const cells = Array<boolean>(14).fill(false);
   best.rings.forEach((on, j) => { if (on) for (const c of RING_CELLS[j]) cells[c - 1] = true; });
-  return { petals: pickText(best.petals), cells: pickText(cells), exact: best.cost === 0 };
+  const bound = ['size', 'index', 'seed'].filter((k) => params[k] !== null && typeof params[k] === 'object');
+  return { petals: pickText(best.petals), cells: pickText(cells), bound, exact: best.cost === 0 && !bound.length };
 }
 
 /** Each `mask` by region of `layers` (changed in place) a `petal-mask`: what changed, nearest picks named. */
@@ -143,7 +144,7 @@ function regionMasks(layers: unknown) {
   eachModule(layers, (m) => {
     const params = (m.params && typeof m.params === 'object' ? m.params : {}) as Node;
     if (m.ref !== 'mask' || params.by !== 'region') return;
-    const { petals, cells, exact } = regionToPetals(params);
+    const { petals, cells, bound, exact } = regionToPetals(params);
     const title = String(m.title || m.ref);
     m.ref = 'petal-mask';
     if (m.title === 'Mask') m.title = 'Petal mask';
@@ -152,7 +153,7 @@ function regionMasks(layers: unknown) {
       ...Object.fromEntries(['amount', 'invert'].filter((k) => k in params).map((k) => [k, params[k]])) };
     changed.push(exact ? `mask by region a petal mask: ${title}`
       : `mask by region the nearest petal mask (${String(params.rule ?? 'alternate')}: petals ${petals}, cells ${
-        cells}): ${title}`);
+        cells}${bound.length ? `; ${bound.join(', ')} unbound, at the default` : ''}): ${title}`);
   });
   return changed;
 }

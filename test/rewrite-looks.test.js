@@ -250,16 +250,20 @@ test('a soften\'s blur takes an id no module of its layer has, composites\' and 
 });
 
 test('a mask by region a petal mask of the same panes where petals and cells say them, else the nearest', () => {
-  assert.deepEqual(regionToPetals({ by: 'region' }), { petals: '2 4 6 8 10 12 14 16', cells: '1-14', exact: true });
+  assert.deepEqual(regionToPetals({ by: 'region' }), { petals: '2 4 6 8 10 12 14 16', cells: '1-14', bound: [],
+    exact: true });
   assert.deepEqual(regionToPetals({ rule: 'ring', pick: 'one', index: 2 }),
-    { petals: '1-16', cells: '4', exact: true });
+    { petals: '1-16', cells: '4', bound: [], exact: true });
   assert.deepEqual(regionToPetals({ rule: 'centre', pick: 'every', index: 2 }),
-    { petals: '1-16', cells: '1 7-14', exact: true });
+    { petals: '1-16', cells: '1 7-14', bound: [], exact: true });
   assert.deepEqual(regionToPetals({ rule: 'wedges', size: 4, pick: 'one', index: 1 }),
-    { petals: '5-8', cells: '1-14', exact: true });
+    { petals: '5-8', cells: '1-14', bound: [], exact: true });
   const spiral = regionToPetals({ rule: 'spiral', size: 2, pick: 'even' });
   assert.equal(spiral.exact, false);
   assert.ok(spiral.petals && spiral.cells, 'the nearest picks show something');
+  const lfo = { mod: 'lfo', shape: 'saw', rate: 0.5, unit: 'hz' };
+  assert.deepEqual(regionToPetals({ rule: 'petal', pick: 'one', index: lfo }),
+    { petals: '1', cells: '1-14', bound: ['index'], exact: false }, 'an animated petal is held at the first, and said');
   // Random, seed 1: 33 panes differ at the nearest petals and cells, a ring set no petal shows by itself.
   const shown = (r) => Array.from({ length: 112 }, (_, k) => {
     const s = k % 16, j = Math.floor(k / 16);
@@ -281,14 +285,15 @@ test('a look\'s mask by region becomes a petal mask; its bake and review go, the
   const mask = (rule) => ({ id: 'k', kind: 'filter', title: 'Mask', ref: 'mask', input: 'm1',
     params: { by: 'region', rule, softness: 0.2, invert: true } });
   was.layers[0].modules.push(mask('petal'));
-  was.versions[0].layers[0].modules.push(mask('checker'));
+  was.versions[0].layers[0].modules.push({ ...mask('checker'), params: { ...mask().params, rule: 'checker',
+    seed: { mod: 'lfo', shape: 'sine', rate: 1, unit: 'hz' } } });
   was.versions[0].reviewed = true;
   was.bake.layersHash = layersHash(renderFields(read(was)));
   writeFileSync(path.join(dir, 'looks.json'), `[\n${JSON.stringify(was)}\n]\n`);
   const { rewrites } = await rewriteLooks({ dataDir: dir, publicDir, apply: true, now: new Date(2e12) });
   assert.equal(rewrites[0].bake, 'stale');
   assert.deepEqual(rewrites[0].changes, ['mask by region a petal mask: Mask', 'mask by region the nearest petal mask'
-    + ' (checker: petals 3 4 7 8 11 12 15 16, cells 1 4 7-9 12-14): Mask (version 1)']);
+    + ' (checker: petals 3 4 7 8 11 12 15 16, cells 1 4 7-9 12-14; seed unbound, at the default): Mask (version 1)']);
   const now = looksIn(dir)[0];
   assert.deepEqual(now.layers[0].modules[2], { id: 'k', kind: 'filter', title: 'Petal mask', ref: 'petal-mask',
     params: { petals: '2 4 6 8 10 12 14 16', cells: '1-14', softness: 0.2, invert: true } });
