@@ -46,6 +46,7 @@ for (const [name, device] of Object.entries(SIZES)) {
       await expect(steps).toHaveCount(1, { timeout: 30_000 });
       if (name === 'phone') {
         await drawer.getByRole('button', { name: 'Close' }).click();
+        await page.locator('.phone-look-menu').click();
         await page.getByRole('textbox', { name: 'Look title', exact: true }).fill('Changed title');
         await page.locator('.studio-tabs .tab[data-tab=look]').click();
         await page.getByText('Share details', { exact: true }).click();
@@ -94,7 +95,7 @@ for (const [name, device] of Object.entries(SIZES)) {
       await shot('versions');
 
       await versions.filter({ hasText: 'v1' }).getByRole('button', { name: 'Preview' }).click();
-      await expect(page.getByRole('textbox', { name: 'Look title', exact: true })).toHaveValue('Embers');
+      await expect(page.locator('input.look-title')).toHaveValue('Embers');
       await expect(page.locator('.pane-viewer')).toHaveAttribute('data-previewing', /Previewing version 1/);
       await expect(drawer.getByText('Your work', { exact: true })).toBeVisible();
       await page.keyboard.press('Control+s');
@@ -102,13 +103,13 @@ for (const [name, device] of Object.entries(SIZES)) {
       await shot('version-preview');
 
       await drawer.getByRole('button', { name: 'Back to my work' }).click();
-      await expect(page.getByRole('textbox', { name: 'Look title', exact: true })).toHaveValue('New embers');
+      await expect(page.locator('input.look-title')).toHaveValue('New embers');
       await expect(page.locator('.pane-viewer')).not.toHaveAttribute('data-previewing', /./);
       await expect(page.locator('.save-state')).toHaveText('Saved');
 
       await versions.filter({ hasText: 'v1' }).getByRole('button', { name: 'Preview' }).click();
       await drawer.getByRole('button', { name: 'Restore this version' }).click();
-      await expect(page.getByRole('textbox', { name: 'Look title', exact: true })).toHaveValue('Embers');
+      await expect(page.locator('input.look-title')).toHaveValue('Embers');
       await expect(versions).toHaveCount(4);
       await expect(versions.first()).toContainText('Restored version 1');
       await expect(page.locator('.save-state')).toHaveText('Saved');
