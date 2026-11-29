@@ -2,12 +2,11 @@
 // them; their range as the look gave it) and modulators (they move by themselves; look-mods.tsx) to add, rename and
 // set, each saying what it drives. Wide: a tab of the bottom dock; phones: the Look tab, macros only.
 // Loaded when the Look tab first shows.
-import { useId } from 'preact/hooks';
-
 import { PALETTE_ROLES } from '../../../../core/palette.ts';
 import type { Globals, Palette } from '../../../../shared/schemas/look.ts';
 import { Field } from '../kit/field.tsx';
-import { humanize } from '../kit/format.ts';
+import { humanize, useDomId } from '../kit/format.ts';
+import { IconButton } from '../kit/icon-button.tsx';
 import { onSpan } from '../kit/range.ts';
 import { Scrub } from '../kit/scrub.tsx';
 import { freeName, modulatorEdits, renameMacro } from './look-globals-edit.ts';
@@ -67,7 +66,7 @@ export function laneNow(look: ReturnType<ModCtx['look']>, name: string, m: Macro
 
 function MacroRow({ name, m, automated, set, edit, uses, st }: { name: string; m: Macro; automated: boolean;
   set: (v: number) => void; edit: ReturnType<typeof modulatorEdits>; uses: Use[]; st: Studio }) {
-  const id = useId();
+  const id = useDomId();
   // An automated macro shows its lane's value as it plays, not the stored one the lane overrides (its key holds
   // `automated`, so a row whose lane comes or goes mounts again and follows the clock from then).
   useFollow(() => automated && st.clock.t);
@@ -79,9 +78,8 @@ function MacroRow({ name, m, automated, set, edit, uses, st }: { name: string; m
         {automated && <span class="globals-auto">automated</span>}
         <Scrub id={id} min={m.min} max={m.max} step={(m.max - m.min) / 100} value={value} set={set}
           disabled={automated} />
-        <button type="button" class="icon-btn wide-only" aria-label={`Delete ${name}`}
-          onClick={() => st.edit((L) => renameMacro(L, name, null))}>
-          ×</button></div>
+        <IconButton text="×" label={`Delete ${name}`} class="icon-btn wide-only"
+          onClick={() => st.edit((L) => renameMacro(L, name, null))} /></div>
       <Drives st={st} uses={uses} />
     </li>);
 }

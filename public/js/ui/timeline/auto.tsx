@@ -1,11 +1,11 @@
 // Automation lanes under the timeline's layers (SPEC "Looks"): a lane per automated macro, its
 // points joined by straight lines and held at either end. Click a lane to add a point, drag one to move it,
 // double-click one to remove it.
-import { useId, useLayoutEffect, useRef } from 'preact/hooks';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 
 import { MAX_MACROS } from '../../../../core/globals.ts';
 import type { Automation } from '../../../../shared/schemas/look.ts';
-import { humanize } from '../kit/format.ts';
+import { humanize, useDomId } from '../kit/format.ts';
 import { onSpan } from '../kit/range.ts';
 import { automate } from '../params/automation-edit.ts';
 import type { Studio } from '../studio/store.ts';
@@ -54,7 +54,7 @@ export function AutoLanes({ st, tl, focus }: { st: Studio; tl: TimelineState; fo
 function Lane({ name, pts, range, tl, get, set }: { name: string; pts: Point[]; range: Range; tl: TimelineState;
   get: () => Point[]; set: (pts: Point[] | null) => void }) {
   const svg = useRef<SVGSVGElement>(null), drag = useRef<Point | null>(null);
-  const gradient = useId();
+  const gradient = useDomId('grad-');
   const w = tl.contentW.value || 1, pps = tl.pps.value, span = range.max - range.min || 1;
   const xy = pts.map(([t, v]) => [t * pps, laneY((v - range.min) / span, H, PAD)]);
   const line = [[0, xy[0][1]], ...xy, [w, xy[xy.length - 1][1]]].map((p) => p.join(',')).join(' ');

@@ -129,10 +129,8 @@ g:hover > .tl-auto-val { display: inline; }
 @media (max-width: 1200px) { .dock-tools .tl-label, .dock-tools .tl-clip-name { display: none; } }
 
 .import-dialog .dialog-text { color: var(--text-2); font-size: 13.5px; margin-bottom: 12px; }
-.import-tabs { display: flex; gap: 2px; margin-bottom: 10px; border-bottom: var(--came) solid var(--lead); }
-.import-tab { --arch: 10px; flex: 1; min-height: 40px; margin-bottom: calc(-1 * var(--came)); padding: 8px 4px 4px;
-  color: var(--text-2); font-weight: 600; background: none; border: 0; cursor: pointer; }
-.import-tab[aria-pressed=true] { color: var(--text); }
+.seg.import-tabs { gap: 2px; margin-bottom: 10px; }
+.seg-btn.import-tab { min-height: 40px; padding: 8px 4px 4px; }
 .import-list { max-height: 50vh; overflow: auto; }
 .import-status { color: #ffb3c3; font-size: 13.5px; min-height: 1.5em; margin-top: 8px; }
 

@@ -6,9 +6,8 @@ import type { ParamValue } from '../../../../shared/schemas/look.ts';
 import { type Picture, pictureProblem } from '../../../../core/picture.ts';
 import type { PaletteHex } from '../../../../core/palette.ts';
 import { cx } from '../kit/format.ts';
-import { Field } from '../kit/field.tsx';
 import { openDialog } from '../kit/dialog.tsx';
-import type { Help } from './picks.tsx';
+import { type Help, ParamRow } from './param-row.tsx';
 
 const TOKEN = /^(#[0-9a-f]{6}|(low|body|accent|high)(\d*))(?: (\d+)%)?$/i;
 const SIZE = 56, R = SIZE / 2;
@@ -58,14 +57,10 @@ export function PictureRow({ label, value, dflt, palette, help, put }: { label: 
   dflt: Picture, palette: PaletteHex, help: Help, put: (v: Picture | undefined) => void }) {
   const pic = value !== undefined && !pictureProblem(value) ? value as Picture : dflt;
   return (
-    <Field label={label} class="param end picture" title={help.title} hint={help.hint}>
-      {(id) => <>
-        <PictureThumb pic={pic} palette={palette} />
-        <button type="button" id={id} class="btn small ghost" onClick={() => edit(label, pic, put)}>Edit</button>
-        {help.button}
-        <button type="button" class={cx('param-reset', pic === dflt && 'unused')} title="Reset to default"
-          aria-label={`Reset ${label} to default`} onClick={() => put(undefined)}>↺</button></>}
-    </Field>);
+    <ParamRow label={label} class="picture" help={help} unused={pic === dflt} reset={() => put(undefined)}>
+      {(id) => <><PictureThumb pic={pic} palette={palette} />
+        <button type="button" id={id} class="btn small ghost" onClick={() => edit(label, pic, put)}>Edit</button></>}
+    </ParamRow>);
 }
 
 function edit(label: string, pic: Picture, put: (v: Picture) => void) {

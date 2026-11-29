@@ -7,6 +7,8 @@ import { fmt, GLYPHS } from '../params/binding-model.ts';
 import { normaliseParam, type Param } from '../params/param-model.ts';
 import { automate } from '../params/automation-edit.ts';
 import { humanize } from '../kit/format.ts';
+import { IconButton } from '../kit/icon-button.tsx';
+import { CommitInput } from '../kit/inputs.tsx';
 import { type modulatorEdits, renameMacro } from './look-globals-edit.ts';
 import { ModButton, type ModCtx } from '../params/modulate.tsx';
 import { NowBar } from '../params/mod-live.tsx';
@@ -59,11 +61,8 @@ type Edits = ReturnType<typeof modulatorEdits>;
 
 /** A macro's or modulator's name, to rename it (a name taken or not allowed puts the old one back). */
 export function NameBox({ name, label, edit }: { name: string; label: string; edit: Edits }) {
-  return <input type="text" class="macro-name" value={name} maxlength={32} spellcheck={false}
-    aria-label={`Name of ${label} ${name}`} onChange={(e) => {
-      const to = e.currentTarget.value.trim();
-      if (to !== name && !edit.rename(name, to)) e.currentTarget.value = name;
-    }} />;
+  return <CommitInput class="macro-name" value={name} maxlength={32} spellcheck={false}
+    aria-label={`Name of ${label} ${name}`} commit={(to) => to !== name && edit.rename(name, to)} />;
 }
 
 /** A modulator's card. */
@@ -82,9 +81,9 @@ export function ModulatorCard({ st, name, m, uses, edit }: { st: Studio; name: s
       <NowBar ctx={ctx} name={name} />
       <ModButton p={p} value={mod} now={m.value} ctx={ctx} put={(v) => edit.mod(name, v)} label={`Edit ${name}`}
         title={`How ${name} moves, for every setting that follows it`} />
-      <button type="button" class="icon-btn wide-only" aria-label={`Delete ${name}`}
+      <IconButton text="×" label={`Delete ${name}`} class="icon-btn wide-only"
         title="Delete it: the settings that follow it go back to their fields"
-        onClick={() => st.edit((L) => renameMacro(L, name, null))}>×</button></div>
+        onClick={() => st.edit((L) => renameMacro(L, name, null))} /></div>
     {uses.length ? <Drives st={st} uses={uses} /> : <p class="mod-note">Drives nothing yet: on a setting,
       ∿ › Modulator follows it.</p>}
   </li>;

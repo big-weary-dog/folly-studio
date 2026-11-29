@@ -30,11 +30,13 @@
   border: var(--came-s) solid transparent; border-radius: var(--radius); cursor: pointer; }
 .icon-btn:hover { color: var(--text); background: var(--night-3); border-color: var(--lead); }
 .icon-btn:disabled { opacity: .35; cursor: default; background: none; border-color: transparent; }
-/* windows on a came: the pressed one is lit */
+/* Segments (kit/segments.tsx): windows on a came, the pressed one lit; or pills, the pressed one sand */
 .seg { display: flex; margin-bottom: 4px; border-bottom: var(--came) solid var(--lead); }
 .seg-btn { flex: 1; min-height: 44px; margin-bottom: calc(-1 * var(--came)); padding: 10px 10px 6px;
   color: var(--text-2); font-weight: 600; background: none; border: 0; cursor: pointer; }
 .seg-btn:hover, .seg-btn[aria-current=page], .seg-btn[aria-pressed=true] { color: var(--text); }
+.seg-pills { display: flex; flex-wrap: wrap; gap: 3px; }
+.seg-pill[aria-pressed=true], .seg-pill[aria-pressed=true]:hover { color: var(--night-0); background: var(--sand); }
 @media (max-width: 899px) { .btn.small { padding: 6px 14px; font-size: 14px; } }
 /* Forms: wells of dark glass in lead, the came lit on focus. Sliders are a string of LEDs with a glass lozenge to
    drag, a scrub field's string lit as far as its value; a switch slides a quatrefoil that lights when on. */

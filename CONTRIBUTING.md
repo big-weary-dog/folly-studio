@@ -95,6 +95,7 @@ sandbox and the boxes take only our own code and the stdlib.
 | `@types/node` 22.20.5 | The types of Node 22's built-ins, for `tsc` |
 | `oxlint` 1.88.0 | The lint (`.oxlintrc.jsonc`): reads `.js` and `.ts` alike, in well under a second; `tools/budgets.ts` does the rest |
 | `vitest` 5.0.5 | Runs the tests through the app's Vite config: `.ts` and Vite's imports as the build sees them, a process per file, a watch mode |
+| `happy-dom` 21.0.4 | A DOM for the unit tests that render components (`// @vitest-environment happy-dom`); nothing of it ships |
 | `@playwright/test` 1.56.1 | The browser checks (`smoke`, `perf`, `e2e`); pinned to the Chromium it drives (build 1194, as in `/opt/pw-browsers`) |
 | `preact` 11.0.1 | The UI's components in TSX (5 KB gzipped): JSX builds the nodes, keyed lists and re-renders replace hand-kept DOM |
 | `@preact/signals` 2.11.3 | The UI's state (the look, the selection, playback, layout): what is derived is computed, and a signal bound to text updates it without a render |

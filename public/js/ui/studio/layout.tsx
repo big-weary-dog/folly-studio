@@ -1,18 +1,19 @@
 // The Studio's panes: toolbar, groups, the 3D view, layers and settings, the bottom dock (timeline and look tabs, a
 // fold toggle, the splitter that sizes it), and the phones' tabs. The timeline and the Look panel sit in the
 // dock on a wide screen; phones keep Layers, Look and More. Check & bake opens from Export on laptop.
-import { useEffect, useId, useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 
 import { mayBake, openBake } from './bake.tsx';
 import { ChainPane } from '../chain/chain.tsx';
 import { deleteLook, mayDelete } from '../gallery/delete-look.ts';
 import { DrawerSlot } from './drawer.tsx';
-import { cx, humanize, titleOf, UNTITLED } from '../kit/format.ts';
+import { cx, humanize, titleOf, UNTITLED, useDomId } from '../kit/format.ts';
 import { Field } from '../kit/field.tsx';
 import { lazy, useLazy } from '../kit/lazy.ts';
+import { Segments } from '../kit/segments.tsx';
 import { HistoryButton } from '../history/button.tsx';
 import { LayersPane } from '../layers/layers.tsx';
-import { closeOnPick, placeMenu, useMenuId } from './menu.ts';
+import { closeOnPick, placeMenu } from './menu.ts';
 import { loadPalettes } from './data.ts';
 import type { Preview } from './preview.ts';
 import { PreviewPane } from './preview-view.tsx';
@@ -91,7 +92,7 @@ function Describe({ st, box }: { st: Studio; box?: boolean }) {
 }
 
 function Bar({ st, pv }: { st: Studio; pv: Preview }) {
-  const L = st.look.value, dirty = st.dirty.value, copy = st.copyOnSave.value, menu = useMenuId();
+  const L = st.look.value, dirty = st.dirty.value, copy = st.copyOnSave.value, menu = useDomId('menu-');
   const state = st.saving.value ? 'Saving…' : copy ? (dirty ? 'Edited' : 'Gallery look')
     : !L.id ? 'Not saved yet' : dirty ? 'Unsaved changes' : 'Saved';
   const title = (
@@ -122,7 +123,7 @@ function Bar({ st, pv }: { st: Studio; pv: Preview }) {
 }
 
 function ExportMenu({ st, pv }: { st: Studio; pv: Preview }) {
-  const menu = useMenuId();
+  const menu = useDomId('menu-');
   return (<>
     <button type="button" class="btn export-btn" popovertarget={menu} aria-haspopup="menu">Export</button>
     <div class="menu export-menu" id={menu} role="menu" popover="auto" onBeforeToggle={(e) => placeMenu(e, 'right')}
@@ -134,16 +135,14 @@ function ExportMenu({ st, pv }: { st: Studio; pv: Preview }) {
 }
 
 function DockPane({ st, pv, tl }: Props) {
-  const narrow = st.narrow.value, simple = !narrow && !advanced.value, ids = [useId(), useId()];
+  const narrow = st.narrow.value, simple = !narrow && !advanced.value, ids = [useDomId(), useDomId()];
   const dock = simple ? 'look' : st.dock.value, folded = st.folded.value;
   return (
     <section class="pane pane-dock" data-pane="dock" aria-label="Timeline and look">
       <div class="pane-head dock-head">
-        <div class="dock-tabs" role="group" aria-label="Bottom panel">{DOCKS.filter((id) => !simple || id === 'look')
-          .map((id) => <button type="button"
-          class="dock-tab" data-dock={id} data-tour={`dock:${id}`}
-          aria-pressed={dock === id} onClick={() => st.showDock(id)}>
-          {humanize(id)}</button>)}</div>
+        <Segments label="Bottom panel" class="dock-tabs" btn="dock-tab" value={dock} set={(id) => st.showDock(id)}
+          options={DOCKS.filter((id) => !simple || id === 'look').map((id) => [id, humanize(id)] as const)}
+          attrs={(id) => ({ 'data-dock': id, 'data-tour': `dock:${id}` })} />
         <div class="dock-tools">{!narrow && <TimelineTools st={st} tl={tl} inspector />}</div>
         <button type="button" class="btn small ghost collapse-btn" aria-expanded={!folded} aria-controls={ids.join(' ')}
           title="Fold the panel away to give the 3D view more room" onClick={() => st.fold(!folded)}>

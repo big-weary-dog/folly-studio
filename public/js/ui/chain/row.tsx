@@ -6,6 +6,8 @@ import type { ComponentChildren } from 'preact';
 
 import type { Module } from '../../../../shared/schemas/look.ts';
 import { cx } from '../kit/format.ts';
+import { IconButton } from '../kit/icon-button.tsx';
+import { Check } from '../kit/inputs.tsx';
 import { flatModules } from '../../../../shared/tree.ts';
 import { removalBlock } from './composite-model.ts';
 import { blendOptions, KIND_LABELS } from '../studio/model.ts';
@@ -80,15 +82,10 @@ export function ModuleRow({ m, i, mods, first, selected, attached, std, grip, sl
             set(filter ? { input: v || undefined } : v === INPUT_ONLY ? { as: 'input', blend: undefined }
               : { as: undefined, blend: (v || undefined) as Module['blend'] });
           }}>{opts.map(([v, t, help]) => <option value={v} title={help}>{t}</option>)}</select>}
-        <input type="checkbox" class="switch chain-on" aria-label={`${title} on`} checked={m.enabled !== false}
-          data-tour={m.ref && `module-on:${m.ref}`}
-          onChange={(e) => {
-            const on = e.currentTarget.checked;
-            e.currentTarget.checked = !on;      // the look decides
-            set({ enabled: on ? undefined : false });
-          }} />
-        <button type="button" class="icon-btn wide-only" aria-label={deletion} title={deletion}
-          disabled={!deletable} onClick={remove}>🗑</button></div>
+        <Check class="switch chain-on" aria-label={`${title} on`} checked={m.enabled !== false}
+          data-tour={m.ref && `module-on:${m.ref}`} set={(on) => set({ enabled: on ? undefined : false })} />
+        <IconButton text="🗑" label={deletion} class="icon-btn wide-only" disabled={!deletable} onClick={remove} />
+      </div>
       {children}
     </li>);
 }

@@ -3,11 +3,12 @@
 // (spec/http "Moderation").
 import '../../../css/pages.css';
 
-import { useEffect, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 
 import { api } from '../../api.ts';
 import { approved, can } from '../../../../shared/policy.ts';
 import type { Listed } from '../../../../shared/schemas/api.ts';
+import { useLoad } from '../kit/load.ts';
 import { user, type ViewProps } from '../session.ts';
 import { Card } from './card.tsx';
 import { deleteLook } from './delete-look.ts';
@@ -25,16 +26,10 @@ const COPY = {
 
 export function Looks({ scope }: ViewProps) {
   const gallery = scope === 'gallery', copy = COPY[gallery ? 'gallery' : 'mine'];
-  const [looks, setLooks] = useState<Listed[] | null>(null), [error, setError] = useState('');
-  const [q, setQ] = useState(''), [loads, setLoads] = useState(0), [waitingOnly, setWaitingOnly] = useState(false);
+  const { data: looks, error, reload, set: setLooks } = useLoad(() => api.looks(gallery ? 'gallery' : 'mine')
+    .then((r) => r.looks || []));
+  const [q, setQ] = useState(''), [waitingOnly, setWaitingOnly] = useState(false);
   const curator = gallery && can(user.value, 'curate');
-  useEffect(() => {
-    let alive = true;
-    api.looks(gallery ? 'gallery' : 'mine').then((r) => { if (alive) setLooks(r.looks || []); }).catch((err) => {
-      setError(err.message);
-    });
-    return () => { alive = false; };
-  }, [loads]);
   async function remove(look: Listed) {
     if (await deleteLook(look)) setLooks((all) => (all || []).filter((l) => l.id !== look.id));
   }
@@ -58,7 +53,7 @@ export function Looks({ scope }: ViewProps) {
             onInput={(e) => setQ(e.currentTarget.value)} />
           {curator && <button type="button" class={`btn ${waitingOnly ? 'primary' : 'ghost'}`}
             aria-pressed={waitingOnly} onClick={() => setWaitingOnly((on) => !on)}>{`Waiting (${waiting})`}</button>}
-          {!gallery && <><LookFiles looks={looks} reload={() => setLoads((n) => n + 1)} />
+          {!gallery && <><LookFiles looks={looks} reload={reload} />
             <a class="btn primary" href="/studio">New look</a></>}
         </div>
       </div>

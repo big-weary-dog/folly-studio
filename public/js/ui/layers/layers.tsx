@@ -2,10 +2,11 @@
 // add from the library, duplicate, delete (with undo), move (by the buttons, or a row's grip dragged), rename (a
 // double-click on its name, or F2).
 import type { JSX } from 'preact';
-import { useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { useDragOrder } from './drag-order.ts';
-import { cx } from '../kit/format.ts';
+import { cx, useDomId } from '../kit/format.ts';
+import { IconButton } from '../kit/icon-button.tsx';
 import { loadFailed } from '../kit/lazy.ts';
 import { Scrub } from '../kit/scrub.tsx';
 import { toast } from '../kit/toast.ts';
@@ -48,10 +49,6 @@ export const startLook = (st: Studio, pv: Preview) => import('../shelf/shelf.tsx
 
 export function LayersPane({ st, pv }: Props) {
   const layers = st.look.value.layers, l = st.selected.value, i = l ? layers.indexOf(l) : -1;
-  const icon = (label: string, title: string, text: string, disabled: boolean, onClick: () => void) =>
-    <button type="button" class="icon-btn" aria-label={label} title={title} disabled={disabled} onClick={onClick}
-      data-tour={tourName(label)}>
-      {text}</button>;
   const reorder = (from: number, to: number) => {
     if (to < 0 || to >= layers.length) return;
     const next = layers.slice();
@@ -93,12 +90,14 @@ export function LayersPane({ st, pv }: Props) {
     <section class="pane pane-layers" data-pane="layers" aria-label="Layers" data-tour="layers">
       <div class="pane-head"><h2 class="pane-title"><SideFold st={st} panel="layers" /></h2>
         <div class="pane-tools">
-          {icon('Move layer up', 'Move up (toward the top)', '↑', !l || i >= layers.length - 1, () => move(+1))}
-          {icon('Move layer down', 'Move down (toward the bottom)', '↓', !l || i <= 0, () => move(-1))}
-          {icon('Duplicate layer', 'Duplicate layer', '⧉', !l, () => {
+          <IconButton text="↑" label="Move layer up" title="Move up (toward the top)" tour="move-layer-up"
+            disabled={!l || i >= layers.length - 1} onClick={() => move(+1)} />
+          <IconButton text="↓" label="Move layer down" title="Move down (toward the bottom)" tour="move-layer-down"
+            disabled={!l || i <= 0} onClick={() => move(-1)} />
+          <IconButton text="⧉" label="Duplicate layer" tour="duplicate-layer" disabled={!l} onClick={() => {
             if (l) insertLayer(st, makeLayer({ ...cleanLayer(l), title: `${l.title} copy` }, st.data.rig), i + 1);
-          })}
-          {icon('Delete layer', 'Delete layer', '🗑', !l, remove)}
+          }} />
+          <IconButton text="🗑" label="Delete layer" tour="delete-layer" disabled={!l} onClick={remove} />
           <button type="button" class="btn small primary" title="Add a layer from the library" onClick={add}
             data-tour="layers-add">
             + Add</button>
@@ -119,7 +118,7 @@ function LayerRow({ l, st, grip, drop, dragging }: { l: Layer; st: Studio;
   // so an error that comes and goes never moves the panel).
   const failing = status.kind === 'compile' || status.kind === 'runtime';
   const muted = st.muted.value.has(id), soloed = st.solo.value.has(id), selected = id === st.selectedId.value;
-  const ms = st.heavy.value.get(id), blendId = useId(), select = () => st.select(id);
+  const ms = st.heavy.value.get(id), blendId = useDomId(), select = () => st.select(id);
   return (
     <li class={cx('layer', selected && 'selected', st.silent(id) && 'silent', dragging && 'dragging')}
       data-status={status.kind} data-blend={l.blend} data-drop={drop}

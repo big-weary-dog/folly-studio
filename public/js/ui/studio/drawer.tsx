@@ -8,9 +8,10 @@ import '../../../css/drawer.css';
 import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { createContext, render } from 'preact';
-import { useContext, useEffect, useId, useLayoutEffect, useState } from 'preact/hooks';
+import { useContext, useEffect, useLayoutEffect, useState } from 'preact/hooks';
 
-import { cx } from '../kit/format.ts';
+import { cx, useDomId } from '../kit/format.ts';
+import { IconButton } from '../kit/icon-button.tsx';
 
 /** The open drawers, outermost first; the last is the one shown. */
 const stack = signal<string[]>([]);
@@ -22,7 +23,7 @@ export type DrawerHandle = { id: string; open: boolean; show: () => void; hide: 
 /** A drawer's state, for its opener and its `Drawer`: opened inside another drawer, it stacks over that one;
  * anywhere else, it replaces whatever was open. */
 export function useDrawer(): DrawerHandle {
-  const id = useId(), parent = useContext(Parent), s = stack.value, open = s.includes(id);
+  const id = useDomId('drawer-'), parent = useContext(Parent), s = stack.value, open = s.includes(id);
   const show = () => {
     const at = stack.peek().indexOf(parent);
     stack.value = [...(parent && at >= 0 ? stack.peek().slice(0, at + 1) : []), id];
@@ -65,7 +66,7 @@ export function Drawer({ d, title, actions, class: cls, children }: { d: DrawerH
       .forEach(([k, v]) => el.setAttribute(k, v));
     render(<Parent.Provider value={d.id}>
       <div class="drawer-head"><h2 class="drawer-title" id={`${d.id}-t`}>{title}</h2>{actions}
-        <button type="button" class="icon-btn drawer-close" aria-label="Close" onClick={d.hide}>×</button></div>
+        <IconButton text="×" label="Close" class="icon-btn drawer-close" onClick={d.hide} /></div>
       <div class="drawer-body">{children}</div></Parent.Provider>, el);
   });
   useEffect(() => {

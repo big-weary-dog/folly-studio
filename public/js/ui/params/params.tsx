@@ -2,8 +2,6 @@
 // colour picks (picks.tsx), `type: 'toggle'` switches, `petals` text a rose to click (petal-pick.tsx), a row each. A
 // number, or a pick's rotate, can be modulated (SPEC "Param bindings"): an LFO or a global (energy, a macro…) moves it
 // every frame instead of its field; a speed's beat clock counts it per beat at the look's BPM.
-import { useState } from 'preact/hooks';
-
 import type { Binding, ParamValue } from '../../../../shared/schemas/look.ts';
 import { readText, TEXT_MAX } from '../../../../core/params.ts';
 import type { Picture } from '../../../../core/picture.ts';
@@ -12,13 +10,13 @@ import { BeatClock } from './beat-clock.tsx';
 import { automate } from './automation-edit.ts';
 import { beatsAt, fmt, keepsTime, perBeat } from './binding-model.ts';
 import { normaliseParam, optionText, type Param, shownValue, upgradedOf, visibleParams } from './param-model.ts';
-import { cx } from '../kit/format.ts';
-import { Field } from '../kit/field.tsx';
+import { Check } from '../kit/inputs.tsx';
 import { Scrub } from '../kit/scrub.tsx';
 import { addModulator } from '../globals/look-globals-edit.ts';
 import { openCard } from '../globals/open-card.ts';
 import { BoundChip, ModButton, type ModCtx } from './modulate.tsx';
-import { type Colours, type Help, PickRow, Slot } from './picks.tsx';
+import { ParamRow, Slot, useHelp } from './param-row.tsx';
+import { type Colours, PickRow } from './picks.tsx';
 import { CellPick, PetalPick } from './petal-pick.tsx';
 import { PictureRow } from './picture-row.tsx';
 import type { Studio } from '../studio/store.ts';
@@ -114,16 +112,9 @@ function Control({ name, p, values, set, ctx, colours, narrow }: { name: string;
     : p.kind === 'choice' ? <><select id={id} class="param-choice" value={value as string}
       onChange={(e) => put(e.currentTarget.value)}>
       {p.options.map((o) => <option value={o}>{optionText(o, p.options)}</option>)}</select><Slot /><Slot /></>
-    : <input type="checkbox" id={id} class="switch" checked={value as boolean}
-      onChange={(e) => put(e.currentTarget.checked)} />);
-  // Unused, the reset keeps its place (hidden), and a missing clock, ∿ or ⓘ a Slot: the rows line up in columns.
-  return (
-    <Field label={label} class={cx('param end', p.kind === 'toggle' && 'toggle')} title={help.title}
-      hint={help.hint} tour={`param:${name}`}>
-      {(id) => <>{field(id)}{help.button}
-        <button type="button" class={cx('param-reset', (!has || value === p.value) && 'unused')}
-        title="Reset to default" aria-label={`Reset ${label} to default`}
-        onClick={() => set((q) => { delete q[name]; })}>↺</button></>}</Field>);
+    : <Check id={id} class="switch" checked={value as boolean} set={put} />);
+  return <ParamRow label={label} class={p.kind === 'toggle' ? 'toggle' : undefined} help={help} tour={`param:${name}`}
+    unused={!has || value === p.value} reset={() => set((q) => { delete q[name]; })}>{field}</ParamRow>;
 }
 
 /** A text param with `lines` (SPEC "Pattern code"): its words stacked a line each, in monospace so steps line up;
@@ -135,14 +126,4 @@ function Lines({ id, value, put }: { id: string; value: string; put: (v: string)
       const v = readText(e.currentTarget.value.split(/\s+/).filter(Boolean).join(' '));
       if (v === null) e.currentTarget.value = shown; else put(v);
     }} />;
-}
-
-/** A param's help (SPEC "Pattern code"): its row's hover text; on a touch screen, an ⓘ that opens it under the row. */
-function useHelp(label: string, help: string | undefined, narrow: boolean): Help {
-  const [open, setOpen] = useState(false);
-  if (!help) return narrow ? { button: <Slot /> } : {};
-  if (!narrow) return { title: help };
-  return { hint: open && <p class="field-hint param-help">{help}</p>,
-    button: <button type="button" class="param-info" aria-expanded={open} aria-label={`About ${label}`}
-      onClick={() => setOpen(!open)}>ⓘ</button> };
 }

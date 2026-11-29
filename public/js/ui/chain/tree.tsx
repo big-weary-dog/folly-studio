@@ -15,6 +15,8 @@ import { type Box, MAX_SUBLAYERS, removable } from './composite-model.ts';
 import { Drawer, useDrawer } from '../studio/drawer.tsx';
 import { GroupsTree } from '../shelf/groups-drawer.tsx';
 import { cx, plural } from '../kit/format.ts';
+import { IconButton } from '../kit/icon-button.tsx';
+import { Check } from '../kit/inputs.tsx';
 import { blendOptions } from '../studio/model.ts';
 import { chainWires } from './chain-wires.ts';
 import type { Studio } from '../studio/store.ts';
@@ -166,13 +168,9 @@ function SubHead({ ctx, comp, s, k }: { ctx: TreeCtx; comp: Module; s: SubLayer;
         onChange={(e) => edit({ blend: (e.currentTarget.value || undefined) as SubLayer['blend'] })}>
         {blendOptions(k ? 'add' : 'over').map(([v, t, help]) => <option value={v} title={help}>{t}</option>)}</select>
       <SubWhere st={st} s={s} edit={edit} icon />
-      <input type="checkbox" class="switch" aria-label={`${s.title} on`} checked={s.enabled !== false}
-        onChange={(e) => {
-          const on = e.currentTarget.checked;
-          e.currentTarget.checked = !on;
-          edit({ enabled: on ? undefined : false });
-        }} />
-      <button type="button" class="icon-btn wide-only" aria-label="Delete sub-layer" title="Delete sub-layer"
-        disabled={n <= 1} onClick={() => edit(null)}>🗑</button>
+      <Check class="switch" aria-label={`${s.title} on`} checked={s.enabled !== false}
+        set={(on) => edit({ enabled: on ? undefined : false })} />
+      <IconButton text="🗑" label="Delete sub-layer" class="icon-btn wide-only" disabled={n <= 1}
+        onClick={() => edit(null)} />
     </div>);
 }

@@ -107,9 +107,10 @@ body[data-view=studio] { --side-w: clamp(340px, 25vw, 480px); --drawer-w: 0px; o
   background-image: radial-gradient(circle, var(--amber) 0 1.5px, #0000 2px); }
 /* the dock: Timeline and Look as windows on its head */
 .dock-head { gap: 8px; padding: 0 8px 0 4px; }
-.dock-tabs { display: flex; align-self: stretch; padding-top: 4px; margin-bottom: calc(-1 * var(--came-s)); }
-.dock-tab { --arch: 11px; padding: 6px 14px 0; color: var(--text-3); background: none; border: 0; cursor: pointer; }
-.dock-tab:hover, .dock-tab[aria-pressed=true] { color: var(--sand); }
+.seg.dock-tabs { align-self: stretch; padding-top: 4px; margin-bottom: calc(-1 * var(--came-s)); border-bottom: 0; }
+.seg-btn.dock-tab { flex: initial; min-height: auto; margin-bottom: 0; padding: 6px 14px 0; color: var(--text-3);
+  font-weight: 700; }
+.seg-btn.dock-tab:hover, .seg-btn.dock-tab[aria-pressed=true] { color: var(--sand); }
 .dock-tab[data-dock=timeline] { --tint: var(--violet); }
 .studio.dock-folded .dock-tab[aria-pressed=true] { mask: none; background: none; }
 .studio.dock-folded .dock-tab[aria-pressed=true]::before { display: none; }
@@ -254,11 +255,9 @@ input.layer-rename { cursor: text; background: var(--night-1); border: 1px solid
   .phone-look-details .history-btn { min-height: 44px; }
   .studio.is-dirty .save-btn::after { content: ''; position: absolute; top: 4px; right: 4px; width: 9px; height: 9px;
     color: var(--amber); background: var(--qf); }
-  .studio .studio-tabs { display: flex; flex: none; gap: 2px; padding: 4px 4px 0; background: var(--night-0);
+  .studio .studio-tabs { display: flex; flex: none; gap: 2px; margin: 0; padding: 4px 4px 0; background: var(--night-0);
     border-top: var(--came) solid var(--lead); border-bottom: var(--came) solid var(--lead); }
-  .tab { --arch: 13px; flex: 1; min-height: 48px; margin-bottom: calc(-1 * var(--came)); padding: 10px 2px 4px;
-    color: var(--text-2); font-weight: 600; font-size: 14.5px; background: none; border: 0; cursor: pointer; }
-  .tab[aria-pressed=true] { color: var(--text); }
+  .seg-btn.tab { min-height: 48px; padding: 10px 2px 4px; font-size: 14.5px; }
   .tab[data-tab=layers] { --tint: var(--amber); }
   .tab[data-tab=look] { --tint: var(--dust); }
   .studio .side, .studio .pane-dock, .studio .pane-look { display: none; flex: 1 1 0;

@@ -6,12 +6,13 @@ import { useEffect, useState } from 'preact/hooks';
 import { api, type ApiError } from '../../api.ts';
 import { autoFetchAllowed, fetchManifest } from '../../frames-stream.ts';
 import { can } from '../../../../shared/policy.ts';
-import type { Bake, BakingState } from '../../../../shared/schemas/api.ts';
+import type { Bake } from '../../../../shared/schemas/api.ts';
 import { user } from '../session.ts';
 import { askWhy } from '../gallery/ask-why.tsx';
 import { cx, mb } from '../kit/format.ts';
 import { openDialog } from '../kit/dialog.tsx';
 import { Switch } from '../kit/field.tsx';
+import { useLoad } from '../kit/load.ts';
 import { toast } from '../kit/toast.ts';
 import type { Preview } from './preview.ts';
 import type { Studio } from './store.ts';
@@ -68,8 +69,7 @@ function BakePanel({ st, pv }: { st: Studio; pv: Preview }) {
   const [sized, setSized] = useState<{ sha?: string; bytes: number } | null>(null);
   const [loading, setLoading] = useState(false);
   // The admin's bake setting and what the render box can do here (SPEC "Baked frames"), said before a click.
-  const [baking, setBaking] = useState<BakingState | null>(null);
-  useEffect(() => { api.baking().then(setBaking, () => {}); }, []);
+  const { data: baking } = useLoad(() => api.baking());
   const off = baking?.mode === 'off';
 
   async function poll() {
