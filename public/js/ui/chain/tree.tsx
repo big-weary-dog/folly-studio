@@ -18,21 +18,16 @@ import { cx, plural } from '../kit/format.ts';
 import { IconButton } from '../kit/icon-button.tsx';
 import { Check } from '../kit/inputs.tsx';
 import { blendOptions } from '../studio/model.ts';
+import type { ChainEdits } from './chain-edits.ts';
 import { chainWires } from './chain-wires.ts';
 import type { Studio } from '../studio/store.ts';
 import { slotKey, type TreeDrag } from './tree-drag.ts';
 
 /** What every list of the tree shares: the Studio, the drag, the selection and the edits, which take module ids. */
-export type TreeCtx = {
-  st: Studio, layerId: string, mods: Module[], drag: TreeDrag, sel: Module | null, settingsOpen: boolean,
-  settings: () => JSX.Element, isOpen: (id: string) => boolean, toggle: (id: string) => void,
-  click: (m: Module, e: MouseEvent) => void, remove: (m: Module) => void, replace: (m: Module) => void,
-  nudge: (id: string, e: KeyboardEvent) => void,
-  set: (id: string, patch: Partial<Module>) => void,
-  editSub: (comp: string, k: number, p: Partial<SubLayer> | null) => void,
-  moveSub: (comp: string, k: number, to: number) => void,
-  addSub: (comp: string) => void,
-};
+export type TreeCtx = Pick<ChainEdits, 'mods' | 'sel' | 'remove' | 'replace' | 'set' | 'editSub' | 'moveSub' | 'addSub'>
+  & { st: Studio, layerId: string, drag: TreeDrag, settingsOpen: boolean, settings: () => JSX.Element,
+    isOpen: (id: string) => boolean, toggle: (id: string) => void, click: (m: Module, e: MouseEvent) => void,
+    nudge: (id: string, e: KeyboardEvent) => void };
 
 /** Is sub-layer `s` its first module's: one source, first, the rest warps and filters, and on? */
 export const isLone = (s: SubLayer) => s.enabled !== false && ['source', 'composite'].includes(s.modules[0]?.kind)

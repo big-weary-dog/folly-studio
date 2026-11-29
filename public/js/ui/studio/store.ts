@@ -12,6 +12,7 @@ import { keepStandardTitles } from '../../../../shared/standard-modules.ts';
 import { replaceUrl, setTitle } from '../session.ts';
 import { reducedMotion, UNTITLED } from '../kit/format.ts';
 import { toast } from '../kit/toast.ts';
+import { whenFound } from '../kit/when-found.ts';
 import { changes, CONTENT, createSteps, type EditOptions } from '../history/steps.ts';
 import { createLayerStatus } from './layer-status.ts';
 import { flatModules, mapModule } from '../../../../shared/tree.ts';
@@ -114,6 +115,10 @@ export function createStudio(me: User | null) {
       const n = (newest.get(kind) ?? 0) + 1;
       newest.set(kind, n);
       return () => open && newest.get(kind) === n;
+    },
+    /** The element `selector` names, scrolled into view and handed to `then` once its pane renders it. */
+    reveal(selector: string, then?: (el: HTMLElement) => void) {
+      whenFound(selector, (el) => { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); then?.(el); });
     },
     /** The hook the preview sets: an edit happened (baked playback stops). */
     onEdit: () => {},

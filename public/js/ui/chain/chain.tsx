@@ -2,26 +2,20 @@
 // chain/tree.tsx; selected-module settings open under its row, or after the chain on phones.
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 
-import type { Module } from '../../../../shared/schemas/look.ts';
 import { standardTitle } from '../../../../shared/standard-modules.ts';
-import { flatModules, mapEvery } from '../../../../shared/tree.ts';
+import type { Module } from '../../../../shared/schemas/look.ts';
+import { flatModules } from '../../../../shared/tree.ts';
 import { Field } from '../kit/field.tsx';
-import { loadFailed } from '../kit/lazy.ts';
-import { toast } from '../kit/toast.ts';
-import { moduleFromLibrary } from '../studio/model.ts';
 import { ChainList, isLone, SubWhere, type TreeCtx } from './tree.tsx';
-import { removalTitle } from './row.tsx';
-import { addAfter, addSub, type Box, editSub, groupModule, listOf, moveModule, moveSub, moveToSub, placeOf,
-  removeModule, ungroup, withList } from './composite-model.ts';
-import { isSubSlot, parseSlot, useTreeDrag } from './tree-drag.ts';
+import { useChainEdits } from './chain-edits.ts';
+import { editSub, placeOf } from './composite-model.ts';
+import { nudge, rowOf, useTreeDrag } from './tree-drag.ts';
 import { PlaysOn } from '../shelf/groups-drawer.tsx';
 import { ParamsPanel } from '../params/params.tsx';
 import type { Preview } from '../studio/preview.ts';
-import type { Entry } from '../shelf/shelf.tsx';
 import { SideFold } from '../studio/side-panels.tsx';
 import type { Studio } from '../studio/store.ts';
 
-const MAX_MODULES = 8;
 type Props = { st: Studio; pv: Preview };
 
 export function ChainPane({ st, pv }: Props) {
@@ -54,80 +48,10 @@ function ModuleSettings({ st }: { st: Studio }) {
   </>;
 }
 
-/** mods with module `id` made the library's `m`, keeping its id, blend, input, attachment, enable and params. */
-const swap = (mods: Module[], id: string, m: Module) => mapEvery(mods, (x) => (x.id !== id ? x
-  : { ...x, title: m.title, ref: m.ref, code: m.code }));
-
-const KEEP_ONE = 'A layer keeps at least one module and a composite one source (four at most), a composite cannot '
-  + 'go inside itself, and only a warp or filter attaches to a module.';
-
 function Chain({ st, pv }: Props) {
-  const l = st.selected.value, mods = l?.modules || [], sel = st.module.value;
-  /** An edit of the chain; fn says null when it is not one (`why` then says so). */
-  const setMods = (fn: (mods: Module[]) => Module[] | null, why?: string) => {
-    const next = l && fn(l.modules);
-    if (next && next !== l.modules) st.editLayer(l.id, () => ({ modules: next }));
-    else if (l && why) toast(why, { kind: 'warn' });
-  };
-  /** Where the selected module sits (the layer's chain's end when none is). */
-  const here = () => (sel && placeOf(mods, sel.id)) || { box: null, index: mods.length - 1 };
-  const insert = (list: Module[], m: Module) => withList(list, here().box, (x) => addAfter(x, m, sel?.id));
-
-  /** A library module, after the selected module in its list (model.ts insertModule). */
-  function add(entry: Entry) {
-    const layer = st.selected.peek(), { box } = here();
-    if (!layer || ('kind' in entry && entry.kind === 'preset')) return;
-    if (listOf(mods, box).length >= MAX_MODULES) {
-      return toast(`A chain has at most ${MAX_MODULES} modules.`, { kind: 'warn' });
-    }
-    const m = moduleFromLibrary(entry);
-    setMods((list) => insert(list, m));
-    st.pickModule(m.id);
-  }
-  function remove(m: Module) {
-    const next = removeModule(mods, m.id);
-    if (!next || !l) return;
-    setMods(() => next);
-    const count = flatModules(mods).length - flatModules(next).length - 1;
-    const title = standardTitle(m, st.data.library) ?? m.title;
-    st.toastUndo(`Deleted ${removalTitle(title, count)}.`, () => st.pickModule(m.id));
-  }
-  const resub = (comp: string, k: number, i: number) => setMods((list) => moveSub(list, comp, k, i));
-  const move = (id: string, box: Box, i: number, on?: string) => setMods((list) => moveModule(list, id, box, i, on),
-    KEEP_ONE);
-  const moveIn = (id: string, comp: string, i: number) => setMods((list) => moveToSub(list, id, comp, i), KEEP_ONE);
-  /** Module id to the slot keyed `key`: a list's, or (a source) between a composite's sub-layers. */
-  const land = (id: string, key: string) => {
-    if (!isSubSlot(key)) return move(id, ...parseSlot(key));
-    const [comp, i] = key.split(' ');
-    moveIn(id, comp, Number(i));
-  };
-  const rootRef = useRef<HTMLDivElement>(null), drag = useTreeDrag(rootRef, move, moveIn, resub);
-  const rowOf = (id: string) => rootRef.current?.querySelector<HTMLElement>(`.chain-row[data-module="${id}"]`);
-  /** Alt+↑/↓ on a row's own buttons moves it a slot, into and out of composites, its name keeping the focus. */
-  const nudge = (id: string, e: KeyboardEvent) => {
-    const dir = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0, at = e.target as Element, row = rowOf(id);
-    if (!e.altKey || !dir || !at.closest('.chain-top') || at.closest('select') || !row) return;
-    e.preventDefault();
-    e.stopPropagation();
-    const own = row.querySelector(':scope > .chain-top');
-    const m = placeOf(mods, id), attaches = !!m && ['warp', 'filter'].includes(listOf(mods, m.box)[m.index].kind);
-    const slots = [...rootRef.current!.querySelectorAll<HTMLElement>('[data-slot], [data-sub-slot]')]
-      .filter((s) => s === own || (!row.contains(s)
-        && (attaches ? !('subSlot' in s.dataset) : !('attach' in s.dataset))));
-    const to = slots[slots.indexOf(own as HTMLElement) + (dir < 0 ? -1 : 2)];
-    const key = to?.dataset.slot ?? to?.dataset.subSlot;
-    if (!key) return;
-    land(id, key);
-    requestAnimationFrame(() => (rowOf(id)?.querySelector('.chain-name') as HTMLElement)?.focus());
-  };
-  /** The module shelf: Add a module, + Source in composite `comp` (sources only), or replacing module `was`. */
-  const shelf = (onPick: (e: Entry) => void, { comp, was }: { comp?: string; was?: Module } = {}) =>
-    import('../shelf/shelf.tsx').then(({ openShelf }) => openShelf({
-      mode: 'module', library: st.data.library, onPick, only: comp ? 'source' : was?.kind, replacing: !!was,
-      audition: { pv, layer: l || undefined, insert: was ? (list, m) => swap(list, was.id, m)
-        : comp ? (list, m) => addSub(list, comp, m) : insert } }))
-      .catch(loadFailed);
+  const l = st.selected.value, edits = useChainEdits(st, pv), { mods, sel, single } = edits;
+  const rootRef = useRef<HTMLDivElement>(null);
+  const drag = useTreeDrag(rootRef, edits.move, edits.moveIn, edits.moveSub);
   // Clicking the selected row toggles its settings until another module is picked.
   const [shut, setShut] = useState<{ layer: string; picked: object } | null>(null);
   const open = !st.narrow.value && !(shut && shut.layer === l?.id && shut.picked === st.picked.value);
@@ -136,7 +60,7 @@ function Chain({ st, pv }: Props) {
   // The clicked row stays under the pointer while the settings above it close.
   const keep = useRef<{ id: string; top: number } | null>(null);
   useLayoutEffect(() => {
-    const k = keep.current, row = k && rowOf(k.id), pane = row?.closest('.pane-body');
+    const k = keep.current, row = k && rowOf(rootRef.current, k.id), pane = row?.closest('.pane-body');
     keep.current = null;
     if (row && pane) pane.scrollTop += row.getBoundingClientRect().top - k.top;
   });
@@ -146,42 +70,23 @@ function Chain({ st, pv }: Props) {
     if (l && m === sel) setShut(open ? { layer: l.id, picked: st.picked.peek() } : null);
     else st.pickModule(m.id);
   };
-  const ctx: TreeCtx = { st, layerId: l?.id ?? '', mods, drag, sel, settingsOpen: open,
-    settings: () => <ModuleSettings st={st} />, click, remove, nudge,
-    replace: (was) => void shelf((entry) => {
-      if (entry.kind !== was.kind) return;
-      setMods((list) => swap(list, was.id, moduleFromLibrary(entry)));
-      st.pickModule(was.id);
-    }, { was }),
+  const ctx: TreeCtx = { ...edits, st, layerId: l?.id ?? '', drag, settingsOpen: open,
+    settings: () => <ModuleSettings st={st} />, click,
+    nudge: (id, e) => nudge(rootRef.current, mods, id, e, edits.land),
     isOpen: (id) => !closed.has(id),
-    toggle: (id) => {
-      const next = new Set(closed);
-      if (!next.delete(id)) next.add(id);
-      setClosed(next);
-    },
-    set: (id, patch) => l && st.editModule(l.id, id, () => patch),
-    editSub: (comp, k, p) => setMods((list) => editSub(list, comp, k, p)),
-    moveSub: resub,
-    addSub: (comp) => void shelf((entry) => {
-      if (entry.kind !== 'source') return;
-      const m = moduleFromLibrary(entry);
-      setMods((list) => addSub(list, comp, m));
-      st.pickModule(m.id);
-    }, { comp }),
+    toggle: (id) => setClosed((was) => { const next = new Set(was); if (!next.delete(id)) next.add(id); return next; }),
   };
-  const group = () => sel && setMods((list) => groupModule(list, sel.id));
-  const single = sel?.kind === 'composite' && sel.layers?.length === 1;
   return (
     <section class="chain" aria-label="Module chain" ref={rootRef}>
       <div class="chain-head"><h3 class="chain-title">Chain</h3>
         <span class="chain-acts">
           <button type="button" class="btn small chain-group wide-only" disabled={!sel || !!sel.on}
             title={single ? 'Put the composite\'s modules back in its place' : 'Put the selected module in a composite'}
-            onClick={() => (single ? setMods((list) => ungroup(list, sel.id)) : group())}>
+            onClick={edits.group}>
             {single ? 'Ungroup' : '⧉ Composite'}</button>
           <button type="button" class="btn small chain-add wide-only" data-tour="chain-add"
             title="Add a module after the selected one"
-            disabled={!l} onClick={() => shelf(add)}>+ Module</button></span></div>
+            disabled={!l} onClick={edits.add}>+ Module</button></span></div>
       <p class="pane-hint" hidden={!!l}>Select a layer to see its modules.</p>
       {l && <div data-tour="chain"><ChainList ctx={ctx} mods={mods} box={null} depth={0} /></div>}
     </section>);

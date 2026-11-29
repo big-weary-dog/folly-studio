@@ -13,6 +13,7 @@ import { freeName, modulatorEdits, renameMacro } from './look-globals-edit.ts';
 import { Drives, ModulatorCard, NameBox } from './look-mods.tsx';
 import { type ModCtx, normNow, useFollow } from '../params/mod-live.tsx';
 import { macroUses, type Use } from './mod-uses.ts';
+import { macroParam } from '../params/param-edits.ts';
 import type { Studio } from '../studio/store.ts';
 
 type Macro = NonNullable<Globals['macros']>[string];
@@ -61,7 +62,7 @@ export function GlobalsPanel({ st, palettes }: { st: Studio; palettes: (Palette 
 /** An automated macro's value at show time t, from its lane, to a thousandth of its range. */
 export function laneNow(look: ReturnType<ModCtx['look']>, name: string, m: Macro, t: number) {
   const span = m.max - m.min || 1;
-  return onSpan(m.min + normNow({ look: () => look, t: () => t, clips: () => null, narrow: false }, name) * span, span);
+  return onSpan(m.min + normNow({ look: () => look, t: () => t }, name) * span, span);
 }
 
 function MacroRow({ name, m, automated, set, edit, uses, st }: { name: string; m: Macro; automated: boolean;
@@ -70,13 +71,13 @@ function MacroRow({ name, m, automated, set, edit, uses, st }: { name: string; m
   // An automated macro shows its lane's value as it plays, not the stored one the lane overrides (its key holds
   // `automated`, so a row whose lane comes or goes mounts again and follows the clock from then).
   useFollow(() => automated && st.clock.t);
-  const value = automated ? laneNow(st.look.peek(), name, m, st.clock.t) : m.value;
+  const value = automated ? laneNow(st.look.peek(), name, m, st.clock.t) : m.value, p = macroParam(name, m);
   return (   // a field whose label is its name, to edit
     <li class="field macro" data-tour={`macro:${name}`}>
       {st.narrow.value ? <label for={id}>{name}</label> : <NameBox name={name} label="macro" edit={edit} />}
       <div class="field-control"><label for={id} class="sr-only">{name} value</label>
         {automated && <span class="globals-auto">automated</span>}
-        <Scrub id={id} min={m.min} max={m.max} step={(m.max - m.min) / 100} value={value} set={set}
+        <Scrub id={id} min={p.min} max={p.max} step={p.step} value={value} set={set}
           disabled={automated} />
         <IconButton text="×" label={`Delete ${name}`} class="icon-btn wide-only"
           onClick={() => st.edit((L) => renameMacro(L, name, null))} /></div>

@@ -59,12 +59,6 @@ export function automate(st: Studio, p: Range = { label: 'Automation', min: 0, m
   if (!st.look.peek().automation?.[result.name]) return false;   // editing a version preview was refused
   st.showDock('timeline');
   toast(`Automating ${humanize(result.name)}`);
-  let tries = 20;
-  const reveal = () => {
-    const row = document.querySelector(`.tl-auto-row[data-name="${result.name}"]`);
-    if (row) row.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    else if (--tries) requestAnimationFrame(reveal);
-  };
-  requestAnimationFrame(reveal);
+  st.reveal(`.tl-auto-row[data-name="${CSS.escape(result.name)}"]`);
   return true;
 }
