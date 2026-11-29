@@ -4,14 +4,15 @@
 import type { Globals } from '../../../../shared/schemas/look.ts';
 import { flatModules } from '../../../../shared/tree.ts';
 import { fmt, GLYPHS } from '../params/binding-model.ts';
-import { normaliseParam, type Param } from '../params/param-model.ts';
+import { normaliseParam } from '../params/param-model.ts';
+import { macroParam } from '../params/param-edits.ts';
 import { automate } from '../params/automation-edit.ts';
 import { humanize } from '../kit/format.ts';
 import { IconButton } from '../kit/icon-button.tsx';
 import { CommitInput } from '../kit/inputs.tsx';
 import { type modulatorEdits, renameMacro } from './look-globals-edit.ts';
-import { ModButton, type ModCtx } from '../params/modulate.tsx';
-import { NowBar } from '../params/mod-live.tsx';
+import { ModButton } from '../params/modulate.tsx';
+import { modCtx, NowBar } from '../params/mod-live.tsx';
 import { moveText, type Use, useText } from './mod-uses.ts';
 import type { Studio } from '../studio/store.ts';
 
@@ -27,21 +28,14 @@ function placeOf(st: Studio, u: Use) {
   return { place: `${l?.title || 'Layer'} › ${label}`, label };
 }
 
-/** Selects the use's layer and module, shows its params and opens the param's ∿ (a phone: Layers, its settings). */
+/** Selects the use's layer and module, shows its params and opens the param's ∿ (wide screens: Drives links). */
 export function jump(st: Studio, u: Use, label: string) {
   if (!u.layer || !u.module) return;
   st.select(u.layer);
   st.pickModule(u.module);
-  if (st.narrow.peek()) st.setTab('layers');
-  else if (st.side.peek() === 'layers') st.showSide('split');
-  let tries = 20;
-  const open = () => {
-    if (st.narrow.peek()) (document.querySelector('.layer.selected .layer-name') as HTMLElement | null)?.click();
-    const mod = [...document.querySelectorAll<HTMLElement>('.pane-params .param-mod')].find((b) =>
-      [`Modulate ${label}`, `Turn ${label}`].includes(b.getAttribute('aria-label') ?? ''));
-    if (mod) { mod.scrollIntoView({ block: 'nearest' }); mod.click(); } else if (--tries) requestAnimationFrame(open);
-  };
-  requestAnimationFrame(open);
+  if (st.side.peek() === 'layers') st.showSide('split');
+  const name = (l: string) => `.pane-params .param-mod[aria-label="${CSS.escape(l)}"]`;
+  st.reveal(`${name(`Modulate ${label}`)}, ${name(`Turn ${label}`)}`, (mod) => mod.click());
 }
 
 /** A chip per use: a param's jumps to it; another macro's (its swing or pace) just says so. */
@@ -68,10 +62,8 @@ export function NameBox({ name, label, edit }: { name: string; label: string; ed
 /** A modulator's card. */
 export function ModulatorCard({ st, name, m, uses, edit }: { st: Studio; name: string; m: Macro; uses: Use[];
   edit: Edits }) {
-  const ctx: ModCtx = { look: () => st.look.peek(), t: () => st.clock.t, clips: () => null, narrow: st.narrow.value,
-    self: name, automate: (range, now) => automate(st, range, now, { macro: name }) };
-  const p: Param = { kind: 'number', label: name, value: m.value, min: m.min, max: m.max,
-    step: (m.max - m.min) / 100, options: [] };
+  const ctx = modCtx(st, { self: name, automate: (range, now) => automate(st, range, now, { macro: name }) });
+  const p = macroParam(name, m);
   const mod = m.mod!;
   return <li class="mod-card" data-name={name}>
     <div class="mod-card-head">

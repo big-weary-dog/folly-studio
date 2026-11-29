@@ -11,15 +11,20 @@ import { bindingText, fmt, makeBinding, type BindingForm } from './binding-model
 import type { Param } from './param-model.ts';
 import { cx } from '../kit/format.ts';
 import { decimals } from '../kit/range.ts';
+import type { Studio } from '../studio/store.ts';
 
 type LookLike = NonNullable<Parameters<typeof prepareLook>[0]>;
-/** Where a binding plays: the look (its globals, lanes and tempo), show time now, the layer's clips; `self` the
- * macro being edited (a modulator follows macros only); `share` makes a modulator of an LFO, returning its name;
- * `card` opens a modulator's card on the Look panel. */
+/** Where a binding plays: the look (its globals, lanes and tempo), show time now, the layer's clips, whether the
+ * screen is a phone's; `self` the macro being edited (a modulator follows macros only); `share` makes a modulator of
+ * an LFO, returning its name; `card` opens a modulator's card on the Look panel. */
 export type ModCtx = { look: () => LookLike; t: () => number; clips: () => readonly Clip[] | null | undefined;
-  narrow: boolean; self?: string; share?: (mod: Binding, hint: string) => string;
+  narrow: () => boolean; self?: string; share?: (mod: Binding, hint: string) => string;
   automate?: (p: Param, now: number, self?: string) => boolean;
   card?: (name: string) => void };
+
+/** The Studio's ModCtx: no clips unless `more` gives the layer's. */
+export const modCtx = (st: Studio, more: Partial<ModCtx> = {}): ModCtx => ({ look: () => st.look.peek(),
+  t: () => st.clock.t, clips: () => null, narrow: () => st.narrow.value, ...more });
 
 const prepared = new WeakMap<object, PreparedLook>();
 const lookFor = (look: LookLike) => {
@@ -39,7 +44,7 @@ export function boundValue(b: Binding, p: Param, ctx: ModCtx, t: number, wrap = 
 }
 
 /** A global or macro now, 0..1 of its range. */
-export const normNow = (ctx: ModCtx, name: string) => lookFor(ctx.look()).normAt(name, ctx.t());
+export const normNow = (ctx: Pick<ModCtx, 'look' | 't'>, name: string) => lookFor(ctx.look()).normAt(name, ctx.t());
 
 /** Re-renders every `ms` while `read()` changes (show time while playing): nothing while paused. */
 export function useFollow(read: () => unknown, ms = 100) {

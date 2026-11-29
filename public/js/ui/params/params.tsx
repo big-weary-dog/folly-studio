@@ -1,27 +1,23 @@
 // Controls for the selected module's `params` (SPEC "Pattern code"): numbers become scrub fields, `type: 'color'`
-// colour picks (picks.tsx), `type: 'toggle'` switches, `petals` text a rose to click (petal-pick.tsx), a row each. A
-// number, or a pick's rotate, can be modulated (SPEC "Param bindings"): an LFO or a global (energy, a macro…) moves it
-// every frame instead of its field; a speed's beat clock counts it per beat at the look's BPM.
-import type { Binding, ParamValue } from '../../../../shared/schemas/look.ts';
-import { readText, TEXT_MAX } from '../../../../core/params.ts';
+// colour picks (picks.tsx), `type: 'toggle'` switches, `petals` text a rose to click (petal-pick.tsx), a row each
+// (param-fields.tsx). A number, or a pick's rotate, can be modulated (SPEC "Param bindings"): an LFO or a global
+// (energy, a macro…) moves it every frame instead of its field; a speed's beat clock counts it per beat at the look's
+// BPM.
+import type { ParamValue } from '../../../../shared/schemas/look.ts';
 import type { Picture } from '../../../../core/picture.ts';
 import { DEFAULT_PALETTE } from '../../../../core/palette.ts';
-import { BeatClock } from './beat-clock.tsx';
 import { automate } from './automation-edit.ts';
-import { beatsAt, fmt, keepsTime, perBeat } from './binding-model.ts';
-import { normaliseParam, optionText, type Param, shownValue, upgradedOf, visibleParams } from './param-model.ts';
-import { Check } from '../kit/inputs.tsx';
-import { Scrub } from '../kit/scrub.tsx';
+import { normaliseParam, type Param, shownValue, visibleParams } from './param-model.ts';
+import { groupRows, paramEdits, paramPuts, type SetParams } from './param-edits.ts';
+import { ChoiceField, MOD_TITLE, NumberRow, TextField, ToggleField } from './param-fields.tsx';
 import { addModulator } from '../globals/look-globals-edit.ts';
 import { openCard } from '../globals/open-card.ts';
-import { BoundChip, ModButton, type ModCtx } from './modulate.tsx';
-import { ParamRow, Slot, useHelp } from './param-row.tsx';
+import { ModButton, type ModCtx } from './modulate.tsx';
+import { modCtx } from './mod-live.tsx';
+import { ParamRow, useHelp } from './param-row.tsx';
 import { type Colours, PickRow } from './picks.tsx';
-import { CellPick, PetalPick } from './petal-pick.tsx';
 import { PictureRow } from './picture-row.tsx';
 import type { Studio } from '../studio/store.ts';
-
-const TITLE = 'Modulate: an LFO, a global or a macro moves it';
 
 export function ParamsPanel({ st }: { st: Studio }) {
   const l = st.selected.value, m = st.module.value;
@@ -32,35 +28,21 @@ export function ParamsPanel({ st }: { st: Studio }) {
     .filter((e): e is [string, Param] => !!e[1]);
   if (note) return hint(note);
   if (!all.length) return hint('This pattern has no settings.');
-  // Params saved for an earlier version show (and are written on an edit) as its upgrade() reads them.
-  const fresh = (saved: Record<string, ParamValue> = {}) => ({ ...saved, ...upgradedOf(upgraded, schema, saved) });
-  const values = fresh(m.params);
-  const entries = visibleParams(all, values);
-  const set = (fn: (p: Record<string, ParamValue>) => void) => st.editModule(l.id, m.id, (mod) => {
-    const params = fresh(mod.params);
-    fn(params);
-    return { params };
-  });
+  const { values, set } = paramEdits(st, l.id, m, upgraded, schema);
   const colours = { palette: st.look.value.globals?.palette ?? DEFAULT_PALETTE };
-  const ctx: ModCtx = { look: () => st.look.peek(), t: () => st.clock.t, clips: () => st.selected.peek()?.clips,
-    narrow: st.narrow.value, share: (mod, hint) => addModulator(st, mod,
-    l.groups?.length ? st.groupNames(l.groups).split(',')[0] : l.title ?? '', hint),
-    card: (name) => openCard(st, name) };
+  const ctx = modCtx(st, { clips: () => st.selected.peek()?.clips,
+    share: (mod, hint) => addModulator(st, mod, l.groups?.length ? st.groupNames(l.groups).split(',')[0]
+      : l.title ?? '', hint),
+    card: (name) => openCard(st, name) });
   const row = ([key, p]: readonly [string, Param]) => <div key={`${l.id}/${m.id}/${key}`}><Control name={key} p={p}
-    values={values} set={set} colours={colours} narrow={st.narrow.value} ctx={{ ...ctx, automate: (range, now, self) =>
+    values={values} set={set} colours={colours} ctx={{ ...ctx, automate: (range, now, self) =>
       automate(st, range, now, self ? { macro: self } : { layer: l.id, module: m.id, key,
         hint: l.title ?? m.title, colour: p.kind === 'color' ? { value: p.value, blend: p.blend ?? 'step' }
           : undefined }) }} />
   </div>;
-  // A `cells` param just after a `petals` one sits beside it (SPEC "Pattern code").
-  const first = entries[0]?.[1].petals && entries[1]?.[1].cells ? 2 : 1;
-  const primary = st.narrow.value ? entries.slice(0, first) : entries;
-  const more = st.narrow.value ? entries.slice(first) : [];
-  const rows = (list: typeof entries) => list.map((e, i) => {
-    if (list[i - 1]?.[1].petals && e[1].cells) return null;
-    return e[1].petals && list[i + 1]?.[1].cells
-      ? <div key={`${l.id}/${m.id}/${e[0]}+`} class="rose-pickers">{row(e)}{row(list[i + 1]!)}</div> : row(e);
-  });
+  const { primary, more } = groupRows(visibleParams(all, values), st.narrow.value);
+  const rows = (list: typeof primary) => list.map((r) => (r.length > 1
+    ? <div key={`${l.id}/${m.id}/${r[0][0]}+`} class="rose-pickers">{r.map(row)}</div> : row(r[0])));
   return (
     <div class="params">
       {rows(primary)}
@@ -69,61 +51,29 @@ export function ParamsPanel({ st }: { st: Studio }) {
     </div>);
 }
 
-/** A param's row: its label, then its control (a number's scrub field, or what modulates it, and its ∿; a pick). */
-function Control({ name, p, values, set, ctx, colours, narrow }: { name: string; p: Param;
-  values: Record<string, ParamValue>; set: (fn: (p: Record<string, ParamValue>) => void) => void;
-  ctx: ModCtx; colours: Colours; narrow: boolean }) {
-  const { has, bound, value } = shownValue(p, values, name), help = useHelp(p.label, p.help, narrow);
-  const put = (v: ParamValue) => set((q) => { q[name] = v; });
-  const putOr = (v: ParamValue | undefined) => set((q) => { if (v === undefined) delete q[name]; else q[name] = v; });
+/** A param's row: its label, then its field (param-fields.tsx), a pick, or a picture. */
+function Control({ name, p, values, set, ctx, colours }: { name: string; p: Param; values: Record<string, ParamValue>;
+  set: SetParams; ctx: ModCtx; colours: Colours }) {
+  const narrow = ctx.narrow(), help = useHelp(p.label, p.help, narrow), { put, putOr, reset } = paramPuts(set, name);
   if (p.kind === 'color') {
     const turn = { ...p, label: `${p.label}: rotate`, value: 0, min: 0, max: 1, step: 0.01 };
     return <PickRow label={p.label} value={values[name]} dflt={p.value as string} blend={p.blend ?? 'step'}
       colours={colours} narrow={narrow} help={help} tour={`param:${name}`}
       put={putOr} turn={(now, put) => <ModButton p={turn} value={now} now={typeof now === 'number' ? now : 0} ctx={ctx}
-        put={put} label={`Turn ${p.label}`} title={TITLE} />} />;
+        put={put} label={`Turn ${p.label}`} title={MOD_TITLE} />} />;
   }
   if (p.kind === 'picture') {
     return <PictureRow label={p.label} value={values[name]} dflt={p.value as Picture} palette={colours.palette}
       help={help} put={putOr} />;
   }
-  const b = values[name] as Binding, beats = bound && b.mod === 'beats', k = beatsAt(ctx.look().bpm || 120, p);
-  const label = beats ? perBeat(p.label) : p.label;
-  const clock = keepsTime(name, p) && (!bound || beats) && <BeatClock on={beats} label={label}
-    set={(on) => put(on ? { mod: 'beats', per: Number(fmt(value as number / k)) }
-      : Math.min(p.max, Math.max(p.min, Number(fmt((b.mod === 'beats' ? b.per ?? 1 : 0) * k)))))} />;
-  const field = (id: string) => (p.kind === 'number' ? <>
-    {beats ? <Scrub id={id} min={p.min / k} max={p.max / k} step={0.01} value={b.per ?? 1} unit="/beat"
-      soft={p.soft && [p.soft[0] / k, p.soft[1] / k]}
-      set={(per) => put({ mod: 'beats', per })} />
-      : bound ? <BoundChip b={b} p={p} ctx={ctx} />
-      : <Scrub id={id} min={p.min} max={p.max} soft={p.soft} step={p.step} value={value as number} set={put} />}
-    {clock || <Slot />}
-    <ModButton p={p} value={values[name]} now={bound ? p.value as number : value as number} ctx={ctx} put={putOr}
-      label={`Modulate ${label}`} title={TITLE} /></>
-    : p.kind === 'text' && p.petals ? <PetalPick id={id} value={value as string} put={put} />
-    : p.kind === 'text' && p.cells ? <CellPick id={id} value={value as string} put={put} />
-    : p.kind === 'text' && p.lines ? <Lines id={id} value={value as string} put={put} />
-    : p.kind === 'text' ? <input type="text" id={id} class="param-text" value={value as string} maxLength={TEXT_MAX}
-      spellcheck={false} autocomplete="off" onChange={(e) => {
-        const v = readText(e.currentTarget.value);
-        if (v === null) e.currentTarget.value = value as string; else put(v);
-      }} />
-    : p.kind === 'choice' ? <><select id={id} class="param-choice" value={value as string}
-      onChange={(e) => put(e.currentTarget.value)}>
-      {p.options.map((o) => <option value={o}>{optionText(o, p.options)}</option>)}</select><Slot /><Slot /></>
-    : <Check id={id} class="switch" checked={value as boolean} set={put} />);
-  return <ParamRow label={label} class={p.kind === 'toggle' ? 'toggle' : undefined} help={help} tour={`param:${name}`}
-    unused={!has || value === p.value} reset={() => set((q) => { delete q[name]; })}>{field}</ParamRow>;
-}
-
-/** A text param with `lines` (SPEC "Pattern code"): its words stacked a line each, in monospace so steps line up;
- *  line breaks are stored as the spaces between them. */
-function Lines({ id, value, put }: { id: string; value: string; put: (v: string) => void }) {
-  const shown = value.split(/\s+/).filter(Boolean).join('\n');
-  return <textarea id={id} class="param-text param-lines" data-kept rows={Math.max(2, shown.split('\n').length + 1)}
-    value={shown} maxLength={TEXT_MAX} spellcheck={false} autocomplete="off" wrap="off" onChange={(e) => {
-      const v = readText(e.currentTarget.value.split(/\s+/).filter(Boolean).join(' '));
-      if (v === null) e.currentTarget.value = shown; else put(v);
-    }} />;
+  const { has, bound, value } = shownValue(p, values, name);
+  const row = { help, tour: `param:${name}`, unused: !has || value === p.value, reset };
+  if (p.kind === 'number') {
+    return <NumberRow p={p} own={values[name]} bound={bound} value={value as number} put={put} putOr={putOr} ctx={ctx}
+      row={{ ...row, name }} />;
+  }
+  return <ParamRow label={p.label} class={p.kind === 'toggle' ? 'toggle' : undefined} {...row}>{(id) => (p.kind
+    === 'text' ? <TextField id={id} p={p} value={value as string} put={put} />
+    : p.kind === 'choice' ? <ChoiceField id={id} p={p} value={value as string} put={put} />
+    : <ToggleField id={id} p={p} value={value as boolean} put={put} />)}</ParamRow>;
 }

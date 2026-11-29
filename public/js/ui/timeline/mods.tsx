@@ -15,6 +15,13 @@ import type { TimelineState } from './state.ts';
 const H = 30, PAD = 3, MAX_PTS = 3000;   // lane height, the room above and below the line (px), samples a lane
 const lanes = flag('studio.modLanes', true);
 
+/** What a modulator drives, by layer or macro: "drives Rose, Halo +2". */
+const drivesText = (drives: string[]) => {
+  const names = [...new Set(drives)];
+  return names.length ? `drives ${names.slice(0, 2).join(', ')}${names.length > 2 ? ` +${names.length - 2}` : ''}`
+    : 'drives nothing';
+};
+
 export function ModLanes({ st, tl }: { st: Studio; tl: TimelineState }) {
   const L = st.look.value, [open, setOpen] = useState(lanes.get);
   const mods = Object.entries(L.globals?.macros ?? {}).filter(([, m]) => m.mod);
@@ -36,10 +43,8 @@ export function ModLanes({ st, tl }: { st: Studio; tl: TimelineState }) {
         <div class="tl-auto-tools tl-mods-count">{mods.length === 1 ? 'one modulator' : `${mods.length} modulators`}, as
           they play</div></div>
       {open && mods.map(([name, m]) => {
-        const drives = (uses.get(name) ?? []).map((u) => u.macro ?? st.look.peek().layers.find((l) => l.id === u.layer)
-          ?.title ?? 'Layer'), names = [...new Set(drives)];
-        const said = names.length ? `drives ${names.slice(0, 2).join(', ')}${names.length > 2
-          ? ` +${names.length - 2}` : ''}` : 'drives nothing';
+        const said = drivesText((uses.get(name) ?? []).map((u) => u.macro
+          ?? L.layers.find((l) => l.id === u.layer)?.title ?? 'Layer'));
         return <div class="tl-row tl-auto-row tl-mod-row" data-name={name} key={name}>
           <button type="button" class="tl-name tl-mod-label" title={`${name}: ${moveText(m.mod!)}, ${said}. Open it on`
             + ' the Look panel'} onClick={() => openCard(st, name)}><span class="tl-mod-name">{name}</span>
