@@ -52,7 +52,8 @@ for (const [name, device] of Object.entries(SIZES)) {
       await expect(layers).toHaveCount(2, { timeout: 60_000 });
       await expect(page.getByRole('dialog', { name: 'Start a look' })).toHaveCount(0);   // the kept work, not New look
       await page.keyboard.press('Control+s');
-      await expect(page.locator('.toast-msg').last()).toHaveText('Saved.');
+      if (name === 'phone') await expect(page.locator('.toast-msg').last()).toHaveText('Saved.');
+      else await expect(page.locator('.save-state')).toHaveText('Saved');
       const me = store.users.list((u) => u.username === `kept-${name}`)[0];
       expect(store.looks.list((l) => l.owner === me.id).map((l) => l.layers.length)).toEqual([2]);
       expect(errors).toEqual([]);
