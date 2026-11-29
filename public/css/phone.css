@@ -27,10 +27,8 @@
   .phone-layer-menu { min-width: 44px; min-height: 44px; padding: 12px 8px; color: inherit; background: none; border: 0;
     cursor: pointer; }
   .phone-layer-actions { gap: 8px; width: 220px; padding: 12px; }
-  .phone-layer-actions .btn { min-height: 44px; }
   .phone-module-picker { width: 100%; min-height: 44px; justify-content: space-between; margin-block: 8px; }
   .phone-module-picker > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .params-foot { display: none; }
   .phone-more-settings > summary { min-height: 44px; padding: 12px 4px; cursor: pointer; }
   .studio[data-drill] .pane-params { border-top: 0; }
 

@@ -1,12 +1,12 @@
 // The Look panel's modulators and what each macro drives (SPEC "Composition"): a card per modulator (its name to
 // rename, how it moves, its value now, ∿ to edit it, × to delete it) and a chip per param it drives, which selects
-// that layer and module and opens the param's ∿.
+// that layer and module and opens the param's ∿; a macro's name box is the card's.
 import type { Globals } from '../../../../shared/schemas/look.ts';
 import { flatModules } from '../../../../core/tree.ts';
 import { fmt, GLYPHS, normaliseParam, type Param } from '../params/bindings.ts';
 import { automate } from '../params/automation-edit.ts';
 import { humanize } from '../kit.tsx';
-import { modulatorEdits, renameMacro } from './look-globals-edit.ts';
+import { type modulatorEdits, renameMacro } from './look-globals-edit.ts';
 import { ModButton, type ModCtx } from '../params/modulate.tsx';
 import { NowBar } from '../params/mod-live.tsx';
 import { moveText, type Use, useText } from './mod-uses.ts';
@@ -54,16 +54,20 @@ export function Drives({ st, uses }: { st: Studio; uses: Use[] }) {
   })}</div>;
 }
 
-/** The look's modulators, a card each. */
-export function ModulatorCards({ st, mods, uses }: { st: Studio; mods: [string, Macro][];
-  uses: Map<string, Use[]> }) {
-  const edit = modulatorEdits(st);
-  return <ul class="mod-cards">{mods.map(([name, m]) => <Card key={name} st={st} name={name} m={m}
-    uses={uses.get(name) ?? []} edit={edit} />)}</ul>;
+type Edits = ReturnType<typeof modulatorEdits>;
+
+/** A macro's or modulator's name, to rename it (a name taken or not allowed puts the old one back). */
+export function NameBox({ name, label, edit }: { name: string; label: string; edit: Edits }) {
+  return <input type="text" class="macro-name" value={name} maxlength={32} spellcheck={false}
+    aria-label={`Name of ${label} ${name}`} onChange={(e) => {
+      const to = e.currentTarget.value.trim();
+      if (to !== name && !edit.rename(name, to)) e.currentTarget.value = name;
+    }} />;
 }
 
-function Card({ st, name, m, uses, edit }: { st: Studio; name: string; m: Macro; uses: Use[];
-  edit: ReturnType<typeof modulatorEdits> }) {
+/** A modulator's card. */
+export function ModulatorCard({ st, name, m, uses, edit }: { st: Studio; name: string; m: Macro; uses: Use[];
+  edit: Edits }) {
   const ctx: ModCtx = { look: () => st.look.peek(), t: () => st.clock.t, clips: () => null, narrow: st.narrow.value,
     self: name, automate: (range, now) => automate(st, range, now, { macro: name }) };
   const p: Param = { kind: 'number', label: name, value: m.value, min: m.min, max: m.max,
@@ -71,11 +75,7 @@ function Card({ st, name, m, uses, edit }: { st: Studio; name: string; m: Macro;
   const mod = m.mod!;
   return <li class="mod-card" data-name={name}>
     <div class="mod-card-head">
-      <input type="text" class="macro-name" value={name} maxlength={32} spellcheck={false}
-        aria-label={`Rename ${name}`} onChange={(e) => {
-          const to = e.currentTarget.value.trim();
-          if (to !== name && !edit.rename(name, to)) e.currentTarget.value = name;
-        }} />
+      <NameBox name={name} label="modulator" edit={edit} />
       <span class="mod-glyph" aria-hidden="true">{mod.mod === 'lfo' ? GLYPHS[mod.shape ?? 'sine'] : '♩'}</span>
       <span class="mod-how">{moveText(mod).replace(/^\S+ /, '')}</span>
       <NowBar ctx={ctx} name={name} />

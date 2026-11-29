@@ -2,7 +2,7 @@
 // look as edited (its lanes, modulators and tempo) and show time; a bound row's live chip; an LFO's wave.
 import { useEffect, useRef, useState } from 'preact/hooks';
 
-import type { Binding, Clip, ParamValue } from '../../../../shared/schemas/look.ts';
+import type { Binding, Clip } from '../../../../shared/schemas/look.ts';
 import type { ParamSchema } from '../../../../core/compile.ts';
 import { modValue, paramMods, prepareLook, type PreparedLook } from '../../../../core/globals.ts';
 import { layerEnvelope } from '../../../../core/timeline.ts';
@@ -11,11 +11,12 @@ import { cx, decimals } from '../kit.tsx';
 
 type LookLike = NonNullable<Parameters<typeof prepareLook>[0]>;
 /** Where a binding plays: the look (its globals, lanes and tempo), show time now, the layer's clips; `self` the
- * macro being edited (a modulator follows faders only); `share` makes a modulator of an LFO, returning its name. */
+ * macro being edited (a modulator follows macros only); `share` makes a modulator of an LFO, returning its name;
+ * `card` opens a modulator's card on the Look panel. */
 export type ModCtx = { look: () => LookLike; t: () => number; clips: () => readonly Clip[] | null | undefined;
   narrow: boolean; self?: string; share?: (mod: Binding, hint: string) => string;
   automate?: (p: Param, now: number, self?: string) => boolean;
-  edit?: { rename: (from: string, to: string) => boolean; mod: (name: string, v: ParamValue | undefined) => void } };
+  card?: (name: string) => void };
 
 const prepared = new WeakMap<object, PreparedLook>();
 const lookFor = (look: LookLike) => {

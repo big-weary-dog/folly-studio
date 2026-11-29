@@ -1,5 +1,5 @@
-// npm run smoke: ∿'s popover fits a laptop's screen with no scrolling inside it, in every mode (LFO, a modulator or
-// macro, and the modulator's own nested ∿), and stays on screen; on a phone it is a sheet. A speed's beat clock.
+// npm run smoke: ∿'s popover fits a laptop's screen with no scrolling inside it, in every mode (LFO, a modulator,
+// whose card it links to, or a macro), and stays on screen; on a phone it is a sheet. A speed's beat clock.
 
 import { expect, signIn, signup, test } from './studio.js';
 import { libraryCode as code } from '../fixtures/patterns.js';
@@ -64,9 +64,6 @@ async function modes(page, info, tag, sheet = false) {
   const kind = (name) => page.locator('.drawer:last-child .mod-kinds').last().getByRole('button', { name });
   await expect(page.locator('.drawer:last-child .drawer-title')).toHaveText(/Modulate Speed/);
   await fits(page, info, `${tag}-1-modulator`, sheet);
-  await page.locator('.drawer:last-child .mod-edit .param-mod').click();      // the modulator's own ∿
-  await fits(page, info, `${tag}-2-nested`, sheet);
-  await page.keyboard.press('Escape');
   await kind('LFO', { exact: true }).click();
   await fits(page, info, `${tag}-3-lfo`, sheet);
   await page.locator('.drawer:last-child').getByRole('button', { name: /hold/ }).click();
@@ -75,7 +72,7 @@ async function modes(page, info, tag, sheet = false) {
   await fits(page, info, `${tag}-5-lfo-hz`, sheet);
   await kind('Macro').click();
   await page.locator('.drawer:last-child .mod-pick', { hasText: 'gust' }).click();
-  await fits(page, info, `${tag}-6-fader`, sheet);
+  await fits(page, info, `${tag}-6-macro`, sheet);
 }
 
 for (const [width, height] of [[1366, 768], [1920, 1080]]) {

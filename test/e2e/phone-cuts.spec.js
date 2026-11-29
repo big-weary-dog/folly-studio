@@ -95,14 +95,14 @@ for (const width of [360, 390, 430]) {
     await solo.click();
     await expect(solo).toHaveAttribute('aria-pressed', 'true');
     await solo.click();
-    await expect(page.getByRole('button', { name: 'Reset all to defaults', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Reset all to defaults', exact: true })).toHaveCount(0);
     await page.getByLabel('Layer menu', { exact: true }).click();
     await shot('settings');
     await page.locator('.tab[data-tab=look]').click();
     await expect(page.getByRole('combobox', { name: 'Palette', exact: true })).toBeVisible();
     await expect(page.getByLabel('energy value')).toBeVisible();
     await expect(page.getByRole('textbox', { name: 'Description', exact: true })).toBeHidden();
-    await expect(page.locator('.globals-mods,[data-tour=macro-add]')).toHaveCount(0);
+    await expect(page.locator('.mod-card,[data-tour=macro-add]')).toHaveCount(0);
     await shot('look');
     await page.getByText('Share details', { exact: true }).click();
     await expect(page.getByRole('textbox', { name: 'Description', exact: true })).toBeVisible();
