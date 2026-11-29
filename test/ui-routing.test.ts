@@ -1,12 +1,11 @@
 // Where the app sends each URL, without a browser: routes and redirects for the signed in and out, `next` kept on
-// this app, and what a guest or an account starts with (the tutorial's save step, Advanced editing).
+// this app, and that everyone starts without Advanced editing.
 import assert from 'node:assert/strict';
 
 import { describe, test } from 'vitest';
 
 import { resolve, safeNext } from '../public/js/ui/app.tsx';
 import { advanced, setAdvanced, user } from '../public/js/ui/session.ts';
-import { pathsHere } from '../public/js/ui/tour/paths/index.ts';
 
 const where = (path: string, search = '', signedIn = true) => {
   const r = resolve(path, search, signedIn);
@@ -30,38 +29,24 @@ describe('routing', () => {
     assert.equal(where('/privacy'), 'privacy {}');
   });
 
-  test('the admin pages are tabs under /admin; /admin and their old URLs lead to them', () => {
+  test('the admin pages are tabs under /admin; /admin leads to the first', () => {
     assert.equal(where('/admin/light'), 'light {}');
     assert.equal(where('/admin'), '→ /admin/light');
     assert.equal(where('/admin/'), '→ /admin/light');
     assert.deepEqual(resolve('/admin', '', true, true), { redirect: '/admin/baking' });   // a phone's
-    assert.equal(where('/admin/models'), '→ /admin/light');
-    assert.equal(where('/models'), '→ /admin/light');
-    assert.equal(where('/access/'), '→ /admin/light');
-    assert.equal(where('/light'), '→ /admin/light');
-    assert.equal(where('/reports', '?id=r1'), '→ /admin/reports?id=r1');
+    assert.equal(where('/light'), '→ /gallery');
     assert.equal(where('/admin/reports', '', false), '→ /login?next=%2Fadmin%2Freports');
   });
 
-  test('Ideas is gone: its URLs lead home, the gallery, a guest\'s too', () => {
+  test('Ideas is gone: its URLs lead home, the gallery', () => {
     assert.equal(where('/ideas'), '→ /gallery');
     assert.equal(where('/ideas/x/how'), '→ /gallery');
-    user.value = { id: 'guest-x', username: 'Wren', role: 'member', guest: true };
-    try { assert.equal(where('/'), '→ /gallery'); } finally { user.value = null; }
   });
 
-  test('a guest\'s tutorial says an account saves', () => {
-    const save = (guest: boolean) => pathsHere(guest).find((p) => p.id === 'first-look')!.steps
-      .find((s) => s.id === 'save')!;
-    assert.match(save(true).text, /log in or sign up/);
-    assert.doesNotMatch(save(false).text, /log in or sign up/);
-  });
-
-  test('Advanced editing: an account starts with it, a guest or visitor without; the browser\'s choice wins', () => {
+  test('Advanced editing: everyone starts without it; the browser\'s choice wins', () => {
     const as = (u: typeof user.value) => { user.value = u; return advanced.value; };
     try {
-      assert.deepEqual([as(null), as({ id: 'g', username: 'Wren', role: 'member', guest: true }),
-        as({ id: 'a', username: 'ann', role: 'member' })], [false, false, true]);
+      assert.deepEqual([as(null), as({ id: 'a', username: 'ann', role: 'member' })], [false, false]);
       setAdvanced(false);
       assert.equal(advanced.value, false, 'turned off by an account');
       setAdvanced(true);

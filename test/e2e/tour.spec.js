@@ -6,7 +6,7 @@
 import path from 'node:path';
 
 import { SIZES } from './sizes.js';
-import { expect, signIn, signup, test } from './studio.js';
+import { blankStudio, expect, signIn, signup, test } from './studio.js';
 
 test.use({ tourWelcome: true });
 
@@ -176,7 +176,7 @@ test.describe('laptop, 1366 × 768: unsaved edits', () => {
     await fromTutorials(page, studio, 'unsaved');
     await title('Pause and play');
     await card.getByRole('button', { name: 'Close the tutorial' }).click();
-    await page.goto(`${studio.origin}/studio`);
+    await blankStudio(page, studio.origin);
     const level = at('level:colour-wash').locator('input');
     await level.fill('40');
     await level.press('Enter');
@@ -202,7 +202,7 @@ test.describe('phone, 390 × 844', () => {
 
   test('nothing opens, nothing is marked', async ({ page, studio }, info) => {
     await signedIn(page, studio, 'phone-visit');
-    await page.goto(`${studio.origin}/studio`);
+    await blankStudio(page, studio.origin);
     await expect(page.locator('.studio')).toBeVisible({ timeout: 30_000 });
     await page.waitForLoadState('networkidle');   // the welcome, had it opened, has loaded its chunk
     await expect(page.locator('#tour')).toHaveCount(0);

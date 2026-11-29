@@ -71,10 +71,10 @@ what the Studio saves the API accepts.
   On a phone: globals and palette in the Look tab;
   the chain allows enable, params and + Source in a composite. + Source offers sources alone on every screen.
   Module deletion names all attached or contained modules it removes; Undo restores the whole edit.
-- **New look** (My looks' New look, `/studio?new`) opens the picker as "Start a look": Presets first, then Sources,
+- **New look** (a blank Studio, `/studio`: the header's Studio and My looks' New look) opens the picker as "Start a look": Presets first, then Sources,
   with no groups to pick. Each row auditions in place of the look; the one picked becomes the look, its layers on the
   whole rig, its title and the globals it needs, one step that Undo takes back. Closing it keeps the blank look
-  (one source layer). A guest's work kept in the browser is not opened under it.
+  (one source layer). When the browser keeps a visitor's work (spec/http "Visitors"), a blank Studio opens that instead.
   Mute and Solo audition the look without changing saved content. FSEQ exports the current preview and asks
   before excluding muted or unsoloed layers; its form explains that JSON, Save and Check & bake use the full look.
 - <a id="simple"></a>**Simple.** On a laptop the Studio is Simple until the user menu's **Advanced editing** is
@@ -82,8 +82,7 @@ what the Studio saves the API accepts.
   dock's Look tab (the palette, and the look's faders if it has any), Share, Export (Check & bake, the look's JSON)
   and Save. Advanced adds the Timeline tab, History, ∿ on every setting, modulators and + Macro, Plays on,
   a layer's blend and level, Composite and + Module, Export .fseq and the 3D view's style buttons. The choice is
-  kept per browser; unset, an account starts Advanced and a guest or visitor Simple (a visitor has no menu, so
-  stays Simple). A phone has its own light view (below) and no Advanced editing. Clips, automation, modulation and
+  kept per browser; unset, everyone starts Simple (a visitor has no menu, so stays Simple). A phone has its own light view (below) and no Advanced editing. Clips, automation, modulation and
   the groups a layer plays on keep playing in Simple, unseen.
 - <a id="phones"></a>**Phones** (≤ 899 px wide; `ui/phone/`, `css/phone.css`): the 3D view over one panel,
   switched by Layers,
@@ -137,8 +136,7 @@ Replay: the user menu's Tutorials.
 ### The path
 
 `first-look`, Getting around: pause and play, a layer (click Arches), a colour (its comets' colours by palette role),
-mute (the Starfield, off and on again), save. Guests instead learn that work stays in this browser and an account is
-needed to save, with Next available.
+mute (the Starfield, off and on again), save.
 
 Each step names one change from where its control starts (never already met when it opens) and says in a sentence
 why it helps the look. Its control is scrolled into view in whatever panel scrolls and ringed, the ring following it
@@ -156,7 +154,7 @@ controls, library names, params, pages and practice looks to the app; `test/e2e/
 ## Bug reports
 
 F8 on any page (or "Report a problem" in the user menu, for phones) files a report for signed-in accounts.
-Guests and signed-out visitors see an explanation that reporting needs an account before the form opens.
+Signed-out visitors see an explanation that reporting needs an account before the form opens.
 That explanation closes when an account signs in.
 The press freezes the moment:
 the page's state is read first, the 3D view's next frame is kept as a JPEG (≤ 960 px wide, quality 0.8), then

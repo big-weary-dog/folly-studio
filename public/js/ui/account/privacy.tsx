@@ -38,14 +38,14 @@ export function PrivacyPage() {
       </section>
       <section class="models-panel privacy-part" aria-labelledby="p-cookies">
         <h2 id="p-cookies">Cookies and storage</h2>
-        <p>One cookie, <code>studio_session</code>, keeps you signed in: 30 days, or 7 for a guest. Nothing tracks
-          you. Your browser keeps a guest's work, your place in the tutorial and your view settings in its own
+        <p>One cookie, <code>studio_session</code>, keeps you signed in for 30 days. Nothing tracks you.
+          Your browser keeps a visitor's work, your place in the tutorial and your view settings in its own
           storage; clearing this site's data removes them.</p>
       </section>
       <section class="models-panel privacy-part" aria-labelledby="p-delete">
         <h2 id="p-delete">Deleting your data</h2>
         <p>On <a href="/account">Account</a>, Delete account removes your account, its sessions and every look you
-          made at once; shared looks leave the gallery. Copies others saved are theirs. A guest's work goes when
+          made at once; shared looks leave the gallery. Copies others saved are theirs. A visitor's work goes when
           you clear this site's data. Bug reports expire on their own as above.</p>
       </section>
       {!me && <p class="privacy-back"><a class="btn ghost" href="/login">Back to sign in</a></p>}
