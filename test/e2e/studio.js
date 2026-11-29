@@ -61,9 +61,7 @@ export const test = base.extend({
     const seen = [];
     page.on('pageerror', (e) => seen.push(String(e)));
     if (console) {
-      page.on('console', (m) => {
-        if (m.type() === 'error' && !LOAD_REFUSED.test(m.text())) seen.push(m.text());
-      });
+      page.on('console', (m) => m.type() === 'error' && !LOAD_REFUSED.test(m.text()) && seen.push(m.text()));
     }
     return seen;
   }),
@@ -126,12 +124,11 @@ export async function openLook(page, studio, user, body) {
   return look;
 }
 
-/** A screenshot taker for `page`: `(name, options, of = page)` saves `<prefix><name>.png` of the page or a locator in
- * the test's output folder, or in a folder of the same name (one per test) under STUDIO_SHOTS when that is set;
- * `options` are screenshot()'s. */
+/** A screenshot taker: `(name, options, of = page)` saves `<prefix><name>.png` of the page or a locator in the test's
+ * output folder, or in its namesake under STUDIO_SHOTS when that is set; `options` are screenshot()'s. */
 export function shot(page, info, prefix = '') {
-  const dir = process.env.STUDIO_SHOTS
-    && path.join(process.env.STUDIO_SHOTS, path.relative(info.project.outputDir, info.outputDir));
+  const at = path.relative(info.project.outputDir, info.outputDir), out = process.env.STUDIO_SHOTS;
+  const dir = out && path.join(out, at);
   return async (name, options = {}, of = page) => {
     const file = `${prefix}${name}.png`;
     if (dir) await mkdir(dir, { recursive: true });
