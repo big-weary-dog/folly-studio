@@ -5,7 +5,7 @@ import { z } from 'zod';
 
 import PALETTES from '../../public/data/palettes.json' with { type: 'json' };
 import {
-  BLENDS, BLUR_MODES, DIRECTIONS, macroNameOk, MAX_CLIPS, MAX_DURATION, MAX_LANES, MAX_MACROS, MAX_POINTS, MAX_RADIUS,
+  BLENDS, DIRECTIONS, macroNameOk, MAX_CLIPS, MAX_DURATION, MAX_LANES, MAX_MACROS, MAX_POINTS,
   attachedTo, CHAIN_KINDS, flatModules, OLD_DIRECTIONS, OLD_GLOBALS, PALETTE_ROLES, type Picture, pictureProblem,
   SOURCE_BLENDS, TRANSITIONS, upgradeGlobals,
 } from '../../core/pattern-core.ts';
@@ -169,12 +169,6 @@ export const Modules = z.array(Module, { error: `1–${MAX_MODULES} modules.` })
     });
   });
 
-/** A layer's soften (SPEC "Spatial modules"): a blur at the end of its chain. */
-export const Soften = z.strictObject({
-  radius: num(0, MAX_RADIUS, `soften.radius must be a number of metres from 0 to ${MAX_RADIUS}.`).transform(round),
-  mode: oneOf('soften.mode', BLUR_MODES).default('wire'),
-}, { error: 'soften must be { radius, mode }.' });
-
 const DROPPED = new Set(['code', 'params', 'ref', 'palette']);
 const Layer = z.looseObject({
   id: z.string({ error: 'id must be 1–64 letters, digits or _.:-' }).regex(ID).optional(),
@@ -183,7 +177,7 @@ const Layer = z.looseObject({
   groups: array((error) => z.string({ error }).min(1).max(64), 64, 'groups must be an array of group ids.').optional(),
   tags: list((error) => z.string({ error }).regex(TAG), 16, 'tags must be an array of at most 16 tags (a-z, 0-9, -).'),
   blend: Blend.default('add'), level: num(0, 1, 'level must be a number from 0 to 1.').default(1),
-  clips: Clips.nullish(), soften: Soften.nullish(),
+  clips: Clips.nullish(),
 }, { error: 'must be an object.' }).superRefine((l, ctx) => {
   const ids = new Set<string>();
   for (const m of flatModules(l.modules)) {
@@ -193,7 +187,7 @@ const Layer = z.looseObject({
     }
     ids.add(m.id);
   }
-}).transform(({ id, title, modules, groups, tags, blend, level, clips, soften, ...flags }) => {
+}).transform(({ id, title, modules, groups, tags, blend, level, clips, ...flags }) => {
   // Small UI flags the client may add (enabled, solo) are kept; anything bulky is dropped, and so are `code`, `params`
   // and `ref` (what plays is the modules') and `palette`, a role remap from before every source had one colour pick
   // (dropRemaps).
@@ -201,8 +195,7 @@ const Layer = z.looseObject({
     && (typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v))
       || (typeof v === 'string' && v.length <= 200))).slice(0, 16));
   return { id, title, modules, ...(groups ? { groups } : {}),
-    ...(tags.length ? { tags: [...new Set(tags)] } : {}), blend, level, ...(clips?.length ? { clips } : {}),
-    ...(soften ? { soften } : {}), ...extra };
+    ...(tags.length ? { tags: [...new Set(tags)] } : {}), blend, level, ...(clips?.length ? { clips } : {}), ...extra };
 });
 
 /** Layers without `palette`, a role remap from before every source had one colour pick; the same array when none
@@ -320,7 +313,6 @@ export type Binding = z.infer<typeof Binding>;
 export type ParamValue = z.infer<typeof ParamValue>;
 export type Module = z.infer<typeof Modules>[number];
 export type Layer = z.infer<typeof Layers>[number];
-export type Soften = z.infer<typeof Soften>;
 export type Palette = NonNullable<z.infer<typeof Palette>>;
 export type Pick = z.infer<typeof Pick>;
 export type Globals = NonNullable<z.infer<typeof Globals>>;

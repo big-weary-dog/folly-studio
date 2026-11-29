@@ -24,7 +24,7 @@ they show what the LEDs give; set it by the real LEDs beside the preview.
 ## What adds light
 
 Two things in the engine add light rather than scale a value: the `add` blend (a chain's sources, and layers onto
-the frame) and blur (Soften). Summing values is wrong for those: two 50 % layers summed as values make 100 %, four
+the frame) and blur. Summing values is wrong for those: two 50 % layers summed as values make 100 %, four
 and a half times the light of either, where two lamps make twice it. So these take each value's light, sum or average
 it, and encode again (`toLight`, `toValue` and `addLight` in `core/light.ts`):
 
@@ -32,7 +32,7 @@ it, and encode again (`toLight`, `toValue` and `addLight` in `core/light.ts`):
 |---|---|---|
 | Two 50 % layers, `add` | 100 % | 68 % (twice 22 % of the light) |
 | 50 % onto 25 %, `add` | 75 % | 54 % |
-| A lit LED's neighbour, Soften | its share of the value | its share of the light, encoded: brighter, so a lit edge doesn't sink into a dark rim |
+| A lit LED's neighbour, blurred | its share of the value | its share of the light, encoded: brighter, so a lit edge doesn't sink into a dark rim |
 
 - **The curve is a fixed `v^2.2`, never the output gamma.** The swatches are sRGB: 2.2 is their own curve, the
   meaning of a colour value. The output gamma is the output's alone, so it never changes a frame, a bake or

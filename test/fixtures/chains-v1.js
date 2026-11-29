@@ -56,11 +56,11 @@ export const LOOKS = [
   globals: { energy: 0.4, palette: pal('chapel'), macros: { storm: { value: 0.5, min: 0, max: 1 } } },
   automation: { energy: [[0, 0.2], [1, 1]] } },
   'e38cb61071569b11ac4d92829ac67fd69910fc83f22a56e7c3bd719b62091d19'],
-  ['a warp before a blur reaches the stage after it; soften', { layers: [layer('Staged', [
+  ['a warp before a blur reaches the stage after it; its soften a trailing blur', { layers: [layer('Staged', [
     m('mirror', { params: { along: true } }), m('meteors', { id: 'met4' }), m('blur', { params: { radius: 0.3,
       mode: 'wire' } }), m('clouds', { id: 'cl4', as: 'input' }), m('counted', { blend: 'max' }),
-    m('mask', { input: 'cl4' })], { groups: ['arches', 'spires'], blend: 'over',
-    soften: { radius: 0.15, mode: 'wire' } })] },
+    m('mask', { input: 'cl4' }), m('blur', { id: 'soften', params: { radius: 0.15, mode: 'wire', amount: 1 } })],
+    { groups: ['arches', 'spires'], blend: 'over' })] },
   'c77e623ce6d80233e332200f02337fc25e249e74436f9e15349a599606e26a9e'],
   ['a warp before trails reaches the source after them', { layers: [layer('After trails', [
     m('scroll', { params: { up: 0.4 } }), m('meteors'), m('trails'), m('rising-sweep'), m('sparkle')])] },

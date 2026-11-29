@@ -156,3 +156,82 @@ test('a look whose only old field is a version layer\'s remap is written without
   assert.deepEqual(rewrites[0].changes, ['chain or remaps converted']);
   assert.ok(!('palette' in looksIn(dir)[0].versions[0].layers[0]));
 });
+
+// What a layer of bars softened 0.35 m in space and one of mirrored bars 0.2 m along the wire played as, three frames
+// on City of Gods, when the core still ran `soften` as a last stage (sha256 of frames()).
+const SOFTENED = 'b1d884273e34883ddaed5a74a5f068fc8137c73c5376892ca371077db95f1e5d';
+
+test('a soften becomes a trailing blur that plays the same, its bake kept; radius 0 is dropped; again changes nothing',
+  async () => {
+    const was = stored('soft'), bars = was.layers[0];
+    was.layers = [{ ...structuredClone(bars), soften: { radius: 0.35, mode: 'space' }, modules: [bars.modules[0]] },
+      { ...structuredClone(bars), id: 'l2', blend: 'over', soften: { radius: 0.2, mode: 'wire' } }];
+    was.versions[0].layers[0].soften = { radius: 0, mode: 'wire' };
+    was.bake.layersHash = layersHash(renderFields(read(was)));
+    const dir = folder('soften', [was]);
+    const { rewrites } = await rewriteLooks({ dataDir: dir, publicDir, apply: true });
+    assert.equal(rewrites[0].bake, 'kept');
+    assert.ok(rewrites[0].changes.includes('soften a blur: Bars, soften a blur: Bars'));
+    assert.ok(rewrites[0].changes.includes('soften dropped: Bars (version 1)'));
+    const [look] = looksIn(dir);
+    assert.ok([look, look.versions[0]].every((v) => v.layers.every((l) => !('soften' in l))));
+    assert.deepEqual(look.layers.map((l) => l.modules.at(-1)), [
+      { id: 'soften', kind: 'filter', title: 'Blur', ref: 'blur', params: { radius: 0.35, mode: 'space', amount: 1 } },
+      { id: 'soften', kind: 'filter', title: 'Blur', ref: 'blur', params: { radius: 0.2, mode: 'wire', amount: 1 } }]);
+    assert.equal(look.versions[0].layers[0].modules.length, 2);
+    assert.equal(sha256(JSON.stringify(frames(look))), SOFTENED, 'it plays as the soften did');
+    const now = read(look);
+    assert.equal(now.bake.layersHash, layersHash(renderFields(now)), 'its bake is still current');
+    assert.deepEqual((await rewriteLooks({ dataDir: dir, publicDir, apply: true })).rewrites.map((r) => r.changes),
+      [[]]);
+  });
+
+test('a soften on a look stored as refs keeps its code\'s hash, so its bake and review stay', async () => {
+  const dir = folder('refs', [stored('refs')]);
+  await rewriteLooks({ dataDir: dir, publicDir, apply: true });
+  const [was] = looksIn(dir);
+  was.layers[0].soften = { radius: 0.3, mode: 'wire' };
+  was.bake.layersHash = layersHash(renderFields(read(was)));
+  writeFileSync(path.join(dir, 'looks.json'), `[\n${JSON.stringify(was)}\n]\n`);
+  assert.equal((await rewriteLooks({ dataDir: dir, publicDir, apply: true, now: new Date(2e12) })).rewrites[0].bake,
+    'kept');
+  const now = read(looksIn(dir)[0]);
+  assert.deepEqual([now.bake?.layersHash, now.reviewed], [layersHash(renderFields(now)), true]);
+});
+
+test('a soften on a full chain is dropped, and its bake with it', async () => {
+  const was = stored('full'), bars = was.layers[0].modules[0];
+  was.layers[0].modules = Array.from({ length: 8 }, (_, i) => ({ ...bars, id: `m${i}` }));
+  was.versions[0].layers = structuredClone(was.layers);
+  for (const l of [was, was.versions[0]]) l.layers[0].soften = { radius: 0.3, mode: 'wire' };
+  Object.assign(was, { reviewedBy: 'u2', flashOverride: true });
+  was.versions[0].reviewed = true;
+  was.bake.layersHash = layersHash(renderFields(read(was)));
+  const dir = folder('full', [was]);
+  const { rewrites } = await rewriteLooks({ dataDir: dir, publicDir, apply: true });
+  assert.equal(rewrites[0].bake, 'stale');
+  assert.ok(rewrites[0].changes.includes('soften dropped, no room for a blur: Bars'));
+  const now = read(looksIn(dir)[0]);
+  assert.notEqual(now.bake?.layersHash, layersHash(renderFields(now)));
+  assert.deepEqual([now.reviewed, now.reviewedBy, now.flashOverride, now.versions[0].reviewed],
+    [false, undefined, undefined, false], 'it needs review again, and so does its version');
+});
+
+test('a full chain in a version leaves the look\'s own bake kept', async () => {
+  const was = stored('vfull'), bars = was.layers[0].modules[0];
+  was.layers[0].soften = { radius: 0.3, mode: 'wire' };
+  Object.assign(was.versions[0].layers[0], { modules: Array.from({ length: 8 }, (_, i) => ({ ...bars, id: `m${i}` })),
+    soften: { radius: 0.3, mode: 'wire' } });
+  was.bake.layersHash = layersHash(renderFields(read(was)));
+  const { rewrites } = await rewriteLooks({ dataDir: folder('vfull', [was]), publicDir });
+  assert.equal(rewrites[0].bake, 'kept');
+});
+
+test('a soften\'s blur takes an id no module of its layer has, composites\' and their sub-layers\' too', async () => {
+  const was = stored('ids'), bars = was.layers[0].modules[0];
+  Object.assign(was.layers[0], { soften: { radius: 0.3, mode: 'wire' }, modules: [bars, { id: 'soften',
+    kind: 'composite', title: 'C', layers: [{ modules: [{ ...bars, id: 'soften-2' }] }] }] });
+  const dir = folder('ids', [was]);
+  await rewriteLooks({ dataDir: dir, publicDir, apply: true });
+  assert.equal(looksIn(dir)[0].layers[0].modules.at(-1).id, 'soften-3');
+});

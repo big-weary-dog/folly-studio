@@ -62,7 +62,6 @@ function layerChange(a: Layer, b: Layer): Named {
   if (!same(a.groups, b.groups) || !same(a.tags, b.tags)) {
     return { label: 'Changed where it plays', kind: 'set', key: `${key}:groups`, where };
   }
-  if (!same(a.soften, b.soften)) return { label: 'Softened', kind: 'set', key: `${key}:soften`, where };
   return { label: 'Changed a layer', kind: 'set', key, where };
 }
 

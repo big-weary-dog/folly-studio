@@ -52,14 +52,8 @@ describe('the API look', () => {
     assert.equal(layers(Array.from({ length: 9 }, () => ONE)), 'A look can have at most 8 layers.');
   });
 
-  test('soften: kept, rounded, its mode defaulted; out of range refused; null is none', () => {
-    const out = layers([{ ...ONE, soften: { radius: 0.1234567891 } }, { ...ONE, soften: null }]);
-    assert.deepEqual((out as { layers: { soften?: object }[] }).layers.map((l) => l.soften),
-      [{ radius: 0.123457, mode: 'wire' }, undefined]);
-    assert.equal(layers([{ ...ONE, soften: { radius: 2 } }]),
-      'Layer 1: soften.radius must be a number of metres from 0 to 1.5.');
-    assert.equal(layers([{ ...ONE, soften: { radius: 0.2, mode: 'fog' } }]),
-      'Layer 1: soften.mode must be one of wire, space, both.');
+  test('a layer has no soften: one sent is dropped (a blur is its blur modules)', () => {
+    assert.ok(!('soften' in (layers([{ ...ONE, soften: { radius: 0.2 } }]) as { layers: object[] }).layers[0]));
   });
 
   test('globals: a palette by name filled in, colours lower-cased, macros defaulted and rounded', () => {

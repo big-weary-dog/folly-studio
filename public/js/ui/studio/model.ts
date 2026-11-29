@@ -1,9 +1,8 @@
 // Shared data: the rig (SPEC "Rig"), the pattern library, group membership, layer and module helpers.
 import { api, fetchJSON } from '../../api.ts';
 import { pixelsForGroups, prepareScene } from '../../../../core/scene.ts';
-import { BLUR_MODES, DEFAULT_SOFTEN, MAX_RADIUS } from '../../../../core/spatial.ts';
 import { isStageEnd } from '../../../../core/warps.ts';
-import type { Globals, Layer as Saved, Module, Palette, Soften, SubLayer } from '../../../../shared/schemas/look.ts';
+import type { Globals, Layer as Saved, Module, Palette, SubLayer } from '../../../../shared/schemas/look.ts';
 import type { LibraryEntry, ModuleEntry, PresetEntry, Rig, RigGroup, RigName } from '../../../../shared/schemas/rig.ts';
 import { flatModules, mapEvery } from '../../../../core/tree.ts';
 import { randomId } from '../kit.tsx';
@@ -52,24 +51,14 @@ export const isPreset = (e: { kind?: string }): e is PresetEntry => e.kind === '
 /** The rig's whole: the root of its group tree. */
 const rootId = (rig: Rig | null) => (rig?.groups || []).find((g) => g.parent == null)?.id ?? '';
 
-export function makeLayer({ title = 'Layer', groups, tags, blend = 'add', level = 1, clips, modules, soften }:
+export function makeLayer({ title = 'Layer', groups, tags, blend = 'add', level = 1, clips, modules }:
   Partial<Layer>, rig: Rig | null): Layer {
   return { id: randomId('l'), title, modules: modules?.length ? cloneModules(modules) : [makeModule({ title })],
     groups: groups ? [...groups] : tags?.length ? [] : [rootId(rig)],
     ...(tags?.length ? { tags: [...tags] } : {}), blend, level,
-    ...(clips?.length ? { clips: clips.map((c) => ({ ...c })) } : {}), ...(soften ? { soften: { ...soften } } : {}) };
+    ...(clips?.length ? { clips: clips.map((c) => ({ ...c })) } : {}) };
 }
 
-/** A layer the Studio starts (blank or from the library): softened by default (SPEC "Spatial modules"). */
-export const newLayer = (fields: Partial<Layer>, rig: Rig | null) => makeLayer({ soften: { ...DEFAULT_SOFTEN },
-  ...fields }, rig);
-
-/** A layer's soften as saved, or none: radius 0–MAX_RADIUS m, a known mode. */
-const cleanSoften = (s: unknown): Soften | undefined => {
-  const o = s && typeof s === 'object' ? s as Partial<Soften> : null, r = Number(o?.radius);
-  return o && Number.isFinite(r) ? { radius: Math.min(MAX_RADIUS, Math.max(0, r)),
-    mode: BLUR_MODES.includes(o.mode as Soften['mode']) ? o.mode! : 'wire' } : undefined;
-};
 
 /** Copies of the whole module tree with fresh ids; inputs and attachments follow the copies. */
 function cloneModules(modules: Module[]) {
@@ -81,17 +70,17 @@ function cloneModules(modules: Module[]) {
   });
 }
 
-export const layerFromPattern = (p: ModuleEntry, rig: Rig | null) => newLayer({ title: p.title || p.name || 'Layer',
+export const layerFromPattern = (p: ModuleEntry, rig: Rig | null) => makeLayer({ title: p.title || p.name || 'Layer',
   modules: [moduleFromLibrary(p)] }, rig);
 
 /** A preset's layers, bottom first (SPEC "Library"): each module the library's by its ref, with the preset's params,
- * blend and input, fresh ids; on the whole rig, softened unless it says. Null when the library lacks a module. */
+ * blend and input, fresh ids; on the whole rig. Null when the library lacks a module. */
 export function presetLayers(p: PresetEntry, library: LibraryEntry[], rig: Rig | null): Layer[] | null {
   const byName = new Map(library.filter((e): e is ModuleEntry => !isPreset(e)).map((e) => [e.name, e]));
   if (p.layers.some((l) => l.modules.some((m) => !byName.has(m.ref)))) return null;
-  return p.layers.map((l, n) => newLayer({
+  return p.layers.map((l, n) => makeLayer({
     title: l.title || (p.layers.length > 1 ? `${p.title} ${n + 1}` : p.title), blend: l.blend ?? 'add',
-    level: l.level ?? 1, ...(l.soften ? { soften: { ...l.soften } } : {}),
+    level: l.level ?? 1,
     modules: l.modules.map((m) => {
       const e = byName.get(m.ref)!, made = moduleFromLibrary(e);
       return cleanModule({ ...made, id: m.id ?? made.id, title: m.title || made.title, params: m.params ?? {},
@@ -178,7 +167,6 @@ export function cleanLayer(l: Partial<Layer>): Layer {
     level: Number.isFinite(Number(l.level)) ? Math.min(1, Math.max(0, Number(l.level))) : 1,
     // Timeline clips pass through untouched (the server validates them).
     ...(Array.isArray(l.clips) ? { clips: l.clips.map((c) => ({ ...c })) } : {}),
-    ...(cleanSoften(l.soften) ? { soften: cleanSoften(l.soften) } : {}),
   };
 }
 

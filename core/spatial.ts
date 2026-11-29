@@ -9,9 +9,6 @@ const MAX_HOPS = 64;                       // along the wire, at most this many 
 const MAX_CELLS = 64;                      // the space grid's cells along its longest side, at most
 export const BLUR_MODES = Object.freeze(['wire', 'space', 'both'] as const);
 export type BlurMode = (typeof BLUR_MODES)[number];
-/** What new layers soften by: bars and chases lose their stair-steps along the wire, nothing goes mushy. */
-export const DEFAULT_SOFTEN: Readonly<{ radius: number, mode: BlurMode }> = Object.freeze({ radius: 0.15,
-  mode: 'wire' });
 
 /** Neighbours as CSR: pixel k's are nb[off[k]] … nb[off[k + 1] − 1], at distances d (metres), nearest first. */
 export type Neighbours = { off: Int32Array, nb: Int32Array, d: Float32Array };

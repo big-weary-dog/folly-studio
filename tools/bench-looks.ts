@@ -6,7 +6,6 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { DEFAULT_SOFTEN } from '../core/spatial.ts';
 import { compileModule, type LayerInput, upgradeGlobals } from '../core/pattern-core.ts';
 import { type Automation, automationFor, Bpm, Duration, Globals } from '../shared/schemas/look.ts';
 
@@ -49,13 +48,12 @@ const index: IndexEntry[] = JSON.parse(readFileSync(here('../public/patterns/ind
 const of = (kind: string) => index.filter((e) => (e.kind ?? 'source') === kind && !e.hidden);
 const one = (id: string, modules: BenchLook['layers'][number]['modules']) => ({ id, title: id, layers: [{ modules }] });
 
-/** Every library look; presets softened as the Studio adds them unless `noSoften`. */
-export function libraryLooks(noSoften = false): BenchLook[] {
+/** Every library look; presets as the Studio adds them. */
+export function libraryLooks(): BenchLook[] {
   const looks: BenchLook[] = of('source').map((e) => one(e.name, [{ ref: e.name }]));
   for (const p of of('preset')) {
-    // As the Studio adds it (ui/studio/model.ts presetLayers): add at full level, softened unless it says.
-    const layers = p.layers!.map((l) => ({ blend: 'add', level: 1, ...l,
-      soften: noSoften ? undefined : (l.soften ?? { ...DEFAULT_SOFTEN }) }));
+    // As the Studio adds it (ui/studio/model.ts presetLayers): add at full level.
+    const layers = p.layers!.map((l) => ({ blend: 'add', level: 1, ...l }));
     looks.push({ id: `preset:${p.name}`, title: p.name, layers, globals: p.globals ?? null });
   }
   // Stacks: what a busy show layers up.

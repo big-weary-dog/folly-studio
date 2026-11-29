@@ -9,16 +9,18 @@
 // (looks.pre-rewrite-<time>.json) and writes the rewritten looks. Each look and version gets: role remaps dropped and
 // a chain from before the one rule converted (as the store's start-up upgrade does); the old globals gone, energy a
 // macro where it plays (upgradeGlobals); each module's params through its pattern's upgrade(); and the hash of the
-// code it was saved with (`codeHash`, from its stored code) before that code is dropped, refs alone kept. What plays
-// is unchanged, so a bake current before stays current: its layersHash is written anew. Running it again changes
-// nothing.
+// code it was saved with (`codeHash`, from its stored code) before that code is dropped, refs alone kept; a layer's
+// `soften` a trailing `blur` module of its radius and mode, amount 1 (radius 0: dropped). What plays is unchanged, so
+// a bake current before stays current: its layersHash is written anew. Running it again changes nothing.
 import { promises as fsp } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { upgradeParams } from '../core/compile.ts';
-import { compileModule, upgradeGlobals } from '../core/pattern-core.ts';
+import { flatModules } from '../core/tree.ts';
+import { BLUR_MODES, compileModule, MAX_RADIUS, upgradeGlobals } from '../core/pattern-core.ts';
 import { eachModule, type Node } from '../shared/look-modules.ts';
+import { MAX_MODULES } from '../shared/schemas/look.ts';
 import { upgradeStored } from '../src/api-looks.ts';
 import { writeFileAtomic } from '../src/atomic-file.ts';
 import { layersHash, renderFields } from '../src/bake.ts';
@@ -49,6 +51,33 @@ function upgradeModules(layers: unknown, upgraderOf: (ref: unknown) => ReturnTyp
   return changed;
 }
 
+/** Each layer's `soften` of `layers` (changed in place) as the last stage the core ran it as, a trailing `blur`
+ * module; radius 0 dropped. What changed, and whether each played as before (false: a full chain had no room). */
+function softenToBlur(layers: unknown) {
+  const changed: string[] = [];
+  let exact = true;
+  for (const l of Array.isArray(layers) ? layers as Node[] : []) {
+    if (!l || typeof l !== 'object' || !('soften' in l)) continue;
+    const s = l.soften as Node | null, modules = Array.isArray(l.modules) ? l.modules as Node[] : [];
+    delete l.soften;
+    const radius = Math.min(MAX_RADIUS, Number(s?.radius) || 0);
+    const mode = BLUR_MODES.includes(s?.mode as never) ? s!.mode : 'wire';
+    const title = String(l.title || l.id);
+    if (!(radius > 0)) { changed.push(`soften dropped: ${title}`); continue; }
+    if (modules.length >= MAX_MODULES) {
+      exact = false;
+      changed.push(`soften dropped, no room for a blur: ${title}`);
+      continue;
+    }
+    const ids = new Set(flatModules(modules).map((m) => m.id));    // composites' own ids and their sub-layers'
+    let id = 'soften';
+    for (let n = 2; ids.has(id); n++) id = `soften-${n}`;
+    l.modules = [...modules, { id, kind: 'filter', title: 'Blur', ref: 'blur', params: { radius, mode, amount: 1 } }];
+    changed.push(`soften a blur: ${title}`);
+  }
+  return { changed, exact };
+}
+
 /** `node`'s globals and automation as they play now (with its layers' code filled, so code reading G.energy counts),
  * Live Play's `live` dropped; true when they changed. */
 function upgradeNode(node: Node, filledLayers: unknown) {
@@ -72,8 +101,21 @@ export function rewriteLook(stored: Look, refs: Refs, upgraderOf: (ref: unknown)
   };
   const changes: string[] = [];
   const up = structuredClone(upgradeStored(stored, { ...refs, filled })) as Look & Node;
-  const current = isCurrent(stored) && isCurrent(up);
+  let current = isCurrent(stored) && isCurrent(up);
   if (json(up) !== json(stored)) changes.push('chain or remaps converted');
+  for (const [node, i] of [[up, -1], ...versionsOf(up).map((v, j) => [v, j] as const)] as [Node, number][]) {
+    const before = structuredClone({ codeHash: node.codeHash, layers: node.layers });
+    const { changed, exact } = softenToBlur(node.layers);
+    if (changed.length) {
+      refs.carryHash(before, node);                // the blur has no code: its hash goes as the library's
+      changes.push(`${changed.join(', ')}${i < 0 ? '' : ` (version ${String(node.n ?? i + 1)})`}`);
+    }
+    if (node === up) current &&= exact;           // a version's frames are not its bake's
+    if (exact) continue;
+    // Not as it played: as an inexact chain conversion, it needs review again.
+    if (node === up) for (const k of ['reviewedBy', 'flashOverride']) delete node[k];
+    if ('reviewed' in node) node.reviewed = false;
+  }
   const read = filled(up) as Look & Node;
   for (const [node, i] of [[up, -1], ...versionsOf(up).map((v, j) => [v, j] as const)] as [Node, number][]) {
     const where = i < 0 ? '' : ` (version ${String(node.n ?? i + 1)})`;

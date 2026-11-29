@@ -47,11 +47,12 @@ const LOOK = {
   ],
 };
 
-// Blur and soften (SPEC "Spatial modules"): a soft-edged bars layer, and orbiting bars blurred in space by an LFO.
+// Blur (SPEC "Spatial modules"): a soft-edged bars layer, and orbiting bars blurred in space by an LFO.
 const BLURRED = {
   layers: [
-    { id: 'bars', groups: ['arches'], tags: ['arch'], blend: 'add', level: 1, soften: { radius: 0.15, mode: 'wire' },
-      modules: [{ id: 'b', kind: 'source', title: 'Bars', code: lib('bars'), params: { softness: 0 } }] },
+    { id: 'bars', groups: ['arches'], tags: ['arch'], blend: 'add', level: 1, modules: [
+      { id: 'b', kind: 'source', title: 'Bars', code: lib('bars'), params: { softness: 0 } },
+      { id: 'sb', kind: 'filter', title: 'Blur', code: lib('blur'), params: { radius: 0.15, mode: 'wire' } }] },
     { id: 'rose', groups: ['rose-window'], tags: ['rose'], blend: 'over', level: 1, modules: [
       { id: 'p', kind: 'source', title: 'Bars', code: lib('bars'), params: { direction: 'orbit', profile: 'comet' } },
       { id: 'bl', kind: 'filter', title: 'Blur', code: lib('blur'),
@@ -101,7 +102,7 @@ for (const [name, rigFile] of Object.entries(RIGS)) {
   });
 }
 
-test('the render box bakes blur and soften to the same bytes as the core here', async ({ skip }) => {
+test('the render box bakes blur along the wire and in space to the same bytes as the core here', async ({ skip }) => {
   skip(!probe.ok, unavailable);
   const box = createRenderBox({ seconds: SECONDS, rigFile: RIGS.folly, log: quiet });
   const { bytes } = await box.render({ layers: BLURRED.layers, seconds: SECONDS });

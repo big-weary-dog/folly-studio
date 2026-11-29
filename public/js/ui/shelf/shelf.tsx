@@ -4,7 +4,6 @@ import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import type { Module } from '../../../../shared/schemas/look.ts';
 import type { LibraryEntry } from '../../../../shared/schemas/rig.ts';
-import { DEFAULT_SOFTEN } from '../../../../core/spatial.ts';
 import { GroupsTree } from './groups-drawer.tsx';
 import { cx, humanize, openDialog } from '../kit.tsx';
 import type { Extra } from '../../runtime.ts';
@@ -66,7 +65,7 @@ export function auditioner({ pv, layer, layers, insert, replace }: Partial<Audit
       const m = { ...moduleFromLibrary(e), id: TRY };
       mine = m.kind === 'source' && !insert
         ? [...under, { id: TRY, title: m.title, groups: groups ?? layer.groups, blend: 'over', level: 1,
-          modules: [m], soften: { ...DEFAULT_SOFTEN } }]                // as a new layer would be
+          modules: [m] }]                                    // as a new layer would be
         : saved.layers.map((l) => (l.id !== layer.id ? l : { ...l,
           modules: insert!(l.modules, m) }));
     }

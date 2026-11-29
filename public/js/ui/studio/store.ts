@@ -15,7 +15,7 @@ import { changes, CONTENT, createSteps, type EditOptions, type Step } from '../h
 import { createLayerStatus } from './layer-status.ts';
 import { flatModules, mapModule } from '../../../../core/tree.ts';
 import {
-  buildGroupIndex, cleanLayer, type GroupIndex, type Layer, layerFromPattern, newLayer, normaliseLayers,
+  buildGroupIndex, cleanLayer, type GroupIndex, type Layer, layerFromPattern, makeLayer, normaliseLayers,
 } from './model.ts';
 import { cleanBpm, cleanDuration } from '../timeline/model.ts';
 import { guestSave } from './guest-work.ts';
@@ -214,7 +214,7 @@ export function createStudio(me: User | null) {
       }
       if (!L.layers.length) {
         const first = library.find((p): p is ModuleEntry => (p.kind || 'source') === 'source');
-        L.layers = [first ? layerFromPattern(first, rig) : newLayer({ title: 'Rising band' }, rig)];
+        L.layers = [first ? layerFromPattern(first, rig) : makeLayer({ title: 'Rising band' }, rig)];
       }
       batch(() => {
         previewing.value = null;
