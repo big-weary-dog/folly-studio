@@ -1,0 +1,27 @@
+/* The sign-in page (js/ui/account/auth.tsx): the rose window beside a pointed-arch card; a phone shows the card
+   alone. */
+.auth { min-height: 100dvh; max-width: 1080px; margin: 0 auto; padding: 40px 28px; display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 420px); align-items: center; gap: 64px; }
+.auth-art { display: grid; place-items: center; }
+.auth-art .rose { width: min(100%, 460px); filter: drop-shadow(0 0 60px rgb(240 100 127 / .2)); }
+.auth-art .rp { animation: rp-glint 9s ease-in-out infinite; animation-delay: calc(var(--i) * -.5625s); }
+@keyframes rp-glint { 50% { opacity: .62; } } /* a slow wave of light round the window */
+.auth-card { --arch: 110px; --tint: var(--dust); padding: 70px 34px 32px; }
+.auth-card::before {
+  background: radial-gradient(70% 45% at 50% 0%, color-mix(in srgb, var(--tint) 24%, #0000), #0000)
+    color-mix(in srgb, var(--tint) 5%, var(--night-1)); }
+.auth-title { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.auth-title .wordmark { width: 220px; height: 54px; }
+.kicker { display: flex; align-items: center; gap: 8px; color: var(--sand); font-size: 11.5px; font-weight: 650;
+  letter-spacing: .24em; text-transform: uppercase; }
+.kicker::before, .kicker::after { --q: 8px; color: var(--dust); }
+.auth-lede { text-align: center; color: var(--text-2); margin: 14px 0 26px; font-size: 14.5px; }
+.auth-form { display: flex; flex-direction: column; gap: 16px; }
+.auth-form .btn { font-size: 15px; }
+@media (max-width: 899px) {
+  .auth { grid-template-columns: 1fr; gap: 0; padding: 20px 16px 32px; align-content: start; min-height: 0; }
+  .auth-art, .auth-lede { display: none; }
+  .auth-card { --arch: 48px; padding: 28px 20px 24px; }
+  .auth-title { gap: 6px; margin-bottom: 20px; }
+  .auth-title .wordmark { width: 150px; height: 36px; }
+}

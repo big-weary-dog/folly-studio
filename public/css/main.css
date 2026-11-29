@@ -1,0 +1,8 @@
+/* The shell's styles, on every page, in cascade order; a view's own come with its module. */
+@import './tokens.css';
+@import './base.css';
+@import './panels.css';
+@import './controls.css';
+@import './header.css';
+@import './layout.css';
+@import './auth.css';
