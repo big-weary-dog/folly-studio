@@ -1,6 +1,6 @@
 // The Studio's state as signals: the look being edited (replaced, never mutated, on each edit), what the server last
 // sent, the selection, mute and solo, the panels' layout, and what is derived from them (dirty, the selected layer
-// and module, what the sandbox runs). Edits go through edit*(); save() and setShared() talk to the server.
+// and module, what the sandbox runs). Edits go through edit*(); save() talks to the server.
 import { batch, computed, signal } from '@preact/signals';
 
 import { api } from '../../api.ts';
@@ -49,7 +49,7 @@ export function createStudio(me: User | null) {
   const look = signal<Draft>({ id: null, title: UNTITLED, summary: '', layers: [], duration: 30, bpm: null,
     shared: false, owner: me?.id, ownerName: me?.username, globals: {} });
   const server = signal<Look | null>(null);   // as the server last sent it (bake, reviewed, …); null until saved
-  const saved = signal(''), ready = signal(false), saving = signal(false), sharing = signal(false);
+  const saved = signal(''), ready = signal(false), saving = signal(false);
   const copyOnSave = signal(false);
   const history = createSteps();
   const selectedId = signal<string | null>(null), picked = signal<Record<string, string>>({});
@@ -111,7 +111,7 @@ export function createStudio(me: User | null) {
   };
 
   const st = {
-    look, server, saved, ready, saving, sharing, copyOnSave, selectedId, picked, muted, solo, heavy, hoverGroup,
+    look, server, saved, ready, saving, copyOnSave, selectedId, picked, muted, solo, heavy, hoverGroup,
     pinnedGroup, groupsFor, newGroups, focusKey, narrow, dock, tab, folded, side, data, clock, playing,
     speed, baked, status, body, dirty, selected, module, sandboxLook, layerById, silent, groupNames, problem,
     lookId, history,
@@ -287,27 +287,6 @@ export function createStudio(me: User | null) {
         return false;
       } finally {
         saving.value = false;
-      }
-    },
-
-    async setShared(on: boolean) {
-      if (copyOnSave.value) {
-        toast('This look belongs to someone else. Save your own copy first, then share it.', { kind: 'warn' });
-        return;
-      }
-      sharing.value = true;
-      try {
-        if ((!look.value.id || dirty.value) && !(await st.save())) return; // never share what did not save
-        const id = look.value.id;
-        if (!id) return;
-        const { look: from } = await api.updateLook(id, { shared: on });
-        look.value = { ...look.value, shared: !!from.shared };
-        st.adopt(from);
-        toast(from.shared ? 'Shared to the gallery.' : 'Removed from the gallery.', { kind: 'ok' });
-      } catch (err) {
-        failed(err);
-      } finally {
-        sharing.value = false;
       }
     },
   };

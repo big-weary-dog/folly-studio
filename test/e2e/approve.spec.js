@@ -1,8 +1,8 @@
-// npm run smoke, too: a curator approves gallery looks in one click (SPEC "Baked frames"). Approve bakes a look that
-// has no bake in the real render box (the card says Baking…), then marks it reviewed; frames that fail the flash check
-// ask the curator's reason first. Screenshots land in APPROVE_SHOTS when set, else the test's output folder.
+// npm run smoke, too: a curator approves gallery looks in one click (SPEC "Baked frames"), from Waiting (spec/http
+// "Moderation"). Approve bakes a look that has no bake in the real render box (the card says Baking…), then marks it
+// reviewed, and it leaves Waiting for the approved list; frames that fail the flash check ask the curator's reason
+// first. Screenshots land in APPROVE_SHOTS when set, else the test's output folder.
 import path from 'node:path';
-import { readFile } from 'node:fs/promises';
 
 import { expect, signupIn, test } from './studio.js';
 
@@ -37,13 +37,13 @@ for (const width of [390, 1366]) {
 
     await page.goto(`${studio.origin}/gallery`);
     const card = (name) => page.locator('.card', { hasText: `${name} ${width}` });
-    const approved = page.getByRole('button', { name: 'Approved', exact: true });
-    await expect(approved).toHaveAttribute('aria-pressed', 'true');
+    const waiting = page.getByRole('button', { name: /^Waiting \(\d+\)$/ });
+    await expect(waiting).toHaveAttribute('aria-pressed', 'false');
     await expect(page.locator('.card')).toHaveCount(0);
     await expect(page.getByText('No approved looks match.', { exact: true })).toBeVisible();
-    await expect(page.getByText(/shared looks wait for approval: switch Approved off/)).toBeVisible();
-    if (width >= 900) await expect(page.getByRole('button', { name: 'Export all' })).toBeDisabled();
-    await approved.click();
+    await expect(page.getByRole('button', { name: 'Export all' })).toHaveCount(0);
+    await waiting.click();
+    await expect(card('Breathe').locator('.tag')).toHaveText('Waiting');
     if (width < 900) {
       await expect(card('Breathe').getByRole('button', { name: `Approve Breathe ${width}` })).toBeHidden();
     }
@@ -53,47 +53,22 @@ for (const width of [390, 1366]) {
     await card('Breathe').getByRole('button', { name: `Approve Breathe ${width}` }).click();
     await expect(card('Breathe').getByRole('button', { name: `Approve Breathe ${width}` })).toHaveText('Baking…');
     await shot('2-baking');
-    await expect(card('Breathe').locator('.tag', { hasText: 'Approved' })).toBeVisible({ timeout: 120_000 });
+    await expect(page.getByText(`Approved “Breathe ${width}”.`, { exact: true })).toBeVisible({ timeout: 120_000 });
+    await expect(card('Breathe')).toHaveCount(0);                 // approved: no longer waiting
+    await waiting.click();
+    await expect(waiting).toHaveAttribute('aria-pressed', 'false');
+    await expect(card('Breathe').locator('.tag')).toHaveText('Approved');
     await expect(card('Breathe').getByRole('button', { name: `Approve Breathe ${width}` })).toHaveCount(0);
     await shot('3-approved');
-    await approved.click();
-    await expect(approved).toHaveAttribute('aria-pressed', 'true');
-    await expect(card('Breathe')).toBeVisible();
     await expect(card('Strobe')).toHaveCount(0);
     const search = page.getByRole('searchbox', { name: 'Search looks' });
     await search.fill('Strobe');
     await expect(page.locator('.card')).toHaveCount(0);
-    if (width >= 900) {
-      await test.step('Export all follows Approved, ignoring search, with matching filenames and counts', async () => {
-        for (const onlyApproved of [true, false]) {
-          if (!onlyApproved) await approved.click();
-          const count = onlyApproved ? 1 : 2;
-          let release;
-          const held = new Promise((resolve) => { release = resolve; });
-          await page.route('**/api/looks/*', async (route) => { await held; await route.continue(); });
-          const downloading = page.waitForEvent('download');
-          await page.getByRole('button', { name: 'Export all' }).click();
-          try {
-            await expect(page.locator('.busy-note')).toHaveText(`Exporting 0 of ${count}…`);
-          } finally { release(); }
-          const file = await downloading;
-          await page.unroute('**/api/looks/*');
-          const scope = onlyApproved ? 'gallery-approved' : 'gallery';
-          expect(file.suggestedFilename()).toMatch(new RegExp(`^folly-looks-${scope}-\\d{4}-\\d\\d-\\d\\d\\.json$`));
-          const { looks } = JSON.parse(await readFile(await file.path(), 'utf8'));
-          expect(looks.map((l) => l.title).sort()).toEqual(onlyApproved
-            ? [`Breathe ${width}`] : [`Breathe ${width}`, `Strobe ${width}`]);
-          await expect(page.getByText(`Exported ${count} look${count === 1 ? '' : 's'}.`, { exact: true }))
-            .toBeVisible();
-        }
-        await approved.click();
-      });
-    }
     await search.fill('Breathe');
     await expect(card('Breathe')).toBeVisible();
     await search.fill('');
     await shot('approved-filter');
-    await approved.click();
+    await waiting.click();
     await expect(card('Strobe')).toBeVisible();
 
     if (width < 900) await card('Strobe').locator('summary').click();
@@ -103,7 +78,9 @@ for (const width of [390, 1366]) {
     await why.getByLabel('Why is this flashing acceptable?').fill('The finale, announced and fenced off.');
     await shot('4-flash-reason');
     await why.getByRole('button', { name: 'Approve' }).click();
-    await expect(card('Strobe').locator('.tag', { hasText: 'Approved' })).toBeVisible();
+    await expect(card('Strobe')).toHaveCount(0);
+    await waiting.click();
+    await expect(card('Strobe').locator('.tag')).toHaveText('Approved');
     if (width < 600) {
       const { looks } = await (await owner.request.get(`${studio.origin}/api/looks?scope=mine`)).json();
       for (const look of looks) {

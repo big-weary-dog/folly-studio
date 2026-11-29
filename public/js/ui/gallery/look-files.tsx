@@ -1,24 +1,22 @@
-// My looks' and the Gallery's file buttons (spec/looks "Look files"): Export all as one file, and on My looks
-// Import from look files, so looks move between Studios.
+// My looks' file buttons (spec/looks "Look files"): Export all as one file, and Import from look files, so looks
+// move between Studios.
 import { useRef, useState } from 'preact/hooks';
 
 import type { Listed } from '../../../../shared/schemas/api.ts';
 import { api } from '../../api.ts';
 import { download, openDialog, toast, UNTITLED } from '../kit.tsx';
-import { approvedOnly as kept, fileText, fullLooks, importActions, importFiles, manyName } from './look-file.ts';
+import { fileText, fullLooks, importActions, importFiles, manyName } from './look-file.ts';
 import { usePhone } from '../phone/viewport.ts';
 
-export function LookFiles({ looks, gallery, approvedOnly, reload }: { looks: Listed[] | null; gallery: boolean;
-  approvedOnly: boolean; reload: () => void }) {
+export function LookFiles({ looks, reload }: { looks: Listed[] | null; reload: () => void }) {
   const [busy, setBusy] = useState(''), pick = useRef<HTMLInputElement>(null);
   const phone = usePhone();
-  const listed = kept(looks || [], gallery && approvedOnly);
+  const listed = looks || [];
   async function exportAll() {
     setBusy(`Exporting 0 of ${listed.length}…`);
     try {
       const all = await fullLooks(listed, (n) => setBusy(`Exporting ${n} of ${listed.length}…`));
-      download(fileText({ looks: all }), manyName(gallery
-        ? (approvedOnly ? 'gallery-approved' : 'gallery') : 'mine'), 'application/json');
+      download(fileText({ looks: all }), manyName('mine'), 'application/json');
       toast(`Exported ${all.length} look${all.length === 1 ? '' : 's'}.`);
     } catch (err) {
       toast(`Nothing exported. ${(err as Error).message.replace(/\.?$/, '.')}`, { kind: 'error', timeout: 9000 });
@@ -62,11 +60,9 @@ export function LookFiles({ looks, gallery, approvedOnly, reload }: { looks: Lis
   return (
     <>
       {busy && <span class="busy-note" role="status">{busy}</span>}
-      {!gallery && <>
-        <input ref={pick} type="file" accept=".json,application/json" multiple hidden
-          onChange={(e) => importAll(e.currentTarget.files)} />
-        <button type="button" class="btn" disabled={!!busy} onClick={() => pick.current?.click()}>Import</button>
-      </>}
+      <input ref={pick} type="file" accept=".json,application/json" multiple hidden
+        onChange={(e) => importAll(e.currentTarget.files)} />
+      <button type="button" class="btn" disabled={!!busy} onClick={() => pick.current?.click()}>Import</button>
       <button type="button" class="btn" disabled={!!busy || !listed.length} onClick={exportAll}>Export all</button>
     </>);
 }

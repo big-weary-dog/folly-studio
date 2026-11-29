@@ -7,7 +7,7 @@ import { mayBake, openBake } from './bake.tsx';
 import { ChainPane } from '../chain/chain.tsx';
 import { deleteLook, mayDelete } from '../gallery/delete-look.ts';
 import { DrawerSlot } from './drawer.tsx';
-import { cx, Field, humanize, lazy, Switch, titleOf, UNTITLED, useLazy } from '../kit.tsx';
+import { cx, Field, humanize, lazy, titleOf, UNTITLED, useLazy } from '../kit.tsx';
 import { HistoryButton } from '../history/button.tsx';
 import { LayersPane } from '../layers/layers.tsx';
 import { closeOnPick, placeMenu, useMenuId } from './menu.ts';
@@ -68,11 +68,6 @@ function AdminDelete({ st }: { st: Studio }) {
     }}>Delete</button>;
 }
 
-function Share({ st, cls }: { st: Studio; cls: string }) {
-  return <Switch label="Share to gallery" class={cls} checked={st.look.value.shared && !st.copyOnSave.value}
-    disabled={st.sharing.value} onChange={(on) => st.setShared(on)} />;
-}
-
 /** The look's summary, which its gallery card shows: one line under the title, a box in the Look tab. */
 function Describe({ st, box }: { st: Studio; box?: boolean }) {
   const set = (e: { currentTarget: { value: string } }) => {
@@ -116,7 +111,7 @@ function Bar({ st, pv }: { st: Studio; pv: Preview }) {
         <span class="save-state" aria-live="polite" data-state={dirty || !L.id ? 'dirty' : 'clean'}>{state}</span>
       </div>
       <div class="bar-actions">{!st.narrow.value && <HistoryButton st={st} />}
-        <Share st={st} cls="share-toggle" /><ExportMenu st={st} pv={pv} />
+        <ExportMenu st={st} pv={pv} />
         <button type="button" class={cx('btn primary save-btn', st.saving.value && 'busy')} title="Save (Ctrl+S)"
           data-tour="save"
           disabled={st.saving.value} onClick={() => st.save()}>Save</button></div>
@@ -167,12 +162,11 @@ function Globals({ st }: { st: Studio }) {
   return <GlobalsPanel st={st} palettes={palettes} />;
 }
 
-/** Phone Look: palette, existing faders and sharing details. */
+/** Phone Look: palette, existing faders and the description, under Share details. */
 function LookTab({ st }: { st: Studio }) {
   return (
     <section class="pane pane-look" data-pane="look" aria-label="Look"><div class="pane-body look-body">
       <div class="globals-slot"><Globals st={st} /></div>
-      <Share st={st} cls="share-toggle big" />
       <details class="phone-share-details"><summary>Share details</summary><Describe st={st} box /></details>
     </div></section>);
 }

@@ -247,7 +247,7 @@ input.tree-box { width: 16px; height: 16px; margin: 0 4px 0 2px; flex: none; cur
   .pane-viewer { order: 2; flex: none; height: 52dvh; min-height: 240px; }
   .studio-tabs { order: 3; }
   .side, .pane-dock, .pane-look { order: 4; }
-  .splitter, .save-state, .bar-actions .share-toggle, .export-btn, .wide-only, .collapse-btn { display: none !important;
+  .splitter, .save-state, .export-btn, .wide-only, .collapse-btn { display: none !important;
   }
   .studio .narrow-only { display: inline-flex; }
   .studio .look-title { font-size: 17px; }
