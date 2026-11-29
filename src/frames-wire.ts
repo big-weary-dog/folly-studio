@@ -6,11 +6,11 @@
 // brotli's). `sync` compresses on the calling thread: the server encodes in a low-priority worker thread.
 //   manifest = { version: 1, hash, frames, fps, channels, ranges, chunkFrames, chunks: [{ bytes }], bytes }
 
-import { createHash } from 'node:crypto';
 import { promisify } from 'node:util';
 import zlib from 'node:zlib';
 
 import type { Parsed } from './frames.ts';
+import { sha256 as hashOf } from './hash.ts';
 
 const WIRE_VERSION = 1;
 export const CHUNK_FRAMES = 80;
@@ -33,7 +33,7 @@ const compressor = (sync: boolean) => (bytes: Bytes, quality: number): Buffer | 
 export function wireHash(sha256: string) {
   if (!/^[0-9a-f]{64}$/.test(String(sha256))) throw new TypeError('wireHash: pass the frames file\'s sha256');
   const named = `folly-wire/${WIRE_VERSION}/${CHUNK_FRAMES}\n${sha256}`;
-  return createHash('sha256').update(named).digest('hex').slice(0, 32);
+  return hashOf(named).slice(0, 32);
 }
 
 /** Frames first .. first + count - 1 of frame-major `data` in one of MODES, into out (count × channels). */

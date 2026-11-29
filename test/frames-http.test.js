@@ -14,7 +14,7 @@ import { writeFseq } from '../core/fseq.ts';
 import { LIGHT } from '../core/pattern-core.ts';
 import { decodeChunk, parseManifest, readFrame } from '../public/js/frames-stream.ts';
 import { parseFseq } from '../src/frames.ts';
-import { IMMUTABLE } from '../src/frames-http.ts';
+import { CACHE_PRIVATE_IMMUTABLE as IMMUTABLE } from '../src/static.ts';
 import { litFseq } from '../src/fseq-light.ts';
 import { glowLayer, writeLibrary } from './fixtures/library.js';
 import { lineRig } from './fixtures/rigs.js';

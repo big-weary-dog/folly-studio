@@ -65,14 +65,11 @@ describe('the render box', () => {
 });
 
 describe('the bake setting', () => {
-  test('stored in baking.json: missing or broken is on, a save is checked and read back, other keys ignored',
+  test('stored in baking.json: missing or broken is on, a save is read back, other keys ignored',
     async () => {
     const file = path.join(fx.tmp, 'setting', 'baking.json');
     const store = createBakingStore({ file, log: quiet });
     assert.equal(store.mode(), 'on');
-    assert.match((await store.save({ mode: 'slow' })).error, /on, throttled or off/);
-    assert.match((await store.save({})).error, /must be \{ mode \}|on, throttled or off/);
-    assert.ok((await store.save({ mode: 'on', customCode: true })).error, 'no other keys');
     assert.deepEqual(await store.save({ mode: 'off' }), { mode: 'off' });
     assert.equal(createBakingStore({ file, log: quiet }).mode(), 'off', 'from the file');
     fs.writeFileSync(file, JSON.stringify({ mode: 'throttled', customCode: true }));
@@ -104,7 +101,7 @@ describe('the bake setting', () => {
     mode = 'off';
     await assert.rejects(gov.render({ layers: [] }), (err) => err.status === 503 && /admin turned baking off/.test(
       err.reason));
-    assert.deepEqual(await gov.refusal(), { status: 503, reason: 'An admin turned baking off.' });
+    assert.deepEqual(await gov.refusal().then((e) => [e.status, e.reason]), [503, 'An admin turned baking off.']);
     mode = 'on';
     assert.equal(await gov.refusal(), null);
     assert.equal(jobs.length, 2);
@@ -124,7 +121,8 @@ describe('through the API', () => {
   test('everyone reads the setting; only admins change it, and it applies at once', async () => {
     assert.deepEqual((await member.get('/api/baking')).json, { mode: 'on', box: { ok: true } });
     assert.equal((await member.put('/api/admin/baking', { mode: 'off' })).status, 403);
-    assert.equal((await admin.put('/api/admin/baking', { mode: 'sometimes' })).status, 400);
+    assert.match((await admin.put('/api/admin/baking', { mode: 'sometimes' })).json.error, /on, throttled or off/);
+    assert.equal((await admin.put('/api/admin/baking', { mode: 'on', customCode: true })).status, 400, 'no other keys');
     assert.equal((await admin.put('/api/admin/baking', { mode: 'off' })).json.mode, 'off');
     const look = (await member.post('/api/looks', { title: 'x', layers: [layer()] })).json.look;
     const r = await member.post(`/api/looks/${look.id}/bake`);

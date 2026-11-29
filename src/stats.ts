@@ -1,11 +1,12 @@
 // The request log and the server's stats (spec/http "Stats"): a journal line for each request worth reading, and a
 // few bounded counters for Admin → Stats. Kept in memory only, so a restart starts them again.
-import { createHash, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import os from 'node:os';
 
 import type { FastifyReply, FastifyRequest } from 'fastify';
 
 import type { ServerStats, StatsDay } from '../shared/schemas/api.ts';
+import { sha256 } from './hash.ts';
 import { forAdmins, type Log } from './http.ts';
 import type { Store } from './store.ts';
 
@@ -50,8 +51,8 @@ export function createStats({ log, store, trustProxy = false }: { log: Log, stor
   };
   // A visitor is their address and browser hashed with today's random salt, which is never written anywhere: it
   // tells one visit from another today, and nothing about who it was or whether they came yesterday.
-  const visitorOf = (req: FastifyRequest, salt: Buffer) => createHash('sha256').update(salt)
-    .update(`${req.ip}|${String(req.headers['user-agent'] ?? '').slice(0, 256)}`).digest('hex').slice(0, 8);
+  const visitorOf = (req: FastifyRequest, salt: Buffer) => sha256(salt,
+    `${req.ip}|${String(req.headers['user-agent'] ?? '').slice(0, 256)}`).slice(0, 8);
 
   async function onResponse(req: FastifyRequest, reply: FastifyReply) {
     const d = today(), status = reply.statusCode, ms = Math.round(reply.elapsedTime);

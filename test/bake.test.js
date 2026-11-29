@@ -78,8 +78,8 @@ describe('render box', () => {
     assert.equal((await plain.render({ layers: [layer(BREATHE)] })).seconds, 1);
     const box = createRenderBox({ seconds: 4, log: quiet });
     const { bytes, boxStats } = await box.render({ layers: [layer(BREATHE)] });
-    const { bake, frames } = checkFrames(bytes, { source: 'render-box',
-      rig: JSON.parse(fs.readFileSync(rigFile, 'utf8')), boxStats });
+    const { bake, frames } = checkFrames(bytes, { rig: JSON.parse(fs.readFileSync(rigFile, 'utf8')),
+      boxStats });
     assert.equal(bake.ok, true, bake.reason);
     assert.equal(bake.analysis.frames, 160);
     assert.equal(bake.analysis.coverage, 1);
