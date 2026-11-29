@@ -216,3 +216,13 @@ test('a soften on a full chain is dropped, and its bake with it', async () => {
   assert.deepEqual([now.reviewed, now.reviewedBy, now.flashOverride, now.versions[0].reviewed],
     [false, undefined, undefined, false], 'it needs review again, and so does its version');
 });
+
+test('a full chain in a version leaves the look\'s own bake kept', async () => {
+  const was = stored('vfull'), bars = was.layers[0].modules[0];
+  was.layers[0].soften = { radius: 0.3, mode: 'wire' };
+  Object.assign(was.versions[0].layers[0], { modules: Array.from({ length: 8 }, (_, i) => ({ ...bars, id: `m${i}` })),
+    soften: { radius: 0.3, mode: 'wire' } });
+  was.bake.layersHash = layersHash(renderFields(read(was)));
+  const { rewrites } = await rewriteLooks({ dataDir: folder('vfull', [was]), publicDir });
+  assert.equal(rewrites[0].bake, 'kept');
+});

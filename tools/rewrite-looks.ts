@@ -110,7 +110,7 @@ export function rewriteLook(stored: Look, refs: Refs, upgraderOf: (ref: unknown)
       refs.carryHash(before, node);                // the blur has no code: its hash goes as the library's
       changes.push(`${changed.join(', ')}${i < 0 ? '' : ` (version ${String(node.n ?? i + 1)})`}`);
     }
-    current &&= exact;
+    if (node === up) current &&= exact;           // a version's frames are not its bake's
     if (exact) continue;
     // Not as it played: as an inexact chain conversion, it needs review again.
     if (node === up) for (const k of ['reviewedBy', 'flashOverride']) delete node[k];
