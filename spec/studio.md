@@ -100,9 +100,9 @@ what the Studio saves the API accepts.
   visible control row in front; the remaining rows open under More settings. A paired petals/cells row stays together.
   Palette access stays in Look. Solo and Reset all sit in the layer menu.
   My looks and Gallery omit file import/export, dates and introductions; Share to gallery, Delete, Approve, Hide and
-  Report open from each card's Actions. Admin uses a page selector without Light and Reports: emergency baking and
-  compact health/queue status stay available. Light calibration/files, report investigation,
-  stats history/request investigation stay on laptop; baking details open on demand.
+  Report open from each card's Actions. Admin uses a page selector without Light and Reports, and opens on Stats: the
+  bake setting and the server's health and queue stay available. Light calibration/files, report investigation,
+  stats history/request investigation stay on laptop; Light and Reports opened there say so.
   Login keeps mode choice, fields, rules, feedback and actions, with a compact brand and no pitch or rose artwork.
   Layers lists one row a layer (name, mute, status); tapping one opens its settings in
   the same panel (‹ Layers back, its name, mute, the layer menu, plays on, module selector and params).
@@ -159,7 +159,7 @@ That explanation closes when an account signs in.
 The press freezes the moment:
 the page's state is read first, the 3D view's next frame is kept as a JPEG (≤ 960 px wide, quality 0.8), then
 everything pauses (the preview's loop and the 3D view) until the form
-closes, when it all resumes as it was. The form asks "What went wrong?" (Enter sends, Shift+Enter is a new line,
+closes, when it all resumes as it was. The form asks "What went wrong?" (Enter is a new line, Send sends,
 Esc cancels) with "Include screenshot" on.
 
 `report = { format: 1, at, note, build, page: { path, title, viewport: [w, h, dpr], userAgent, gl }, toasts,
@@ -169,8 +169,8 @@ look as save() sends it, `dirty`), the selection, picked modules, mute and solo,
 selection and zoom, the clock (`t`, playing, speed, baked), the preview (view, mode, tier, quality, venue, dimmed,
 flashing, stats), the heavy layers, the problem shown and each layer's status, and the library and rig by name and
 size; `sources.live` the stage's rev, driver, look and blackout.
-**Report this look** (spec/http "Moderation") sends the same report without a screenshot or freeze, its note from
-a form asking "What is wrong with this look?", and `sources.look = { id, title, owner, ownerName }`; the Reports
+**Report this look** (spec/http "Moderation") sends the same report from the same form, without a screenshot or
+freeze, asking "What is wrong with this look?" (a note is needed), and `sources.look = { id, title, owner, ownerName }`; the Reports
 tab names the look and opens it. A reader that throws gives `{ unreadable }`; each
 piece is cut at 64,000 characters. Everything is scrubbed (`core/scrub.ts`): keys naming secrets blanked, IPs
 masked, URLs without query or fragment; the path has no query or hash; no cookies.

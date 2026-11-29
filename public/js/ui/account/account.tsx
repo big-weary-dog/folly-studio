@@ -2,13 +2,14 @@
 // email, so a lost password cannot be reset; the page says so.
 import '../../../css/pages.css';
 
-import { useEffect, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 
 import ACCOUNT from '../../../data/account.json' with { type: 'json' };
 import { api } from '../../api.ts';
-import { type Counting, deleting } from './delete.ts';
-import { confirmDialog, cx, Field, toast } from '../kit.tsx';
-import { leaveGuard, navigate, setTitle, user } from '../session.ts';
+import { deleting } from './delete.ts';
+import { cx, Field, toast } from '../kit.tsx';
+import { useLoad } from '../kit/load.ts';
+import { leaveGuard, navigate, user } from '../session.ts';
 
 /** A form's submit: its fields as text, the form reset when `run` succeeds, its error shown when not. */
 function useForm(run: (fields: Record<string, string>) => Promise<unknown>) {
@@ -19,7 +20,8 @@ function useForm(run: (fields: Record<string, string>) => Promise<unknown>) {
     setError('');
     setBusy(true);
     try {
-      if ((await run(Object.fromEntries(new FormData(form)) as Record<string, string>)) !== false) form.reset();
+      await run(Object.fromEntries(new FormData(form)) as Record<string, string>);
+      form.reset();
     } catch (err) { setError((err as Error).message); } finally { setBusy(false); }
   };
   return { error, busy, submit };
@@ -45,39 +47,31 @@ function PasswordForm() {
 }
 
 function DeleteForm() {
-  const [count, setCount] = useState<Counting>(null);
-  useEffect(() => {
-    api.looks('mine').then(({ looks: list = [] }) => setCount({ all: list.length,
-      shared: list.filter((l) => l.shared).length }), (err) => setCount({ error: (err as Error).message }));
-  }, []);
-  const now = deleting(count, user.value?.username ?? '');
+  const looks = useLoad(() => api.looks('mine').then(({ looks: list = [] }) => ({ all: list.length,
+    shared: list.filter((l) => l.shared).length })));
+  const now = deleting(looks.data ?? (looks.error ? { error: looks.error } : null));
   const { error, busy, submit } = useForm(async ({ password }) => {
-    if (!now.question) return false;
-    const ok = await confirmDialog(now.question, { title: 'Delete account', ok: 'Delete account', danger: true });
-    if (!ok) return false;
     await api.deleteAccount(password);
     leaveGuard.discard?.();
     user.value = null;
     toast('Your account was deleted.');
     await navigate('/login', { force: true, replace: true });
-    return true;
   });
   return (
     <form class="models-panel account-form account-danger" aria-labelledby="delete-h" onSubmit={submit}>
       <h2 id="delete-h">Delete account</h2>
       <p class="field-hint">This deletes your account and every look you made ({now.note}): shared looks leave the
-        gallery. Copies other people saved are theirs and stay.</p>
+        gallery. Copies other people saved are theirs and stay. This cannot be undone.</p>
       <Field label="Your password" stack>{(id) => <input id={id} name="password" type="password" required
         autocomplete="current-password" />}</Field>
       <p class="form-error" role="alert" hidden={!error}>{error}</p>
       <div class="models-actions">
         <button class={cx('btn danger', busy && 'busy')} type="submit" disabled={busy || !now.ready}>
-          Delete account…</button></div>
+          Delete account</button></div>
     </form>);
 }
 
 export function AccountPage() {
-  useEffect(() => setTitle('Account'), []);
   return (
     <div class="page account-page">
       <h1 class="page-title">Account</h1>

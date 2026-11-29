@@ -33,7 +33,7 @@ describe('routing', () => {
     assert.equal(where('/admin/light'), 'light {}');
     assert.equal(where('/admin'), '→ /admin/light');
     assert.equal(where('/admin/'), '→ /admin/light');
-    assert.deepEqual(resolve('/admin', '', true, true), { redirect: '/admin/baking' });   // a phone's
+    assert.deepEqual(resolve('/admin', '', true, true), { redirect: '/admin/stats' });   // a phone's
     assert.equal(where('/light'), '→ /gallery');
     assert.equal(where('/admin/reports', '', false), '→ /login?next=%2Fadmin%2Freports');
   });
