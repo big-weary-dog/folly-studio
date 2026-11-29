@@ -12,18 +12,22 @@ import type { Studio } from '../studio/store.ts';
 /** Ask for a name: the trimmed name, '' to unname (when `clear`), or undefined when cancelled. */
 function askName({ title, ok, value = '', text, clear = false }: { title: string, ok: string, value?: string,
   text: string, clear?: boolean }) {
-  return openDialog<string>({ title, className: 'name-dialog', body: (close) => {
-    const [name, setName] = useState(value);
-    return <form class="details-form" onSubmit={(e) => { e.preventDefault(); close(name.trim()); }}>
-      <p class="dialog-text">{text}</p>
-      <Field label="Name" stack>{(id) => <input id={id} type="text" value={name} maxlength={80} required={!clear}
-        autofocus placeholder="Before the drop rework" onInput={(e) => setName(e.currentTarget.value)} />}</Field>
-      <div class="dialog-actions">
-        <button class="btn ghost" type="button" onClick={() => close()}>Cancel</button>
-        <button class="btn primary" type="submit">{ok}</button>
-      </div>
-    </form>;
-  } });
+  return openDialog<string>({ title, className: 'name-dialog',
+    body: (close) => <NameForm ok={ok} value={value} text={text} clear={clear} close={close} /> });
+}
+
+function NameForm({ ok, value, text, clear, close }: { ok: string; value: string; text: string; clear: boolean;
+  close: (name?: string) => void }) {
+  const [name, setName] = useState(value);
+  return <form class="details-form" onSubmit={(e) => { e.preventDefault(); close(name.trim()); }}>
+    <p class="dialog-text">{text}</p>
+    <Field label="Name" stack>{(id) => <input id={id} type="text" value={name} maxlength={80} required={!clear}
+      autofocus placeholder="Before the drop rework" onInput={(e) => setName(e.currentTarget.value)} />}</Field>
+    <div class="dialog-actions">
+      <button class="btn ghost" type="button" onClick={() => close()}>Cancel</button>
+      <button class="btn primary" type="submit">{ok}</button>
+    </div>
+  </form>;
 }
 
 /** "Save a named version…": saves now (a version if what plays changed) and names the version the look is. */

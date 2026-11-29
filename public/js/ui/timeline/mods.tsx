@@ -9,6 +9,7 @@ import { flag } from '../kit/prefs.ts';
 import { macroUses, moveText } from '../globals/mod-uses.ts';
 import { openCard } from '../globals/open-card.ts';
 import type { Studio } from '../studio/store.ts';
+import { laneY } from './lane-drag.ts';
 import type { TimelineState } from './state.ts';
 
 const H = 30, PAD = 3, MAX_PTS = 3000;   // lane height, the room above and below the line (px), samples a lane
@@ -20,8 +21,7 @@ export function ModLanes({ st, tl }: { st: Studio; tl: TimelineState }) {
   const w = tl.contentW.value || 1, pps = tl.pps.value;
   // The curves, sampled about a pixel apart across what scrolls: again only when the look or the zoom changes.
   const curves = useMemo(() => {
-    const P = prepareLook(L), n = Math.min(MAX_PTS, Math.ceil(w)), y = (k: number) => (PAD + (1 - k) * (H - 2 * PAD))
-      .toFixed(1);
+    const P = prepareLook(L), n = Math.min(MAX_PTS, Math.ceil(w)), y = (k: number) => laneY(k, H, PAD).toFixed(1);
     return new Map(mods.map(([name]) => [name, Array.from({ length: n + 1 }, (_, i) => {
       const x = (i / n) * w;
       return `${x.toFixed(1)},${y(P.normAt(name, x / pps))}`;

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 
 import { describe, test } from 'vitest';
 
-import { resolve, safeNext } from '../public/js/ui/app.tsx';
+import { resolve, safeNext } from '../public/js/ui/router.ts';
 import { advanced, setAdvanced, user } from '../public/js/ui/session.ts';
 
 const where = (path: string, search = '', signedIn = true) => {

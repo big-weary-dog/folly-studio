@@ -69,19 +69,23 @@ export function PictureRow({ label, value, dflt, palette, help, put }: { label: 
 }
 
 function edit(label: string, pic: Picture, put: (v: Picture) => void) {
-  return openDialog({ title: label, className: 'picture-dialog', body: (close) => {
-    const [text, setText] = useState(() => JSON.stringify(pic, null, 1));
-    let parsed: unknown, problem = '';
-    try { parsed = JSON.parse(text); problem = pictureProblem(parsed); } catch { problem = 'not JSON yet.'; }
-    return <>
-      <textarea class="picture-text" spellcheck={false} rows={16} value={text} aria-label="Picture JSON"
-        onInput={(e) => setText(e.currentTarget.value)} />
-      <p class={cx('dialog-text', problem && 'error')} role="status">{problem || 'A picture.'}</p>
-      <div class="dialog-actions">
-        <button type="button" class="btn ghost" onClick={() => close()}>Cancel</button>
-        <button type="button" class="btn primary" disabled={!!problem}
-          onClick={() => { close(); put(parsed as Picture); }}>Apply</button>
-      </div>
-    </>;
-  } });
+  return openDialog({ title: label, className: 'picture-dialog', body: (close) => <PictureEdit pic={pic} put={put}
+    close={close} /> });
+}
+
+/** The picture's JSON, checked as it is typed; Apply only once it is a picture. */
+function PictureEdit({ pic, put, close }: { pic: Picture; put: (v: Picture) => void; close: () => void }) {
+  const [text, setText] = useState(() => JSON.stringify(pic, null, 1));
+  let parsed: unknown, problem = '';
+  try { parsed = JSON.parse(text); problem = pictureProblem(parsed); } catch { problem = 'not JSON yet.'; }
+  return <>
+    <textarea class="picture-text" spellcheck={false} rows={16} value={text} aria-label="Picture JSON"
+      onInput={(e) => setText(e.currentTarget.value)} />
+    <p class={cx('dialog-text', problem && 'error')} role="status">{problem || 'A picture.'}</p>
+    <div class="dialog-actions">
+      <button type="button" class="btn ghost" onClick={() => close()}>Cancel</button>
+      <button type="button" class="btn primary" disabled={!!problem}
+        onClick={() => { close(); put(parsed as Picture); }}>Apply</button>
+    </div>
+  </>;
 }

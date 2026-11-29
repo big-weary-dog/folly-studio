@@ -33,7 +33,7 @@ export function signedIn(me: Partial<Me>) {
 /** The active page's unsaved edits: whether there are any, and how to drop them. */
 export const leaveGuard: { isDirty?: () => boolean; discard?: () => void } = {};
 type Go = { replace?: boolean; force?: boolean };
-/** The shell's router (its go() set by app.tsx), and the address it shows. */
+/** The shell's router (its go() set by router.ts), and the address it shows. */
 export const router: { go: (to: string, o: Go) => Promise<void>; shown: string } = { go: async () => {}, shown: '' };
 export const here = () => location.pathname + location.search;
 
