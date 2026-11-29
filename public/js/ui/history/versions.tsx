@@ -9,10 +9,9 @@ import { cx, timeAgo, toast } from '../kit.tsx';
 import type { Studio } from '../studio/store.ts';
 import { rename, saveNamed } from './named.tsx';
 
-const quoted = (s: string) => `“${s.length > 48 ? `${s.slice(0, 47)}…` : s}”`;
 /** A version's name: its own, or how it was made. */
-export const nameOf = (v: VersionListed) => v.name ?? (v.how === 'ai' ? (v.ask ? `AI: ${quoted(v.ask)}` : 'An AI round')
-  : v.how === 'restore' ? `Restored version ${v.from ?? ''}` : v.how === 'import' ? 'Imported' : 'Saved');
+export const nameOf = (v: VersionListed) => v.name
+  ?? (v.how === 'restore' ? `Restored version ${v.from ?? ''}` : v.how === 'import' ? 'Imported' : 'Saved');
 const ROLES = ['low', 'body', 'accent', 'high'] as const;
 /** Up to 8 of a palette's colours, a role at a time. */
 function colours(palette: unknown) {
@@ -73,7 +72,8 @@ export function Versions({ st, open }: { st: Studio, open: boolean }) {
         <div class="version-text"><span class="version-name-t">Your work</span>
           <span class="version-meta">{st.dirty.value ? 'now · not saved' : 'now'}</span></div>
         {pv && <button type="button" class="btn small" onClick={() => st.back()}>Back</button>}</li>}
-      {list?.map((v) => <li class={cx('version', `h-${v.how}`, v.name && 'is-named', v.n === pv?.n && 'is-current')}>
+      {list?.map((v) => <li class={cx('version', `h-${v.how === 'ai' ? 'auto' : v.how}`, v.name && 'is-named',
+        v.n === pv?.n && 'is-current')}>
         <Strip colours={v.palette} />
         <div class="version-text">
           <span class="version-name-t" title={nameOf(v)}>{nameOf(v)}</span>

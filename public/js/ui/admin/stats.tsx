@@ -1,4 +1,4 @@
-// The Stats page, for admins (spec/http "Stats"): today's visits and requests, the last days', the slowest
+// The Stats page, for admins (spec/http "Stats"): each day's visits and requests, the slowest
 // requests, the work done in the last day, and the server's memory and load; counted since the server started.
 import '../../../css/pages.css';
 
@@ -20,7 +20,6 @@ export function StatsPage() {
   const [stats, setStats] = useState<ServerStats | null>(null), [error, setError] = useState('');
   const load = () => api.stats().then((s) => { setStats(s); setError(''); }, (e) => setError(e.message));
   useEffect(() => { setTitle('Stats'); void load(); }, []);
-  const today = stats?.days[0];
   return (
     <div class="page stats-page">
       <h1 class="page-title">Stats</h1>
@@ -29,10 +28,6 @@ export function StatsPage() {
         A visitor is a browser at an address, told apart each day without keeping either.</p>
       <Pending error={error} hidden={!!stats && !error} />
       {stats && <>
-        {!phone && <dl class="stats-tiles" aria-label="Today">
-          {COLUMNS.map(([key, text]) => <div key={key} class="stats-tile"><dt>{text}</dt>
-            <dd>{today?.[key] ?? 0}</dd></div>)}
-        </dl>}
         <section class="models-panel" aria-label="The server">
           <p class="field-hint">Up {took(stats.uptime)}, since {new Date(stats.startedAt).toLocaleString()}.
             Memory {mb(stats.memory.rss)} ({mb(stats.memory.heap)} in use by scripts); load {stats.load.toFixed(2)}.

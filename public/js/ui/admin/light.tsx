@@ -93,7 +93,7 @@ function Preview({ draft, set }: { draft: Light; set: (p: Partial<Light>) => voi
       value={Math.round(P[key] * 100)} set={(v) => edit({ [key]: v / 100 })} />}</Field>;
   return <section class="models-panel" aria-label="The previews">
     <p class="field-hint">The previews show each LED's light as the output curve gives it, unrounded, calibrated, then
-      these. They never change what the LEDs get.</p>
+      these.</p>
     <Field label="Exposure" class="end" hint={<p class="field-hint">The screen light of full drive. 85 % keeps the
       brightest LED below Playa's shoulder, so every level shows in proportion; more is brighter, and compresses
       the top.</p>}>{(id) => <Scrub id={id} min={e0 * 100} max={e1 * 100} step={5} unit="%"

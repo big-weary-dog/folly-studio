@@ -42,7 +42,7 @@ for (const width of [390, 1366]) {
     await dialog.getByRole('button', { name: 'Delete' }).click();
     await expect(card).toHaveCount(0);
 
-    await page.locator('.card', { hasText: 'Rose bloom' }).getByRole('link', { name: 'Open' }).click();
+    await page.locator('.card', { hasText: 'Rose bloom' }).getByRole('link', { name: 'Rose bloom' }).click();
     const notice = page.locator('.studio-notice');
     await expect(notice).toContainText('From the gallery');
     await shot('studio-delete');

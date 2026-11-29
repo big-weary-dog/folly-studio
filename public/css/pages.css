@@ -25,14 +25,8 @@
 .light-curve :is(th, td):not([scope]) { white-space: nowrap; }
 .light-page .models-actions { flex-wrap: wrap; }
 @media (max-width: 899px) { .light-curve { font-size: 11px; } .light-curve th, .light-curve td { padding: 4px 2px; } }
-/* The Stats page (js/ui/admin/stats.tsx, admins): today's counts as tiles, the days as a table of numbers. */
+/* The Stats page (js/ui/admin/stats.tsx, admins): the days as a table of numbers. */
 .stats-page { --tint: var(--sand); max-width: 780px; }
-.stats-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 10px;
-  margin: 20px 0 0; }
-.stats-tile { padding: 10px 14px; border: var(--came) solid var(--lead);
-  background: color-mix(in srgb, var(--tint) 6%, var(--night-1)); }
-.stats-tile dt { color: var(--text-3); font-size: 13px; }
-.stats-tile dd { margin: 2px 0 0; font-size: 26px; font-variant-numeric: tabular-nums; }
 .stats-scroll { margin-top: 20px; overflow-x: auto; }
 .stats-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
 .stats-table caption { padding-bottom: 6px; color: var(--text-3); text-align: start; }
@@ -80,6 +74,7 @@
   object-fit: contain; object-position: 50% 100%; }
 .card:hover .card-art.has-preview { filter: brightness(1.2); }
 .card-body { flex: 1; padding: 14px 16px 6px; }
+.card-body:last-child { padding-bottom: 16px; }
 .card-title { font-size: 18px; }
 .card-title a { display: block; padding: 2px 0; color: var(--text); text-decoration: none; }
 .card-title a:hover { color: var(--sand); }

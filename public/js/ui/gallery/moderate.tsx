@@ -1,12 +1,11 @@
-// Moderating the gallery (spec/http "Moderation"): a curator's Hide or Unhide on a card, and anyone's Report this
+// Moderating the gallery (spec/http "Moderation"): a curator's Hide or Unhide on a card, and an account's Report this
 // look, a short note sent through the bug reports (SPEC "Bug reports") naming the look.
 import { useState } from 'preact/hooks';
 
 import { api } from '../../api.ts';
 import type { Listed } from '../../../../shared/schemas/api.ts';
-import { canReport, snapshot } from '../bug-report/bug-report.tsx';
+import { snapshot } from '../bug-report/bug-report.tsx';
 import { openDialog, toast } from '../kit.tsx';
-import { user } from '../session.ts';
 
 const titleOf = (look: { title: string }) => look.title || 'Untitled look';
 
@@ -62,13 +61,9 @@ function ReportForm({ look, close }: { look: Listed; close: () => void }) {
   </form>;
 }
 
-/** Report this look: the form, or for guests and visitors, why it needs an account. */
+/** Report this look: the form (a card offers it only to those who may report). */
 export function ReportLook({ look }: { look: Listed }) {
   function open() {
-    if (!canReport(user.peek())) {
-      toast('Reporting a look needs an account. Log in or sign up to send a report.');
-      return;
-    }
     void openDialog({ title: `Report “${titleOf(look)}”`, className: 'report-dialog',
       body: (close) => <ReportForm look={look} close={() => close()} /> });
   }

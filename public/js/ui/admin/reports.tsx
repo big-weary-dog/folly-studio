@@ -30,8 +30,7 @@ export function ReportsPage({ query }: ViewProps) {
   return (
     <div class="page reports-page">
       <h1 class="page-title">Reports</h1>
-      <p class="lede">What people sent with F8 (or "Report a problem"). Workers read them with
-        <code> node tools/reports.ts list</code>.</p>
+      <p class="lede">What people sent with F8 (or "Report a problem").</p>
       {!list ? <Pending error={error} />
         : !list.length ? <p class="pane-hint">No reports yet.</p>
         : <ul class="report-list">{list.map((r) => <li key={r.id} class={cx('report-row', open === r.id && 'open')}>
