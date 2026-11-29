@@ -2,7 +2,8 @@
 // scrollbar that comes and goes is what made the timeline and the 3D view jump at each wrap). The new look's wrap moves
 // no box. A look with a module the Studio has no code for and one that throws as it plays (the page's library lacks
 // one module and has another throw): those two layers add nothing and say why on their cards; the rest keeps playing
-// through every loop, lit, every box still.
+// through every loop, lit, every box still. A clip's numbers: one typed and left by a click away (the ruler, an
+// empty lane) or a drag of the clip is kept, and Esc closes them.
 import { blankStudio, expect, signIn, signup, test } from './studio.js';
 
 test.use({ viewport: { width: 1366, height: 768 }, launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'],
@@ -84,6 +85,39 @@ test('the new look loops with the timeline open and nothing jumps', async ({ pag
   await page.waitForTimeout(5000);      // two wraps and more
   expect(await page.locator('.tp-time, .tp-clock').first().textContent()).toMatch(/\/ 0:02\.00/);
   expect(await boxes(), 'the timeline, the view pane and the 3D view hold still through the wraps').toHaveLength(1);
+});
+
+test('a clip keeps a number typed before a click away; Esc closes its numbers', async ({ page, studio }) => {
+  const { origin } = studio;
+  await signIn(page.context(), origin, await signup(origin, 'clipper'));
+  await blankStudio(page, origin);
+  await page.locator('.dock-tab', { hasText: 'Timeline' }).click();
+  await page.getByRole('button', { name: '+ Clip' }).click();
+  const numbers = page.getByRole('group', { name: 'Selected clip', exact: true }), fade = numbers.getByLabel('Fade in');
+  await expect(numbers).toBeVisible();
+  await fade.fill('1');
+  await page.locator('.tl-ruler').click();
+  await expect(numbers).toHaveCount(0);
+  await page.locator('.tl-clip').first().click();
+  await expect(fade).toHaveValue('1');
+  await fade.fill('2');
+  const lane = page.locator('.tl-row .tl-lane').first(), box = await lane.boundingBox();
+  const c = await page.locator('.tl-clip').first().boundingBox();
+  const left = c.x - box.x > box.x + box.width - c.x - c.width;
+  await lane.click({ position: { x: left ? 5 : box.width - 5, y: box.height / 2 } });   // the side the clip is not on
+  await expect(numbers).toHaveCount(0);
+  await page.locator('.tl-clip').first().click();
+  await expect(fade).toHaveValue('2');
+  await fade.fill('3');
+  const at = await page.locator('.tl-clip').first().boundingBox(), y = at.y + at.height - 3;   // under the fade handles
+  await page.mouse.move(at.x + at.width / 2, y);
+  await page.mouse.down();
+  await page.mouse.move(at.x + at.width / 2 + (left ? -20 : 20), y, { steps: 4 });   // toward the room
+  await page.mouse.up();
+  await expect(fade).toHaveValue('3');
+  await fade.focus();
+  await page.keyboard.press('Escape');
+  await expect(numbers).toHaveCount(0);
 });
 
 test('a looping look: broken layers say why, the rest plays on, nothing jumps', async ({ page, studio }, info) => {

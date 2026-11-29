@@ -1,6 +1,6 @@
-// The timeline's controls: length and tempo, snapping, zoom, adding a clip, importing a look, and the selected
-// clip's numbers (wide: in the dock's head, in place of length and tempo; phones: below the strips). "Import look…"
-// picks one of my looks or a gallery look to play after this one.
+// The timeline's controls in the dock's head: length and tempo, zoom, adding a clip, adding a look as a clip (one of
+// my looks or a gallery look, to play after this one), and in their place the selected clip's numbers, which Esc or
+// a click away from the clip closes.
 import { useEffect, useId, useState } from 'preact/hooks';
 
 import { api } from '../../api.ts';
@@ -13,7 +13,6 @@ import {
 } from './model.ts';
 import type { TimelineState } from './state.ts';
 
-const SNAPS = [['grid', 'Snap ¼ s'], ['beat', 'Snap beats'], ['off', 'No snap']];
 const show = (v?: number | null) => (v === null || v === undefined ? '' : String(Math.round(v * 1000) / 1000));
 type Props = { st: Studio; tl: TimelineState };
 
@@ -42,7 +41,7 @@ function AddClip({ st, tl }: Props) {
     disabled={!st.selected.value} onClick={() => tl.addClipAt(st.selected.peek(), tl.now())}>+ Clip</button>;
 }
 
-/** Wide: everything, the selected clip's numbers in place of the rest; phones: the look's and the view's tools. */
+/** The look's and the view's tools, or the selected clip's numbers in their place. */
 export function TimelineTools({ st, tl, inspector }: Props & { inspector?: boolean }) {
   const L = st.look.value;
   return (
@@ -60,26 +59,32 @@ export function TimelineTools({ st, tl, inspector }: Props & { inspector?: boole
             if (typed.trim() && !bpm) el.value = show(st.look.peek().bpm);
             else if (bpm !== (st.look.peek().bpm || null)) tl.setBpm(bpm);
           }} />
-        <button type="button" class="btn small tl-import" title="Import a look: play another look after this one"
-          onClick={() => importLookDialog(st, tl)}>Import look…</button>
       </span>
       <span class="tl-view-tools">
-        <select class="tl-snap" aria-label="Snapping" value={tl.snap.value}
-          onChange={(e) => tl.setSnap(e.currentTarget.value)}>
-          {SNAPS.map(([v, t]) => <option value={v} disabled={v === 'beat' && !L.bpm}>{t}</option>)}</select>
         <span class="tl-zoom" role="group" aria-label="Zoom">
           <Btn text="−" label="Zoom out (Ctrl+wheel)" onClick={() => tl.zoom(1 / 1.6)} />
           <Btn text="+" label="Zoom in (Ctrl+wheel)" onClick={() => tl.zoom(1.6)} />
           <Btn text="Fit" label="Fit the whole look" cls="tl-btn tl-fit" onClick={tl.zoomToFit} /></span>
         <AddClip st={st} tl={tl} />
+        <button type="button" class="btn small tl-import" title="Play another look's layers after this one"
+          onClick={() => importLookDialog(st, tl)}>Add a look as a clip…</button>
       </span>
-      {inspector && <Inspector st={st} tl={tl} />}
+      {inspector && tl.selected.value && <Inspector st={st} tl={tl} />}
     </div>);
 }
 
-/** The selected clip's numbers. */
-export function Inspector({ st, tl }: Props) {
-  const s = tl.selected.value, layer = st.selected.value;
+/** The selected clip's numbers, shown while a clip is selected. */
+function Inspector({ tl }: Props) {
+  const s = tl.selected.value;
+  const close = () => { const now = tl.selected.peek(); if (now) tl.selectClip(now.layer.id, null); };
+  useEffect(() => {   // a press away from the clip and its numbers closes them (the clips' lanes select themselves)
+    const away = (e: PointerEvent) => {
+      if (!(e.target as Element).closest?.('.tl-inspector, .tl-lane, .dialog, .toast')) close();
+    };
+    document.addEventListener('pointerdown', away);
+    return () => document.removeEventListener('pointerdown', away);
+  }, []);
+  if (!s) return null;
   type Time = 'start' | 'end' | 'fadeIn' | 'fadeOut';
   const edit = (key: Time) => (typed: string, el: HTMLInputElement) => {
     const now = tl.selected.peek();
@@ -88,24 +93,21 @@ export function Inspector({ st, tl }: Props) {
     if (next) tl.setClips(now.layer.id, next); else el.value = show(now.clip[key]);
   };
   const field = (key: Time, label: string) => <Num key={key} label={label} keep min={0} max={MAX_DURATION}
-    step={0.05} title={`${label}, in seconds`} value={s ? s.clip[key] : null} disabled={!s} commit={edit(key)} />;
+    step={0.05} title={`${label}, in seconds`} value={s.clip[key]} commit={edit(key)} />;
   return (
-    <div class={cx('tl-inspector', !s && 'none')} role="group" aria-label="Selected clip">
-      <span class="tl-clip-name">{s ? `${s.layer.title || 'Layer'} · clip ${s.index + 1}/${s.layer.clips?.length}`
-        : layer ? `${layer.title || 'Layer'}: tap a clip to edit it` : 'No layer selected'}</span>
+    <div class="tl-inspector" role="group" aria-label="Selected clip"
+      onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); close(); } }}>
+      <span class="tl-clip-name">{`${s.layer.title || 'Layer'} · clip ${s.index + 1}/${s.layer.clips?.length}`}</span>
       {field('start', 'Start')}{field('end', 'End')}{field('fadeIn', 'Fade in')}{field('fadeOut', 'Fade out')}
-      <select class="tl-transition" aria-label="How the fades show" title="How the fades show" disabled={!s}
-        value={s ? transitionKey(s.clip) : 'fade'} onChange={(e) => {
+      <select class="tl-transition" aria-label="How the fades show" title="How the fades show"
+        value={transitionKey(s.clip)} onChange={(e) => {
           const now = tl.selected.peek();
           if (now) tl.setClips(now.layer.id, setTransition(now.layer.clips || [], now.index, e.currentTarget.value));
         }}>
         <option value="fade">Fade</option>
         {WIPES.map((d) => <option value={`wipe:${d}`}>{`Wipe ${optionText(d, [...WIPES])}`}</option>)}
       </select>
-      <Btn text="Remove" label="Remove this clip (Delete)" cls="tl-btn tl-del" disabled={!s}
-        onClick={tl.removeSelected} />
-      <Btn text="Done" label="Done with this clip (Esc)" cls="tl-btn tl-done" disabled={!s}
-        onClick={() => { if (s) tl.selectClip(s.layer.id, null); }} />
+      <Btn text="Remove" label="Remove this clip (Delete)" cls="tl-btn tl-del" onClick={tl.removeSelected} />
     </div>);
 }
 
@@ -114,7 +116,7 @@ const SCOPES = { mine: 'My looks', gallery: 'Gallery' } as const;
 /** The picker; this look is listed last (importing it repeats it). */
 function importLookDialog(st: Studio, tl: TimelineState) {
   const currentId = st.look.peek().id, cache = new Map<string, Listed[]>();
-  return openDialog<boolean>({ title: 'Import a look', className: 'import-dialog', body: (close) => {
+  return openDialog<boolean>({ title: 'Add a look as a clip', className: 'import-dialog', body: (close) => {
     const [scope, setScope] = useState<keyof typeof SCOPES | null>(null);
     const [list, setList] = useState<Listed[] | string>('Loading…'), [status, setStatus] = useState('');
     /** An API call → its result, or null after saying why. */
