@@ -4,13 +4,11 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
 import { type FlashSettings, Login, Signup } from '../shared/schemas/api.ts';
-import { perAccount } from './account-limit.ts';
 import { accountRoutes } from './api-account.ts';
 import { peopleRoutes } from './api-people.ts';
 import { lightRoutes } from './api-light.ts';
 import { bakingRoutes } from './baking.ts';
 import { reportRoutes } from './api-reports.ts';
-import { tourRoutes } from './api-tour.ts';
 import { lookRoutes } from './api-looks.ts';
 import { type Auth, COOKIE_NAME, SESSION_TTL_MS, sessionHook } from './auth.ts';
 import { type createBakeQueue, removeFrames } from './bake.ts';
@@ -19,7 +17,8 @@ import { framesRoutes } from './frames-http.ts';
 import type { LightStore } from './light.ts';
 import type { Reports } from './reports/store.ts';
 import type { createPreviews } from './previews/index.ts';
-import { adminsDeclared, checkMutation, forAnyone, HttpError, type Log, parse, routes, sendJson } from './http.ts';
+import { adminsDeclared, checkMutation, forAnyone, type Log, parse, routes, sendJson } from './http.ts';
+import { limiter, perAccount, type RateLimits, TOO_MANY_TRIES, tooMany } from './rate-limit.ts';
 import type { RigName } from '../shared/schemas/rig.ts';
 import type { createLoaders } from './static.ts';
 import type { Store } from './store.ts';
@@ -30,7 +29,7 @@ type Stored = NonNullable<ReturnType<Auth['authenticate']>>['user'];
 export function apiRoutes(o: { store: Store, auth: Auth, log: Log,
   loaders: ReturnType<typeof createLoaders>, framesDir: string,
   bakes: ReturnType<typeof createBakeQueue>, frames: ReturnType<typeof createFramesCache>, secureCookies?: boolean,
-  rateLimit?: { max?: number, ipMax?: number, windowMs?: number, writeMax?: number },
+  rateLimit?: RateLimits,
   flash: FlashSettings, previews?: ReturnType<typeof createPreviews>, reports: Reports,
   build: string, tail: () => unknown[], light: LightStore, rig?: RigName,
   baking?: Parameters<typeof bakingRoutes>[0], stats?: Parameters<typeof routes>[1],
@@ -49,17 +48,16 @@ export function apiRoutes(o: { store: Store, auth: Auth, log: Log,
       const name = (req.body as { username?: unknown } | undefined)?.username;
       return typeof name === 'string' ? name.trim().toLowerCase().slice(0, 64) : '';
     };
-    const window = { timeWindow: limits.windowMs };
-    const perIp = api.createRateLimit({ ...window, max: limits.ipMax, keyGenerator: (req) => req.ip });
-    const perName = api.createRateLimit({ ...window, max: limits.max,
-      keyGenerator: (req) => `${req.ip}|${nameOf(req)}` });
+    const { windowMs } = limits;
+    const perIp = limiter(api, { windowMs, max: limits.ipMax, key: (req) => req.ip });
+    const perName = limiter(api, { windowMs, max: limits.max, key: (req) => `${req.ip}|${nameOf(req)}` });
     /** Sign up or log in: a fresh session replaces any old one. */
     const signIn = (status: number, run: (req: FastifyRequest) => Promise<Stored>) => async (req: FastifyRequest,
       reply: FastifyReply) => {
       const [ip, name] = [await perIp(req), await perName(req, { increment: false })];
       const wait = !ip.isAllowed && ip.isExceeded ? ip.ttlInSeconds
         : !name.isAllowed && name.remaining === 0 ? name.ttlInSeconds : 0;
-      if (wait) throw new HttpError(429, 'Too many attempts. Try again in a minute.', { 'Retry-After': `${wait}` });
+      if (wait) throw tooMany(TOO_MANY_TRIES, wait);
       const user = await run(req).catch(async (err) => { await perName(req); throw err; });
       auth.logout(req.cookies[COOKIE_NAME]);
       reply.setCookie(COOKIE_NAME, auth.createSession(user), cookie(SESSION_TTL_MS / 1000)).code(status);
@@ -82,7 +80,6 @@ export function apiRoutes(o: { store: Store, auth: Auth, log: Log,
         reply.setCookie(COOKIE_NAME, '', cookie(0));
         return { ok: true };
       }, { public: true }],
-      ...tourRoutes({ store }),
       ...accountRoutes(api, { ...removal, limit: { max: limits.max, windowMs: limits.windowMs },
         clearCookie: (reply) => reply.setCookie(COOKIE_NAME, '', cookie(0)) }),
       ...peopleRoutes(removal),

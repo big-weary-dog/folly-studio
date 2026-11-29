@@ -3,16 +3,16 @@
 // server's event loop and its thread pool stay free for requests. Jobs: wire (<dir>/<n>.br chunks, then
 // manifest.json) and gzip (the chunk for a client without br).
 
-import { createHash } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { parentPort, workerData } from 'node:worker_threads';
 
-import { writeAtomic } from './bake.ts';
+import { writeFileAtomic } from './atomic-file.ts';
 import { parseFseq } from './frames.ts';
 import { CHUNK_FRAMES, encodeWire, gzipChunk } from './frames-wire.ts';
 import { inflateBlock } from './fseq-codec.ts';
+import { sha256 as hashOf } from './hash.ts';
 
 try {
   os.setPriority(Number(workerData?.nice) || 0);
@@ -21,7 +21,7 @@ try {
 /** A look's stored frames, parsed, if they are still the bake's (same SHA-256). */
 async function readFrames(file: string, sha256: string, maxBytes: number) {
   const bytes = await fs.readFile(file);
-  if (createHash('sha256').update(bytes).digest('hex') !== sha256) throw new Error(`${file} changed`);
+  if (hashOf(bytes) !== sha256) throw new Error(`${file} changed`);
   return parseFseq(bytes, { maxBytes, decompress: inflateBlock });
 }
 
@@ -34,14 +34,14 @@ const JOBS = {
     progress({ done: 0, chunks });
     await fs.mkdir(dir, { recursive: true });
     const manifest = await encodeWire(parsed, { hash, quality, sync: true, onChunk: async (n, bytes) => {
-      await writeAtomic(path.join(dir, `${n}.br`), bytes);
+      await writeFileAtomic(path.join(dir, `${n}.br`), bytes);
       progress({ done: n + 1, chunks });
     } });
-    await writeAtomic(path.join(dir, 'manifest.json'), JSON.stringify(manifest));
+    await writeFileAtomic(path.join(dir, 'manifest.json'), JSON.stringify(manifest));
     return { frames: parsed.frameCount, bytes: manifest.bytes, raw: parsed.data.length };
   },
   async gzip({ br, channels, out }: { br: string, channels: number, out: string }) {
-    await writeAtomic(out, await gzipChunk(await fs.readFile(br), channels, { sync: true }));
+    await writeFileAtomic(out, await gzipChunk(await fs.readFile(br), channels, { sync: true }));
   },
 };
 

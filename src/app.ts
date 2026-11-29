@@ -21,6 +21,7 @@ import { createLightStore } from './light.ts';
 import { libraryRefs } from './library-refs.ts';
 import { rigFileOf, rigOf } from './rig-choice.ts';
 import { createPreviews } from './previews/index.ts';
+import type { RateLimits } from './rate-limit.ts';
 import { frontView } from './previews/motion.ts';
 import { playaCamera } from './previews/playa.ts';
 import { createRenderBox } from './render-box.ts';
@@ -37,14 +38,16 @@ const MAX_BODY = 256 * 1024;
 
 type Options = { config?: Config, dataDir?: string, publicDir?: string, distDir?: string,
   curators?: string | string[], admins?: string | string[], secureCookies?: boolean, trustProxy?: boolean, log?: Log,
-  rateLimit?: { max?: number, ipMax?: number, windowMs?: number, writeMax?: number }, scrypt?: Cost,
+  rateLimit?: RateLimits, scrypt?: Cost,
   framesQuality?: number, framesMaxBytes?: number, renderBox?: Parameters<typeof createBakeQueue>[0]['box'],
   flash?: FlashSettings, previews?: string, rig?: RigName,
   reports?: { keep?: number, maxBytes?: number, days?: number } };
 
 /**
  * The server. `config`: the settings (src/config.ts; default: the environment's), the default of every option below
- * that names one. `renderBox` stands in for createRenderBox() (STUDIO_BAKE_*) in tests;
+ * that names one; curators, admins, secureCookies, trustProxy, framesQuality and framesMaxBytes default to
+ * STUDIO_CURATORS, _ADMINS, _SECURE_COOKIES, _TRUST_PROXY, _FRAMES_BROTLI_QUALITY and _FRAMES_MAX_BYTES.
+ * `renderBox` stands in for createRenderBox() (STUDIO_BAKE_*) in tests;
  * `publicDir`: the sources (the library, the rig); `distDir`: the app as Vite built it, served as static files.
  * `trustProxy`: one proxy in front (a tunnel): the client's address and host are the ones it forwards. `flash`: the
  * flash check's settings (default: flashSettings(config));
@@ -55,9 +58,10 @@ export async function createServer(opts: Options = {}) {
   const config = opts.config ?? configOf(process.env);
   const {
     dataDir = DEFAULT_DATA_DIR, publicDir = DEFAULT_PUBLIC_DIR, distDir = DEFAULT_DIST_DIR,
-    curators = [], admins = [], secureCookies = false, rateLimit, trustProxy = false,
-    renderBox, framesQuality, framesMaxBytes, scrypt,
-    flash = flashSettings(config),
+    curators = config.STUDIO_CURATORS ?? [], admins = config.STUDIO_ADMINS ?? [],
+    secureCookies = config.STUDIO_SECURE_COOKIES ?? false, trustProxy = config.STUDIO_TRUST_PROXY ?? false,
+    framesQuality = config.STUDIO_FRAMES_BROTLI_QUALITY || undefined, framesMaxBytes = config.STUDIO_FRAMES_MAX_BYTES,
+    rateLimit, renderBox, scrypt, flash = flashSettings(config),
   } = opts;
   // Its last warn and error lines go with each bug report.
   const log = keepTail(opts.log ?? createLog());

@@ -54,7 +54,7 @@ export function ModLanes({ st, tl }: { st: Studio; tl: TimelineState }) {
             <span class="tl-mod-said">{said}</span></button>
           <div class="tl-lane tl-mod-lane">
             <svg class="tl-auto-svg" width={w} height={H} viewBox={`0 0 ${w} ${H}`} role="img"
-              aria-label={`${name} over the show: ${moveText(m.mod!)}`}>
+              aria-label={`${name} over the look: ${moveText(m.mod!)}`}>
               <polyline class="tl-mod-line" points={curves.get(name) ?? ''} /></svg></div>
         </div>;
       })}

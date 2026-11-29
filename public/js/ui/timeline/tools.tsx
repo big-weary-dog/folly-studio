@@ -5,7 +5,7 @@ import { useEffect, useId, useState } from 'preact/hooks';
 
 import { api } from '../../api.ts';
 import type { Listed } from '../../../../shared/schemas/api.ts';
-import { cx, openDialog } from '../kit.tsx';
+import { cx, openDialog, titleOf } from '../kit.tsx';
 import type { Studio } from '../studio/store.ts';
 import { optionText } from '../params/bindings.ts';
 import {
@@ -151,7 +151,7 @@ function importLookDialog(st: Studio, tl: TimelineState) {
             + `${look.id === currentId ? ' · this look (saved version)' : ''}`
             + `${scope === 'gallery' && look.ownerName ? ` · by ${look.ownerName}` : ''}`;
           return <li><button type="button" class="library-item" onClick={() => pick(look)}>
-            <span class="library-title">{look.title || 'Untitled look'}</span>
+            <span class="library-title">{titleOf(look)}</span>
             <span class="library-summary">{meta}</span></button></li>;
         })}</ul>
       <p class="import-status" role="status">{status}</p>

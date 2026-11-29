@@ -59,7 +59,7 @@ test('restored and failed bakes keep verification order when the host wall clock
   await f.queue.idle();
   const restored = f.looks.get('a').bake;
   assert.ok(restored.checkedAt > first.checkedAt, 'restored bytes are checked later');
-  assert.ok(failedBake('render-box', 'broken box').checkedAt > restored.checkedAt);
+  assert.ok(failedBake('broken box').checkedAt > restored.checkedAt);
 });
 
 test('rebakes, adoption and restore analyse reused bytes with current light and flash settings (H1)', async () => {
@@ -157,13 +157,13 @@ test('a box reporting layer errors cannot pass, even with ok:true or a flash ove
   assert.equal(b.ok, false);
   assert.equal(b.status, 'failed');
   assert.match(reviewBlocker(f.looks.get('a'), { override: 'approved' }), /failed/);
-  assert.equal(checkFrames(bytes(), { source: 'render-box', rig, seconds,
+  assert.equal(checkFrames(bytes(), { rig, seconds,
     boxStats: cleanBoxStats({ ok: false }) }).bake.ok, true, 'the box cannot decide the trusted result');
 });
 
 test('structurally valid frames must match requested count, step and all channels (M6)', () => {
   for (const shape of [{ frames: 1 }, { stepMs: 255 }, { ranges: [[0, 29]] }]) {
-    const out = checkFrames(bytes(shape), { source: 'render-box', rig, seconds });
+    const out = checkFrames(bytes(shape), { rig, seconds });
     assert.equal(out.bake.ok, false);
     assert.equal(out.bake.status, 'failed');
     assert.equal(out.frames, undefined);

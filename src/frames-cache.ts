@@ -18,7 +18,8 @@ import type { Jobs } from './frames-worker.ts';
 import type { Logger } from './http.ts';
 import type { Store, StoredLook } from './store.ts';
 
-const HASH = /^[0-9a-f]{32}$/;
+/** A wire folder's name (wireHash). */
+export const HASH = /^[0-9a-f]{32}$/;
 const DEFAULT_FRAMES_MAX_BYTES = 2 * 1024 ** 3;
 const TOUCH_MS = 10 * 60_000;
 const MIN_GAP_MS = 5000; // between two looks at the whole folder
@@ -185,7 +186,7 @@ export function createFramesDisk({ framesDir, store, maxBytes = DEFAULT_FRAMES_M
       const sha = shaOf(look)!;
       const g = groups.get(sha) ?? { sha, looks: [], bytes: 0, lastUsed: used.get(sha) ?? 0, keep: inUse.has(sha) };
       g.looks.push(look.id);
-      g.keep ||= look.reviewed === true || look.bake!.source !== 'render-box';
+      g.keep ||= look.reviewed === true;
       groups.set(sha, g);
     }
     const byLook = new Map([...groups.values()].flatMap((g) => g.looks.map((id) => [`${id}.fseq`, g])));

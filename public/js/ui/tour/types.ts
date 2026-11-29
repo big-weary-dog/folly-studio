@@ -1,34 +1,26 @@
 // What a tutorial path is (spec/studio "Tutorial"): plain data, steps that wait on what the Studio shows.
 import { tourName, type TourView } from './view.ts';
 
-/** What a step reads: the Studio (null on other pages), the page's path, and the controls the tour points at. */
-export type Ctx = { v: TourView | null; page: string; el: (name: string) => Element | null };
+/** What a step reads: the Studio (null on other pages). */
+export type Ctx = { v: TourView | null };
 
 export type Step = {
   id: string;
   title: string;
-  /** One instruction. `{preset:x}`, `{module:x}` and `{param:x.key}` are the library's names for its entry `x` and
-   * its param `key`, so a rename in the library changes the text. */
+  /** One instruction. `{param:x.key}` is the library's label for param `key` of its entry `x`, so a rename in the
+   * library changes the text. */
   text: string;
-  /** The page it happens on (a path prefix); the card offers to go there. */
-  page?: string;
   /** Where to point, by `data-tour` name, outermost first: the ring goes to the last one on screen. */
   anchor: string[] | ((c: Ctx) => string[]);
-  /** What `done` compares against, read when the step starts. */
-  begin?: (c: Ctx) => unknown;
-  done: (c: Ctx, base: unknown) => boolean;
-  /** The value against its goal, shown as a meter. */
-  progress?: (c: Ctx) => { now: number; goal: number } | null;
-  /** The part being worked on, by `data-tour` name, when it is more than the control sits in (the list a drag runs
-   * along): kept clear while the ring is inside it. */
-  area?: string;
+  /** Whether the Studio shows the step's goal; `memo` is the step's own, fresh each time it opens. */
+  done: (c: Ctx, memo: Record<string, unknown>) => boolean;
   /** Wait for Next even once done (a step to read, the last one). */
   next?: boolean;
 };
 
 export type Path = {
-  id: string; title: string; about: string;
-  /** Where it starts: the blank Studio or its practice look (`/studio?tour=<id>`). */
+  id: string; title: string;
+  /** Where it starts: its practice look (`/studio?tour=<id>`). */
   start: string; steps: Step[];
 };
 
@@ -51,11 +43,9 @@ export const on = (slug: string, ref: string | null, ...names: string[]) => (c: 
 /** A pick's tokens (a colour param's value). */
 export const tokens = (x: unknown) => (typeof x === 'string' ? x.split(/\s+/) : []);
 /** A step done once `first` has held and then `then` holds: a switch off and on again, pause then play. */
-export const twice = (first: (c: Ctx) => boolean, then: (c: Ctx) => boolean): Pick<Step, 'begin' | 'done'> => ({
-  begin: () => ({ seen: false }),
-  done: (c, b) => {
-    const was = b as { seen: boolean };
-    if (!was.seen && first(c)) was.seen = true;
-    return was.seen && then(c);
+export const twice = (first: (c: Ctx) => boolean, then: (c: Ctx) => boolean): Pick<Step, 'done'> => ({
+  done: (c, memo) => {
+    if (first(c)) memo.seen = true;
+    return !!memo.seen && then(c);
   },
 });

@@ -94,7 +94,7 @@ function ViewTools({ pv }: { pv: Preview }) {
       onClick={() => pv.setGhost(!pv.ghost.peek())}>Show unlit</button>
     <button type="button" class="view-btn venue-btn" title="Show the venue round the rig: walls, walkways, ground"
       aria-pressed={pv.venue.value} onClick={() => pv.setVenue(!pv.venue.peek())}>Venue</button>
-    <div class="view-modes" role="group" aria-label="Render style">
+    <div class="view-modes" role="group" aria-label="View style">
       <button type="button" class="view-btn leds-btn" aria-pressed={leds} onClick={() => pv.setMode(leds ? 'playa'
         : 'points')} title="Every LED a point of light, in its exact colour: the lightest view">LEDs</button>
       <button type="button" class="view-btn quality-btn" hidden={leds} onClick={pv.nextQuality}

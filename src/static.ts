@@ -29,6 +29,10 @@ export const CACHE_PAGE = 'no-cache';
 export const CACHE_ASSET = 'public, max-age=300, must-revalidate';
 // The URL names the content (its hash), so a copy never goes stale.
 export const CACHE_IMMUTABLE = 'public, max-age=31536000, immutable';
+// What only the signed-in person may see, never in a shared cache: content-named, revalidated, or not kept.
+export const CACHE_PRIVATE_IMMUTABLE = 'private, max-age=31536000, immutable';
+export const CACHE_PRIVATE = 'private, no-cache';
+export const CACHE_PRIVATE_NONE = 'private, no-store';
 const PATTERN_WORKER = /^assets\/sandbox-worker-[\w-]+\.js$/; // the pattern worker (sandbox-worker.ts)
 
 /** serveApp(app, { distDir, log }): dist/ at /, the shell for SPA routes, 404 and 405 for the rest. */

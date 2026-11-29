@@ -29,10 +29,7 @@ if (!['127.0.0.1', 'localhost', '::1'].includes(host)) {
 const dataDir = path.resolve(c.STUDIO_DATA || path.join(here, 'data'));
 
 const app = await createServer({ config: c, dataDir, publicDir: path.join(here, 'public'),
-  distDir: path.join(here, 'dist'), curators: c.STUDIO_CURATORS || '', admins: c.STUDIO_ADMINS || '',
-  secureCookies: c.STUDIO_SECURE_COOKIES ?? false,
-  trustProxy: c.STUDIO_TRUST_PROXY ?? false, framesQuality: c.STUDIO_FRAMES_BROTLI_QUALITY || undefined,
-  framesMaxBytes: c.STUDIO_FRAMES_MAX_BYTES }).catch((err) => {
+  distDir: path.join(here, 'dist') }).catch((err) => {
   if (!(err instanceof DataLockedError)) throw err;
   console.error(`[studio] not started: ${err.message}`);
   process.exit(1);
