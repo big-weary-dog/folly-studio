@@ -1,6 +1,5 @@
 /* The timeline (js/ui/timeline*.tsx), loaded with the Studio: clips are small panes of their layer's
    glass (by blend: add amber, over cobalt, max ruby, multiply violet), the playhead a lit string. */
-.studio .pane-time { display: none; }
 /* SVG automation is static between edits; a vertical gradient also shades sloping segments. */
 .tl-auto-svg { --auto-high: var(--emerald); --auto-low: var(--amber); }
 .tl-auto-high { stop-color: var(--auto-high); }
@@ -25,8 +24,7 @@ g:hover > .tl-auto-val { display: inline; }
   .studio[data-dock=timeline] .tl-body { flex: 1; }
   .tl-body > .tl { flex: 1; min-height: 0; }
   .tl-body .tl-scroll { flex: 1; max-height: none; }
-  .studio.code-collapsed .tl-body, .studio.code-collapsed .dock-tools { display: none; }
-  .studio[data-dock=timeline] .dock-issue:not([hidden]) { display: inline-flex; }
+  .studio.dock-folded .tl-body, .studio.dock-folded .dock-tools { display: none; }
   .studio[data-dock=timeline] .dock-head { min-height: 36px; }
 }
 .tl { --tl-row: 22px; --tl-ruler: 16px; --tl-tick: #4d4258; position: relative; display: flex; flex-direction: column;
@@ -120,7 +118,7 @@ g:hover > .tl-auto-val { display: inline; }
 .tl-clip-name { max-width: 170px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; }
 .tl-clip-name, .tl-btn { white-space: nowrap; }
 .tl-del { color: #ffb3c3; }
-.tl[data-mode=wide] .tl-inspector.none, .dock-tools .tl-inspector.none { display: none; }
+.dock-tools .tl-inspector.none { display: none; }
 /* In the dock, a selected clip's numbers take the place of the other tools. */
 .dock-tools .tl-tools.has-clip > :not(.tl-inspector) { display: none; }
 /* The dock's head is narrow: labels go first, then the import button's words. */
@@ -141,38 +139,3 @@ g:hover > .tl-auto-val { display: inline; }
 .import-list { max-height: 50vh; overflow: auto; }
 .import-status { color: #ffb3c3; font-size: 13.5px; min-height: 1.5em; margin-top: 8px; }
 
-/* phones: the Time tab, strips of glass and the selected clip's numbers */
-@media (max-width: 899px) {
-  .studio[data-tab=time] .pane-viewer { height: 40dvh; min-height: 220px; }
-  .studio .pane-time { order: 4; flex: 1 1 0; min-height: 0; border: 0; }
-  .studio[data-tab=time] .pane-time { display: flex; }
-  .studio .tl-body { display: none; }
-  .time-body { padding: 0 0 24px; }
-  .tl[data-mode=narrow] .tl-scroll { max-height: none; overflow: visible; margin: 4px 12px 0; background: none; }
-  .tl[data-mode=narrow] .tl-head-row { position: static; background: none; box-shadow: none; }
-  .tl[data-mode=narrow] .tl-corner { display: none; }
-  .tl[data-mode=narrow] .tl-row { flex-direction: column; height: auto; border: 0; padding-bottom: 6px; }
-  .tl[data-mode=narrow] .tl-name { position: static; width: auto; min-height: 44px; padding: 4px 2px; border: 0;
-    background: none; font-size: 13.5px; }
-  .tl[data-mode=narrow] .tl-row.selected .tl-name { background: none; box-shadow: none; color: var(--sand); }
-  .tl[data-mode=narrow] .tl-lane { height: 52px; width: 100%; background-color: var(--night-0);
-    border: var(--came-s) solid var(--lead); }
-  .tl[data-mode=narrow] .tl-row.selected .tl-lane { box-shadow: 0 0 0 1px color-mix(in srgb, var(--blend) 60%, #0000); }
-  .tl[data-mode=narrow] .tl-clip { top: 2px; bottom: 2px; cursor: pointer; touch-action: manipulation; }
-  .tl[data-mode=narrow] .tl-ruler { touch-action: pan-y; }   /* taps only: let the page scroll */
-  .tl[data-mode=narrow] .tl-clip::before, .tl[data-mode=narrow] .tl-clip::after, .tl[data-mode=narrow] .tl-fh,
-    .tl[data-mode=narrow] .tl-view-tools { display: none; }
-  .tl[data-mode=narrow] .tl-tools { flex-wrap: wrap; gap: 10px 14px; padding: 10px 12px;
-    border-bottom: var(--came) solid var(--lead); }
-  .tl[data-mode=narrow] .tl-look-tools { flex-wrap: wrap; gap: 10px; }
-  .tl[data-mode=narrow] input.tl-num { width: 76px; font-size: 16px; }
-  .tl[data-mode=narrow] .tl-tools input.tl-num { width: 66px; }
-  .tl[data-mode=narrow] select.tl-snap { font-size: 15px; }
-  .tl[data-mode=narrow] .btn.small, .tl[data-mode=narrow] .tl-btn { font-size: 14px; }
-  .tl[data-mode=narrow] .tl-inspector { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px;
-    margin: 6px 12px 0; padding: 12px; background: color-mix(in srgb, var(--violet) 7%, var(--night-1));
-    border: var(--came) solid var(--lead); box-shadow: var(--bevel); }
-  .tl[data-mode=narrow] .tl-inspector .tl-field { justify-content: space-between; }
-  .tl[data-mode=narrow] .tl-clip-name { grid-column: 1 / -1; max-width: none; font-size: 13.5px; }
-  .tl[data-mode=narrow] .tl-inspector.none .tl-field { opacity: .5; }
-}

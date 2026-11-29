@@ -3,17 +3,17 @@
    Phones: the view on top, the panes under it as tabs. */
 body[data-view=studio] { --side-w: clamp(340px, 25vw, 480px); --drawer-w: 0px; overflow: hidden; }
 .view-studio { height: calc(100dvh - var(--header-h)); }
-.studio { --code-h: 36%; position: relative; height: 100%; display: grid; background: var(--lead);
+.studio { --dock-h: 36%; position: relative; height: 100%; display: grid; background: var(--lead);
   grid-template-columns: minmax(0, 1fr) var(--drawer-w) var(--side-w);
   /* the dock: one height on every tab, at least 220px, leaving the 3D view room */
-  grid-template-rows: auto auto minmax(0, 1fr) 5px min(max(220px, var(--code-h)), calc(100% - 260px));
+  grid-template-rows: auto auto minmax(0, 1fr) 5px min(max(220px, var(--dock-h)), calc(100% - 260px));
   grid-template-areas: "bar drawer side" "notice drawer side" "viewer drawer side" "split drawer side"
-    "code drawer side";
+    "dock drawer side";
 }
 /* a drawer open (drawer.tsx) takes its column, the full height: the 3D view and the dock shrink beside it */
 .studio:has(> .drawer-slot > .drawer) { --drawer-w: clamp(340px, 24vw, 420px); }
-.studio.code-collapsed { grid-template-rows: auto auto minmax(0, 1fr) 0 auto; }
-.studio.code-collapsed .splitter { display: none; }
+.studio.dock-folded { grid-template-rows: auto auto minmax(0, 1fr) 0 auto; }
+.studio.dock-folded .splitter { display: none; }
 .studio.resizing { cursor: row-resize; user-select: none; }
 .studio-bar { grid-area: bar; }
 .studio-notice { grid-area: notice; }
@@ -23,8 +23,8 @@ body[data-view=studio] { --side-w: clamp(340px, 25vw, 480px); --drawer-w: 0px; o
   border-left: var(--came) solid var(--lead); }
 .pane-layers { --tint: var(--amber); flex: 0 1 auto; max-height: 68%; }
 .pane-params { --tint: var(--dust); flex: 1 1 0; border-top: var(--came) solid var(--lead); }
-.pane-code { grid-area: code; --tint: var(--cobalt-t); border-top: var(--came) solid var(--lead); }
-.studio[data-dock=timeline] .pane-code { --tint: var(--violet); }
+.pane-dock { grid-area: dock; --tint: var(--cobalt-t); border-top: var(--came) solid var(--lead); }
+.studio[data-dock=timeline] .pane-dock { --tint: var(--violet); }
 .studio .studio-tabs, .studio .pane-look, .studio .view-compact, .studio .narrow-only { display: none; }
 .studio, .side, .pane-body, .layer, .param, .chain-row, .tree-row { position: relative; }
 .studio-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 6px 14px;
@@ -53,8 +53,6 @@ body[data-view=studio] { --side-w: clamp(340px, 25vw, 480px); --drawer-w: 0px; o
 .pane-title, .dock-tab { display: flex; align-items: center; gap: 8px; color: var(--sand); font-size: 11.5px;
   font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
 .pane-title::before, .look-h::before { --q: 9px; }
-.pane-sub { flex: 1; min-width: 0; color: var(--text-3); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis;
-  white-space: nowrap; }
 .pane-tools { margin-left: auto; display: flex; align-items: center; gap: 2px; }
 .pane-body { flex: 1; min-height: 0; overflow: auto; padding: 10px 12px; scrollbar-width: thin;
   scrollbar-color: var(--night-4) transparent; }
@@ -116,19 +114,12 @@ body[data-view=studio] { --side-w: clamp(340px, 25vw, 480px); --drawer-w: 0px; o
 .dock-tab { --arch: 11px; padding: 6px 14px 0; color: var(--text-3); background: none; border: 0; cursor: pointer; }
 .dock-tab:hover, .dock-tab[aria-pressed=true] { color: var(--sand); }
 .dock-tab[data-dock=timeline] { --tint: var(--violet); }
-.studio.code-collapsed .dock-tab[aria-pressed=true] { mask: none; background: none; }
-.studio.code-collapsed .dock-tab[aria-pressed=true]::before { display: none; }
-.dock-head .pane-sub { flex: 0 1 auto; }
-.dock-issue { display: inline-flex; align-items: center; gap: 5px; flex: none; color: #ffb3c3; font-size: 12px;
-  font-weight: 650; }
-.dock-issue::before { --q: 9px; color: var(--ruby); }
-.dock-issue[data-kind=runtime] { color: #ffd99a; }
-.dock-issue[data-kind=runtime]::before { color: var(--amber); }
-.studio:not(.code-collapsed) .dock-issue { display: none; }
+.studio.dock-folded .dock-tab[aria-pressed=true] { mask: none; background: none; }
+.studio.dock-folded .dock-tab[aria-pressed=true]::before { display: none; }
 .collapse-btn { margin-left: auto; gap: 8px; }
 .collapse-btn::after { content: ''; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
   transform: translateY(-2px) rotate(45deg); transition: transform .15s var(--ease); }
-.studio.code-collapsed .collapse-btn::after { transform: translateY(2px) rotate(-135deg); }
+.studio.dock-folded .collapse-btn::after { transform: translateY(2px) rotate(-135deg); }
 .dock-head .btn:not(.collapse-btn) { margin-left: auto; }
 .dock-head .btn:not(.collapse-btn):not([hidden]) + .collapse-btn { margin-left: 0; }
 .view-btn:hover, .tp-btn:hover, .tree-toggle:hover, .tree-pin:hover, .ms-btn:hover {
@@ -241,7 +232,7 @@ input.tree-box { width: 16px; height: 16px; margin: 0 4px 0 2px; flex: none; cur
 .bake-reason, .bake-warning { font-size: 12.5px; overflow-wrap: anywhere; }
 .bake-report .warn dd, .bake-warning { color: var(--amber); }
 .bake-actions { display: flex; gap: 6px; flex-wrap: wrap; }
-.bake-actions .btn[hidden], .bake .narrow-only { display: none; }
+.bake-actions .btn[hidden] { display: none; }
 .bake-play[aria-pressed=true] { background: color-mix(in srgb, var(--amber) 22%, var(--night-2)); }
 .bake-review { font-size: 13px; }
 .library-dialog { width: min(620px, calc(100vw - 24px)); }
@@ -263,12 +254,11 @@ input.tree-box { width: 16px; height: 16px; margin: 0 4px 0 2px; flex: none; cur
   .studio-notice { order: 1; padding: 6px 12px; font-size: 12.5px; }
   .pane-viewer { order: 2; flex: none; height: 52dvh; min-height: 240px; }
   .studio-tabs { order: 3; }
-  .side, .pane-code, .pane-look { order: 4; }
+  .side, .pane-dock, .pane-look { order: 4; }
   .splitter, .save-state, .bar-actions .share-toggle, .menu-wrap, .wide-only, .collapse-btn { display: none !important;
   }
   .studio .narrow-only { display: inline-flex; }
   .studio .look-title { font-size: 17px; }
-  .studio .look-summary { display: none; }
   .studio.is-dirty .save-btn::after { content: ''; position: absolute; top: 4px; right: 4px; width: 9px; height: 9px;
     color: var(--amber); background: var(--qf); }
   .studio .studio-tabs { display: flex; flex: none; gap: 2px; padding: 4px 4px 0; background: var(--night-0);
@@ -277,20 +267,18 @@ input.tree-box { width: 16px; height: 16px; margin: 0 4px 0 2px; flex: none; cur
     color: var(--text-2); font-weight: 600; font-size: 14.5px; background: none; border: 0; cursor: pointer; }
   .tab[aria-pressed=true] { color: var(--text); }
   .tab[data-tab=layers] { --tint: var(--amber); }
-  .tab[data-tab=time] { --tint: var(--violet); }
   .tab[data-tab=look] { --tint: var(--dust); }
-  .studio .side, .studio .pane-code, .studio .pane-look { display: none; flex: 1 1 0;
+  .studio .side, .studio .pane-dock, .studio .pane-look { display: none; flex: 1 1 0;
     min-height: 0; border: 0; }
   .studio[data-tab=look] .pane-look { display: flex; }
   .studio[data-tab=layers] .side { display: block; overflow-y: auto; overscroll-behavior: contain; }
   .side .pane { display: block; max-height: none; border: 0; }
   .side .pane-body { overflow: visible; }
-  .pane-params .pane-head, .pane-layers .pane-title, .pane-code .pane-title, .dock-tabs,
-    .dock-issue { display: none !important; }
+  .pane-params .pane-head, .pane-layers .pane-title, .pane-dock .pane-title,
+    .dock-tabs { display: none !important; }
   .pane-params { border-top: var(--came) solid var(--lead); }
   .pane-head { padding: 4px 8px; }
   .dock-head { padding: 0 12px; min-height: 36px; }
-  .dock-head .pane-sub { flex: 1; }
   .pane-layers .pane-head { position: sticky; top: 0; z-index: 2; }
   .pane-tools { gap: 4px; }
   .view-bar, .tp-restart, .tp-stats, .baked-extra { display: none; }
@@ -305,10 +293,6 @@ input.tree-box { width: 16px; height: 16px; margin: 0 4px 0 2px; flex: none; cur
   .tp-play { width: 44px; height: 48px; }
   .tp-play::after { top: 22px; }
   .tp-time { font-size: 11.5px; }
-  .bake { font-size: 14px; }
-  .bake-report, .bake-note, .bake-reason, .bake-warning { font-size: 13.5px; }
-  .bake.no-play .bake-actions { display: none; }
-  .bake .narrow-only { display: block; }
   .layer { padding: 8px 8px 8px 18px; }
   .ms { gap: 4px; }
   .ms-btn { font-size: 13px; }
@@ -320,15 +304,7 @@ input.tree-box { width: 16px; height: 16px; margin: 0 4px 0 2px; flex: none; cur
   .tree-pin { --r: 15px; opacity: .7; }
   .plays-on .btn { margin-left: auto; }
   .look-body { display: flex; flex-direction: column; gap: 16px; padding: 14px 16px 24px; }
-  .look-actions { display: flex; gap: 10px; flex-wrap: wrap; }
   .look-h { display: flex; align-items: center; gap: 8px; font-size: 16px; }
-  .mini-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-  .mini-list a { display: flex; align-items: center; min-height: 44px; padding: 0 4px; color: var(--text);
-    text-decoration: none; border-bottom: var(--came-s) solid var(--lead); }
-  .mini-list a[aria-current=page] { color: var(--sand); }
-  .look-links { display: flex; gap: 18px; flex-wrap: wrap; }
-  .look-links a { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center;
-  }
 }
 @media (max-width: 360px) { .tp-time { display: none; } }
 

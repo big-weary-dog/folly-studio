@@ -71,7 +71,7 @@ function BakePanel({ st, pv }: { st: Studio; pv: Preview }) {
       st.adopt(fresh);
       if (before !== after && (after === 'ok' || after === 'flagged' || after === 'failed')) {
         toast(after === 'ok' ? 'Baked: the flash check passed.' : `Bake ${after}: ${fresh.bake?.reason || ''}`,
-          { kind: after === 'ok' ? 'ok' : 'error', timeout: 7000 });
+          { kind: after === 'ok' ? 'ok' : 'error' });
       }
     } catch { /* the next poll tries again */ }
     setTick((n) => n + 1);
@@ -104,8 +104,8 @@ function BakePanel({ st, pv }: { st: Studio; pv: Preview }) {
     const now = { ...st.server.peek(), id: st.look.peek().id } as NonNullable<typeof look>;
     const { bake: started } = await api.bake(now.id);
     st.adopt({ ...now, bake: started });
-    toast('Baking in the render box…', { timeout: 2500 });
-  }, (err) => toast(err.message, { kind: err.status === 503 ? 'warn' : 'error', timeout: 8000 })); // 503: no box
+    toast('Baking in the render box…');
+  }, (err) => toast(err.message, { kind: err.status === 503 ? 'warn' : 'error' })); // 503: no box
   const review = async (on: boolean) => {
     if (!look) return;
     // Frames that fail the flash check are approved only with the curator's reason, kept on the look.
@@ -117,7 +117,7 @@ function BakePanel({ st, pv }: { st: Studio; pv: Preview }) {
     }, failedReview);
   };
   const failedReview = (err: ApiError) => {                               // the server's 409 says why
-    toast(err.message, { kind: 'error', timeout: 9000 });
+    toast(err.message, { kind: 'error' });
     if (err.status === 409) setTimeout(poll, 0);   // our copy is stale: catch up
   };
   async function togglePlay() {
@@ -131,7 +131,7 @@ function BakePanel({ st, pv }: { st: Studio; pv: Preview }) {
       }
       await pv.playBaked(!playing);
     } catch (err) {
-      toast((err as Error).message, { kind: 'error', timeout: 7000 });
+      toast((err as Error).message, { kind: 'error' });
     } finally {
       setLoading(false);
     }
@@ -152,7 +152,7 @@ function BakePanel({ st, pv }: { st: Studio; pv: Preview }) {
   const threw = hit && { ...hit, title: st.layerById(hit.id)?.title || hit.id };
   const note = !look ? 'Save the look, then bake it: the render box plays it for real and checks it for flashing and '
     + 'power.'
-    : theirs && edited ? 'This bakes and reviews the look as shared: its saved code, not your edits.'
+    : theirs && edited ? 'This bakes and reviews the look as shared: its saved version, not your edits.'
     : s.kind === 'none' ? 'Bake it in the render box to check it for flashing and power, and to get the frames that '
       + 'will actually play.'
     : s.kind === 'queued' ? 'Waiting for the render box…'
@@ -177,18 +177,17 @@ function BakePanel({ st, pv }: { st: Studio; pv: Preview }) {
         {`${threw.title} threw while baking: ${threw.error}`}</p>}
       <p class="bake-warning" role="status" hidden={!warning}>{warning}</p>
       <div class="bake-actions">
-        <button type="button" class="btn small wide-only" hidden={!canBake} disabled={busy || active || off}
+        <button type="button" class="btn small" hidden={!canBake} disabled={busy || active || off}
           title={off ? 'An admin turned baking off.' : undefined} onClick={bakeNow}>
           {!look || dirty ? 'Save & bake' : s.kind === 'none' ? 'Bake' : 'Bake again'}</button>
         <button type="button" class="btn small bake-play" aria-pressed={playing} hidden={!hasFrames} disabled={loading}
           onClick={togglePlay}>{playing ? 'Back to live' : `Play baked frames${sized
             && sized.sha === bake?.frames?.sha256 ? ` · ${mb(sized.bytes)}` : ''}`}</button>
       </div>
-      <p class="bake-note narrow-only" hidden={!canBake || !look}>Bake and review from a larger screen.</p>
-      {canReview && <Switch label="Reviewed for the playa" class="share-toggle bake-review wide-only"
+      {canReview && <Switch label="Reviewed for the playa" class="share-toggle bake-review"
         checked={!!look?.reviewed} disabled={busy || !look || (!look.reviewed && !passing && !overridable)}
         onChange={review} title={look?.reviewed ? 'Reviewed: approved to play on the Folly' : passing
           ? 'Mark this look approved for the Folly' : overridable ? 'It fails the flash check: approve it with a reason'
-          : 'Needs a passing render-box bake of the saved code first'} />}
+          : 'Needs a passing render-box bake of the saved look first'} />}
     </section>);
 }

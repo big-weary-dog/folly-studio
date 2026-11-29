@@ -71,7 +71,7 @@ export function TimelineTools({ st, tl, inspector }: Props & { inspector?: boole
           <Btn text="−" label="Zoom out (Ctrl+wheel)" onClick={() => tl.zoom(1 / 1.6)} />
           <Btn text="+" label="Zoom in (Ctrl+wheel)" onClick={() => tl.zoom(1.6)} />
           <Btn text="Fit" label="Fit the whole look" cls="tl-btn tl-fit" onClick={tl.zoomToFit} /></span>
-        {!st.narrow.value && <AddClip st={st} tl={tl} />}
+        <AddClip st={st} tl={tl} />
       </span>
       {inspector && <Inspector st={st} tl={tl} />}
     </div>);
@@ -102,7 +102,6 @@ export function Inspector({ st, tl }: Props) {
         <option value="fade">Fade</option>
         {WIPES.map((d) => <option value={`wipe:${d}`}>{`Wipe ${optionText(d, [...WIPES])}`}</option>)}
       </select>
-      {st.narrow.value && <AddClip st={st} tl={tl} />}
       <Btn text="Remove" label="Remove this clip (Delete)" cls="tl-btn tl-del" disabled={!s}
         onClick={tl.removeSelected} />
       <Btn text="Done" label="Done with this clip (Esc)" cls="tl-btn tl-done" disabled={!s}

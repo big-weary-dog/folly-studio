@@ -29,7 +29,7 @@ for (const width of [360, 390, 430]) {
       ? path.join(process.env.PHONE_CUT_SHOTS, `after-${width}-${name}.png`) : info.outputPath(`${name}.png`) });
     await expect(page.locator('.studio')).toHaveAttribute('data-tab', 'layers');
     await expect(page.locator('.studio-tabs .tab')).toHaveText(['Layers', 'Look', 'More']);
-    await expect(page.locator('textarea.code,.tl,.pane-time')).toHaveCount(0);
+    await expect(page.locator('.tl')).toHaveCount(0);
     await expect(page.locator('.pane-viewer')).toHaveCSS('height', '240px');
     await expect(page.locator('.app-header')).toHaveCSS('height', '0px');
     const menuBox = await page.locator('#nav-toggle').boundingBox();
@@ -101,7 +101,7 @@ for (const width of [360, 390, 430]) {
     await expect(page.getByRole('combobox', { name: 'Palette', exact: true })).toBeVisible();
     await expect(page.getByLabel('energy value')).toBeVisible();
     await expect(page.getByRole('textbox', { name: 'Description', exact: true })).toBeHidden();
-    await expect(page.locator('.mini-list,.globals-mods,[data-tour=macro-add]')).toHaveCount(0);
+    await expect(page.locator('.globals-mods,[data-tour=macro-add]')).toHaveCount(0);
     await shot('look');
     await page.getByText('Share details', { exact: true }).click();
     await expect(page.getByRole('textbox', { name: 'Description', exact: true })).toBeVisible();

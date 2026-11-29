@@ -27,7 +27,7 @@ describe('what the sandbox says', () => {
   test('a module is compiling until its report, then as reported', () => {
     const status = createLayerStatus(() => L, () => false);
     assert.equal(status.module('a', m).kind, 'pending');
-    assert.equal(status.params('a', m).note, 'Compiling…');
+    assert.equal(status.params('a', m).note, 'Loading…');
     status.compiled(reply(false));
     assert.equal(status.of('a').kind, 'compile');
     assert.deepEqual(status.problem('a', m), { kind: 'compile', message: 'SyntaxError' });

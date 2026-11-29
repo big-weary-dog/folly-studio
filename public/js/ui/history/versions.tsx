@@ -48,7 +48,7 @@ export function Versions({ st, open }: { st: Studio, open: boolean }) {
   };
   const work = colours(st.work.value.globals?.palette);
   if (st.copyOnSave.value) {
-    return <p class="history-hint">Versions are the owner's. Save your own copy to keep yours.</p>;
+    return <p class="history-hint">Versions are the owner's.</p>;
   }
   if (!id) return <p class="history-hint">Save the look, and each save that changes what plays keeps a version.</p>;
   return <>
@@ -60,8 +60,7 @@ export function Versions({ st, open }: { st: Studio, open: boolean }) {
           Restore this version</button>
         <button type="button" class="btn small" onClick={() => st.back()}>Back to my work</button>
       </div></div>
-      : <div class="version-top"><p class="pane-hint">{st.dirty.value ? 'Unsaved changes: Save keeps them as a new '
-        + 'version.' : 'Each Save that changes what plays keeps a version.'}</p>
+      : <div class="version-top"><p class="pane-hint">Each Save that changes what plays keeps a version.</p>
         <button type="button" class="btn small" disabled={st.saving.value} onClick={async () => {
           if (await saveNamed(st)) setAsked((n) => n + 1);
         }}>
@@ -94,7 +93,7 @@ export function Versions({ st, open }: { st: Studio, open: boolean }) {
       </li>)}</ul>
     {list && !list.length && <p class="pane-hint">No versions yet.</p>}
     <p class="history-hint">Versions are yours alone: the gallery shows only what you share, and a curator reviews one
-      version. Kept: every named one, and the last 20 others.</p></>;
+      version. Kept: every named one (up to 50), and the last 20 others.</p></>;
 }
 
 /** A version's thumbnail: a strip of LEDs in its colours. */

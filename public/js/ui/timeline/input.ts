@@ -2,7 +2,6 @@
 // fade; double-click a row to add a clip; drag the ruler to scrub; Ctrl/⌘-wheel zooms. On a phone a tap only
 // selects, and the numbers below the strips do the editing.
 import type { Clip } from '../../../../shared/schemas/look.ts';
-import type { Studio } from '../studio/store.ts';
 import { fadeClip, GRID, moveClip, trimClip } from './model.ts';
 import type { TimelineState } from './state.ts';
 
@@ -12,11 +11,10 @@ const LIVE_MS = 90;         // mid-drag, the look (and the preview) catches up t
 
 type Kind = 'move' | 'start' | 'end' | 'in' | 'out';
 
-export function attachInput(sc: HTMLElement, tl: TimelineState, st: Studio) {
+export function attachInput(sc: HTMLElement, tl: TimelineState) {
   let drag: { kind: Kind; id: string; index: number; x0: number; clips: Clip[]; moved: boolean } | null = null;
   let scrub: { left: number } | null = null, lastLive = 0;
-  const wide = () => !st.narrow.peek();
-  const seekAt = (x: number) => tl.seek((x - (scrub?.left || 0) + (wide() ? sc.scrollLeft : 0)) / tl.pps.peek());
+  const seekAt = (x: number) => tl.seek((x - (scrub?.left || 0) + sc.scrollLeft) / tl.pps.peek());
 
   function onDown(e: PointerEvent) {
     const t = e.target as HTMLElement;
@@ -36,7 +34,6 @@ export function attachInput(sc: HTMLElement, tl: TimelineState, st: Studio) {
     if (!clipEl) return tl.selectClip(layer.id, null);
     const index = Number(clipEl.dataset.i);
     tl.selectClip(layer.id, index, { focus: true });
-    if (!wide()) return;
     const rect = clipEl.getBoundingClientRect(), handle = t.closest('.tl-fh');
     let kind: Kind = 'move';
     if (handle) kind = handle.classList.contains('tl-fh-in') ? 'in' : 'out';
@@ -75,16 +72,16 @@ export function attachInput(sc: HTMLElement, tl: TimelineState, st: Studio) {
 
   function onDouble(e: MouseEvent) {
     const t = e.target as HTMLElement;
-    if (!wide() || t.closest('.tl-clip, .tl-name')) return;
+    if (t.closest('.tl-clip, .tl-name')) return;
     const lane = t.closest('.tl-lane') as HTMLElement | null;
     const layer = lane && tl.layer((lane.parentElement as HTMLElement).dataset.id || '');
     if (layer) tl.addClipAt(layer, (e.clientX - lane.getBoundingClientRect().left) / tl.pps.peek());
   }
 
   function onWheel(e: WheelEvent) {
-    if (!(e.ctrlKey || e.metaKey) || !wide()) return;
+    if (!(e.ctrlKey || e.metaKey)) return;
     e.preventDefault();
-    const x = e.clientX - sc.getBoundingClientRect().left - tl.namesW.peek();
+    const x = e.clientX - sc.getBoundingClientRect().left - tl.namesW;
     tl.zoom(Math.exp(-e.deltaY * 0.0015), Math.max(0, x));
   }
 

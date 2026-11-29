@@ -19,8 +19,8 @@ export async function exportFseq(st: Studio, pv: Preview) {
   if (!runtime?.ready) return toast('The pattern engine is still starting.', { kind: 'warn' });
   const excluded = st.look.peek().layers.filter((l) => st.silent(l.id));
   if (excluded.length && !(await confirmDialog(
-    `Mute and Solo affect this preview export. It excludes ${excluded.map((l) => `“${l.title}”`).join(', ')}. `
-    + 'Save, JSON export and Check & bake include the full look. Export this preview anyway?',
+    `This export follows Mute and Solo: it excludes ${excluded.map((l) => `“${l.title}”`).join(', ')}. `
+    + 'Export it anyway?',
     { title: 'Export the current preview?', ok: 'Export preview' }))) return;
   const { exportShape, packFrames, writeFseq } = await import('../../../../core/fseq.ts');
   const rig = st.data.rig as NonNullable<typeof st.data.rig>, L = st.look.peek();

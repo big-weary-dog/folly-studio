@@ -13,31 +13,30 @@ import type { Studio } from '../studio/store.ts';
 import { attachInput } from './input.ts';
 import { clock, MAX_DURATION, rulerStep, shownFades } from './model.ts';
 import type { TimelineState } from './state.ts';
-import { Inspector, TimelineTools } from './tools.tsx';
 
 const RULER_H = 16;
 
 export function Timeline({ st, pv, tl }: { st: Studio; pv: Preview; tl: TimelineState }) {
   const scroll = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null);
   const head = useRef<HTMLDivElement>(null);
-  const narrow = st.narrow.value, layers = st.look.value.layers, bpm = st.look.value.bpm;
+  const layers = st.look.value.layers, bpm = st.look.value.bpm;
   const pps = tl.pps.value, d = tl.duration.value, beatPx = bpm ? (60 / bpm) * pps : 0;
 
   useEffect(() => {
     const sc = scroll.current as HTMLDivElement;
     tl.setScroller(sc);
     const ro = new ResizeObserver(() => {
-      if (sc.clientWidth) tl.viewW.value = Math.max(1, sc.clientWidth - tl.namesW.peek());
+      if (sc.clientWidth) tl.viewW.value = Math.max(1, sc.clientWidth - tl.namesW);
     });
     ro.observe(sc);
-    const detach = attachInput(sc, tl, st);
+    const detach = attachInput(sc, tl);
     // The ruler and the playhead follow the scroll and the zoom, and the playhead the clock, with no re-render.
     let px = -1, colors: Record<string, string> | null = null;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     function placeHead() {
       const h = head.current, x = sc.scrollLeft, w = tl.viewW.peek();
       if (!h) return;
-      const away = !st.narrow.peek() && (px < x - 1 || px > x + w);
+      const away = px < x - 1 || px > x + w;
       if (h.hidden !== away) h.hidden = away;
       h.style.transform = `translateX(${px}px)`;
     }
@@ -51,7 +50,7 @@ export function Timeline({ st, pv, tl }: { st: Studio; pv: Preview; tl: Timeline
         colors = { tick: v('--tl-tick', '#4d4258'), text: v('--text-3', '#a3949f'), end: v('--amber', '#f4b04f'),
           beat: v('--cobalt-t', '#9bb6ff') };
       }
-      const x0 = st.narrow.peek() ? 0 : sc.scrollLeft, end = Math.min(MAX_DURATION, (x0 + w) / p);
+      const x0 = sc.scrollLeft, end = Math.min(MAX_DURATION, (x0 + w) / p);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, RULER_H);
       ctx.font = '10px ui-monospace, Menlo, Consolas, monospace';
@@ -80,14 +79,13 @@ export function Timeline({ st, pv, tl }: { st: Studio; pv: Preview; tl: Timeline
       if (p === px) return;
       px = p;
       const x = sc.scrollLeft, w = tl.viewW.peek();
-      if (playing && (p > x + w - 6 || p < x) && !st.narrow.peek() && !tl.drag.peek()) {
+      if (playing && (p > x + w - 6 || p < x) && !tl.drag.peek()) {
         sc.scrollLeft = Math.max(0, p - 16);       // its scroll event redraws the ruler
       }
       placeHead();
     });
-    // Geometry changes (zoom, size, length, tempo, mode) redraw the ruler and place the playhead.
-    const geometry = computed(() => [tl.pps.value, tl.viewW.value, tl.duration.value, st.look.value.bpm,
-      st.narrow.value].join());
+    // Geometry changes (zoom, size, length, tempo) redraw the ruler and place the playhead.
+    const geometry = computed(() => [tl.pps.value, tl.viewW.value, tl.duration.value, st.look.value.bpm].join());
     const stopGeometry = effect(() => {
       void geometry.value;
       px = Math.round(st.clock.t * tl.pps.peek());
@@ -101,12 +99,11 @@ export function Timeline({ st, pv, tl }: { st: Studio; pv: Preview; tl: Timeline
     if (s && s.id !== st.selectedId.value) tl.sel.value = null;
   });
 
-  const vars = { '--tl-names': `${tl.namesW.value}px`, '--tl-w': `${tl.contentW.value}px`, '--tl-dur': `${d * pps}px`,
+  const vars = { '--tl-names': `${tl.namesW}px`, '--tl-w': `${tl.contentW.value}px`, '--tl-dur': `${d * pps}px`,
     '--tl-grid': `${beatPx >= 6 ? beatPx : rulerStep(pps) * pps}px` };
   return (
     <div class={cx('tl', beatPx >= 6 && 'beats', !layers.length && 'tl-empty', tl.drag.value && 'dragging')}
-      data-mode={narrow ? 'narrow' : 'wide'} style={vars}>
-      {narrow && <TimelineTools st={st} tl={tl} />}
+      style={vars}>
       <div class="tl-scroll" ref={scroll} tabindex={-1} role="group" aria-label={'Timeline, top layer first. On a '
         + 'selected clip, arrows move it, Shift+arrows change its length and Delete removes it.'}>
         <div class="tl-inner">
@@ -119,7 +116,6 @@ export function Timeline({ st, pv, tl }: { st: Studio; pv: Preview; tl: Timeline
           <div class="tl-playhead" ref={head} aria-hidden="true" />
         </div>
       </div>
-      {narrow && <Inspector st={st} tl={tl} />}
     </div>);
 }
 
@@ -131,7 +127,7 @@ function Row({ l, st, tl }: { l: Layer; st: Studio; tl: TimelineState }) {
       <button type="button" class="tl-name" onClick={() => st.select(l.id)}>{title}</button>
       <div class="tl-lane">
         <div class="tl-always" hidden={clips.length > 0}>
-          <span>{st.narrow.value ? 'Always on' : 'Always on · double-click to place a clip'}</span></div>
+          <span>Always on · double-click to place a clip</span></div>
         {clips.map((c, i) => {
           const [fi, fo] = shownFades(c);     // as they play: a short clip squeezes long fades
           const when = `${clock(c.start)} to ${clock(c.end)}`;

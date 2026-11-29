@@ -42,7 +42,7 @@ export function SettingsHead({ st, ph }: { st: Studio; ph: Phone }) {
   if (!l) return null;
   const toggle = (set: typeof st.muted, word: string) => <button type="button"
     class={cx('ms-btn', word.toLowerCase())} aria-pressed={set.value.has(l.id)} aria-label={`${word} ${l.title}`}
-    title={`${word} in the preview and preview FSEQ export`}
+    title={`${word} in the preview`}
     onClick={() => st.toggle(set, l.id)}>{word}</button>;
   return (
     <div class="phone-head">

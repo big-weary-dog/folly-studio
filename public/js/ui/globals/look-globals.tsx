@@ -8,7 +8,7 @@ import { macroNameOk } from '../../../../core/globals.ts';
 import { PALETTE_ROLES } from '../../../../core/stdlib.ts';
 import type { Globals, Palette } from '../../../../shared/schemas/look.ts';
 import { Field, humanize, onSpan, Scrub } from '../kit.tsx';
-import { renameMacro } from './look-globals-edit.ts';
+import { freeName, renameMacro } from './look-globals-edit.ts';
 import { Drives, ModulatorCards } from './look-mods.tsx';
 import { type ModCtx, normNow, useFollow } from '../params/mod-live.tsx';
 import { macroUses, type Use } from './mod-uses.ts';
@@ -19,29 +19,24 @@ type Macro = NonNullable<Globals['macros']>[string];
 export function GlobalsPanel({ st, palettes }: { st: Studio; palettes: (Palette & { theme: string })[] }) {
   const L = st.look.value, g: Globals = L.globals || {}, lanes = L.automation || {};
   const set = (fn: (g: Globals) => void) => st.editGlobals((x) => { fn(x); return x; });
-  const house = palettes.find((p) => p.name === g.palette?.name), named = !!house;
+  const house = palettes.find((p) => p.name === g.palette?.name);
   const pal = g.palette || palettes.find((p) => p.name === 'chapel');
   const uses = macroUses(L), all = Object.entries(g.macros || {}), mods = all.filter(([, m]) => m.mod);
   function addMacro() {
     const macros = { ...g.macros };
-    let n = 1;
-    while (macros[`macro${n}`]) n++;
-    macros[`macro${n}`] = { value: 0.5, min: 0, max: 1 };
+    macros[freeName(macros, 'macro')] = { value: 0.5, min: 0, max: 1 };
     set((x) => { x.macros = macros; });
   }
   return (
     <div class="look-globals">
       <section class="globals-palette" aria-label="Palette" data-tour="palette">
-        <Field label="Palette">{(id) => <select class="palette-select" id={id} value={named ? g.palette?.name : ''}
-          onChange={(e) => {
+        <Field label="Palette">{(id) => <select class="palette-select" id={id} value={g.palette?.name ?? 'chapel'}
+          onChange={(e) => {     // none set plays Chapel, so it shows as Chapel
             const p = palettes.find((x) => x.name === e.currentTarget.value);
-            set((x) => {
-              const roles = PALETTE_ROLES.map((r: string) => [r, [...p?.[r as 'low'] || []]]);
-              if (p) x.palette = { name: p.name, ...Object.fromEntries(roles) } as Palette;
-              else delete x.palette;
-            });
+            if (!p) return;
+            const roles = PALETTE_ROLES.map((r: string) => [r, [...p[r as 'low'] || []]]);
+            set((x) => { x.palette = { name: p.name, ...Object.fromEntries(roles) } as Palette; });
           }}>
-          <option value="">Default (chapel)</option>
           {palettes.map((p) => <option value={p.name} title={p.theme}>{humanize(p.name)}</option>)}</select>}</Field>
         {house && <span class="field-hint">{house.theme}</span>}
         {!st.narrow.value && PALETTE_ROLES.map((r: string) => <Field label={humanize(r)}>

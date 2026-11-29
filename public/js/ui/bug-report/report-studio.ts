@@ -82,5 +82,5 @@ async function apply(st: Studio, pv: Preview, tl: Timeline, c: Captured, id: str
     if (p.venue !== undefined) v.showVenue(p.venue);
   }
   toast(`Report ${id} as captured, at ${clock.t.toFixed(2)} s${clock.baked ? ' (it was playing baked frames)'
-    : ''}. Nothing is saved unless you save it.`, { timeout: 8000 });
+    : ''}. Nothing is saved unless you save it.`);
 }

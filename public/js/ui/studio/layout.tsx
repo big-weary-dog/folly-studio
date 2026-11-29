@@ -8,7 +8,6 @@ import { ChainPane } from '../chain/chain.tsx';
 import { deleteLook, mayDelete } from '../gallery/delete-look.ts';
 import { DrawerSlot } from './drawer.tsx';
 import { cx, Field, humanize, lazy, Switch, useLazy } from '../kit.tsx';
-import { ISSUE_LABELS } from './layer-status.ts';
 import { HistoryButton } from '../history/button.tsx';
 import { LayersPane } from '../layers/layers.tsx';
 import { loadPalettes } from './model.ts';
@@ -33,7 +32,7 @@ export function StudioLayout({ st, pv, tl, els }: Props & { els: Record<string, 
   // What shows (spec/studio "Simple", "Phones"): a phone's light view, or on a laptop Simple unless Advanced.
   const detail = narrow ? 'light' : advanced.value ? 'full' : 'simple';
   return (
-    <div ref={root} class={cx('studio', st.folded.value && 'code-collapsed', st.dirty.value && 'is-dirty',
+    <div ref={root} class={cx('studio', st.folded.value && 'dock-folded', st.dirty.value && 'is-dirty',
       st.baked.value && 'is-baked', resizing && 'resizing')} data-tab={st.tab.value}
       data-dock={detail === 'simple' ? 'look' : st.dock.value} data-detail={detail} {...phoneAttrs(st, ph)}>
       <Bar st={st} pv={pv} />
@@ -41,7 +40,7 @@ export function StudioLayout({ st, pv, tl, els }: Props & { els: Record<string, 
         {` — “${st.server.value?.title}” by ${st.server.value?.ownerName || 'someone else'}. Play with it freely; `
           + 'Save makes your own copy.'}<AdminDelete st={st} /></div>}
       <PreviewPane st={st} pv={pv} els={els} />
-      <Splitter box={root} pane=".pane-code" prop="--code-h" keep="studio.split" min={15} max={75} rest={36}
+      <Splitter box={root} pane=".pane-dock" prop="--dock-h" keep="studio.split" min={15} max={75} rest={36}
         grows={-1} class="splitter" label="Resize the bottom panel" onResizing={setResizing} />
       <PhoneTabs st={st} ph={ph} />
       <div class="side" data-pane="layers" data-side={narrow ? undefined : st.side.value} ref={side}
@@ -93,7 +92,7 @@ function Describe({ st, box }: { st: Studio; box?: boolean }) {
 
 function Bar({ st, pv }: { st: Studio; pv: Preview }) {
   const L = st.look.value, dirty = st.dirty.value, copy = st.copyOnSave.value;
-  const state = st.saving.value ? 'Saving…' : copy ? (dirty ? 'Edited — Save makes your copy' : 'Gallery look')
+  const state = st.saving.value ? 'Saving…' : copy ? (dirty ? 'Edited' : 'Gallery look')
     : !L.id ? 'Not saved yet' : dirty ? 'Unsaved changes' : 'Saved';
   const title = (
         <input class="look-title" type="text" maxlength={120} aria-label="Look title" placeholder="Untitled look"
@@ -157,14 +156,13 @@ function DockPane({ st, pv, tl }: Props) {
   const narrow = st.narrow.value, simple = !narrow && !advanced.value, ids = [useId(), useId()];
   const dock = simple ? 'look' : st.dock.value, folded = st.folded.value;
   return (
-    <section class="pane pane-code" data-pane="code" aria-label="Timeline and look">
+    <section class="pane pane-dock" data-pane="dock" aria-label="Timeline and look">
       <div class="pane-head dock-head">
         <div class="dock-tabs" role="group" aria-label="Bottom panel">{DOCKS.filter((id) => !simple || id === 'look')
           .map((id) => <button type="button"
           class="dock-tab" data-dock={id} data-tour={`dock:${id}`}
           aria-pressed={dock === id} onClick={() => st.showDock(id)}>
           {humanize(id)}</button>)}</div>
-        <DockIssue st={st} />
         <div class="dock-tools">{!narrow && <TimelineTools st={st} tl={tl} inspector />}</div>
         <button type="button" class="btn small ghost collapse-btn" aria-expanded={!folded} aria-controls={ids.join(' ')}
           title="Fold the panel away to give the 3D view more room" onClick={() => st.fold(!folded)}>
@@ -173,12 +171,6 @@ function DockPane({ st, pv, tl }: Props) {
       <div class="tl-body" id={ids[0]}>{!narrow && <Timeline st={st} pv={pv} tl={tl} />}</div>
       <div class="pane-body look-dock" id={ids[1]}>{!narrow && <Globals st={st} />}</div>
     </section>);
-}
-
-/** The selected module's problem in the dock's head. */
-function DockIssue({ st }: { st: Studio }) {
-  const p = st.problem.value;
-  return <span class="dock-issue" data-kind={p?.kind} hidden={!p}>{p && ISSUE_LABELS[p.kind]}</span>;
 }
 
 /** The Look panel (the globals) loads when the Look tab of the dock, or a phone's, first shows. */

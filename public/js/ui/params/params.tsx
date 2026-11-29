@@ -2,7 +2,6 @@
 // colour picks (picks.tsx), `type: 'toggle'` switches, `petals` text a rose to click (petal-pick.tsx), a row each. A
 // number, or a pick's rotate, can be modulated (SPEC "Param bindings"): an LFO or a global (energy, a macro…) moves it
 // every frame instead of its field; a speed's beat clock counts it per beat at the look's BPM.
-import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 
 import type { Binding, ParamValue } from '../../../../shared/schemas/look.ts';
@@ -26,16 +25,13 @@ const TITLE = 'Modulate: an LFO, a global or a macro moves it';
 
 export function ParamsPanel({ st }: { st: Studio }) {
   const l = st.selected.value, m = st.module.value;
-  const hint = (...kids: ComponentChildren[]) => <div class="params"><p class="pane-hint">{kids}</p></div>;
+  const hint = (text: string) => <div class="params"><p class="pane-hint">{text}</p></div>;
   if (!l || !m) return hint('Select a layer to see its settings.');
   const { schema, note, upgraded } = st.status.params(l.id, m);
   const all = Object.entries(schema || {}).map(([k, raw]) => [k, normaliseParam(k, raw)] as const)
     .filter((e): e is [string, Param] => !!e[1]);
   if (note) return hint(note);
-  if (!all.length) {
-    return hint('This pattern has no params. Declare ', <code>const params = {'{ … }'}</code>,
-      ' in its code to set them here.');
-  }
+  if (!all.length) return hint('This pattern has no settings.');
   // Params saved for an earlier version show (and are written on an edit) as its upgrade() reads them.
   const fresh = (saved: Record<string, ParamValue> = {}) => ({ ...saved, ...upgradedOf(upgraded, schema, saved) });
   const values = fresh(m.params);

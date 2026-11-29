@@ -192,12 +192,12 @@ button.mod-tag:hover { color: var(--text); border-color: var(--violet); }
 .look-dock { display: none; }
 @media (min-width: 900px) {
   .studio[data-dock=look] .tl-body, .studio[data-dock=look] .dock-tools { display: none !important; }
-  .studio[data-dock=look]:not(.code-collapsed) .look-dock { display: block; }
+  .studio[data-dock=look]:not(.dock-folded) .look-dock { display: block; }
   /* the palette first, so a short dock shows it */
   .look-dock .look-globals { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
   .look-dock .globals-palette { order: -1; }
   .look-dock .field:has(select) > :first-child { min-width: 0; }   /* the palette select gets the room */
-  .studio[data-dock=look] .pane-code { --tint: var(--dust); }
+  .studio[data-dock=look] .pane-dock { --tint: var(--dust); }
   .dock-tab[data-dock=look] { --tint: var(--dust); }
 }
 /* automation lanes under the layers */
@@ -239,14 +239,6 @@ button.tl-mods-fold { gap: 4px; color: var(--sand); white-space: nowrap; cursor:
   .mod-card-head { flex-wrap: wrap; }
   .mod-card-head .mod-how { order: 1; flex-basis: 100%; }
   .chain-name { font-size: 14.5px; }
-  .tl[data-mode=narrow] .tl-auto-head { height: 40px; border: 0; background: none; }
-  .tl[data-mode=narrow] .tl-auto-row { height: auto; }
-  .tl[data-mode=narrow] .tl-auto-lane { height: 36px; }
-  .tl[data-mode=narrow] button.tl-mods-fold { display: flex; width: auto; padding: 0 2px; background: none; border: 0;
-    font-size: 13.5px; letter-spacing: 0; text-transform: none; }
-  .tl[data-mode=narrow] .tl-mods-count { position: static; }
-  .tl[data-mode=narrow] .tl-mod-lane { height: 32px; }
-  .tl[data-mode=narrow] .tl-mod-label { min-height: 36px; }
 }
 /* composites (chain/tree.tsx): a composite's sub-layers one step in under its row, a source each (its row) or, for
    several, a head over their chain */

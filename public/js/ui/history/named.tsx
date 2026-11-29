@@ -27,15 +27,14 @@ function askName({ title, ok, value = '', text, clear = false }: { title: string
 /** "Save a named version…": saves now (a version if what plays changed) and names the version the look is. */
 export async function saveNamed(st: Studio) {
   const name = await askName({ title: 'Save a named version', ok: 'Save', text: 'Saves your work now and names this '
-    + 'version. Named versions are kept until you unname them; the rest, the last 20.' });
+    + 'version.' });
   return !!name && st.save({ versionName: name });
 }
 
 /** Rename (or name) version `v`; an empty name unnames it. Resolves with the version as listed now. */
 export async function rename(st: Studio, v: VersionListed) {
   const id = st.look.peek().id, name = await askName({ title: `Name version ${v.n}`, ok: 'Name it', value: v.name,
-    clear: !!v.name, text: v.name ? 'Leave it empty to unname it: then it is kept only while it is among the last 20.'
-      : 'A named version is kept until you unname it (up to 50).' });
+    clear: !!v.name, text: v.name ? 'Leave it empty to unname it.' : 'A named version is kept until you unname it.' });
   if (!id || name === undefined || (!name && !v.name)) return null;
   try { return (await api.nameVersion(id, v.n, name || null)).version; }
   catch (err) { toast((err as Error).message, { kind: 'error' }); return null; }

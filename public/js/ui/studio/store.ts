@@ -24,7 +24,7 @@ import { guestSave } from './guest-work.ts';
 export interface Draft { id: string | null; title: string; summary: string; layers: Layer[]; duration: number;
   bpm: number | null; globals?: Globals | null; automation?: Automation | null; shared: boolean;
   owner?: string; ownerName?: string }
-export const TABS = ['layers', 'time', 'look', 'more'] as const;
+export const TABS = ['layers', 'look', 'more'] as const;
 export type Tab = typeof TABS[number];
 export type Dock = 'timeline' | 'look';
 /** The side column, wide: Layers over Settings (split), or one taking it all and the other down to its head. */
@@ -69,8 +69,8 @@ export function createStudio(me: User | null) {
   const narrow = signal(NARROW.matches);
   const knownDock = (d: string | null): Dock => (d === 'look' ? d : 'timeline');
   const dock = signal(knownDock(pref('studio.dock'))), wasFolded = pref('studio.dockFolded');
-  const allowedTab = (id: Tab) => TABS.includes(id) && !(narrow.peek() && id === 'time');
-  const tab = signal<Tab>(allowedTab(pref('studio.tab') as Tab) ? pref('studio.tab') as Tab : 'layers');
+  const knownTab = (id: string | null): Tab => (TABS.includes(id as Tab) ? id as Tab : 'layers');
+  const tab = signal(knownTab(pref('studio.tab')));
   const folded = signal(wasFolded === '1');
   const side = signal<SideView>(['layers', 'params'].includes(pref('studio.side') ?? '')
     ? pref('studio.side') as SideView : 'split');
@@ -95,7 +95,7 @@ export function createStudio(me: User | null) {
       || l.modules[0] : null;
   });
   const lookId = computed(() => look.value.id);
-  /** The selected module's problem, which the dock's head shows. */
+  /** The selected module's problem, which a bug report carries. */
   const problem = computed(() => (selected.value ? status.problem(selected.value.id, module.value) : null));
   /** The look as the sandbox runs it, silent layers off. */
   const sandboxLook = computed(() => {
@@ -187,9 +187,8 @@ export function createStudio(me: User | null) {
       if (!next.delete(id)) next.add(id);
       set.value = next;
     },
-    setTab(id: Tab, { onlyNarrow = false } = {}) {
-      if (onlyNarrow && !narrow.value) return;
-      tab.value = allowedTab(id) ? id : 'layers';
+    setTab(id: Tab) {
+      tab.value = id;
       pref('studio.tab', tab.value);
     },
     showDock(id: Dock, unfold = true) {
@@ -280,14 +279,14 @@ export function createStudio(me: User | null) {
           ({ look: from } = await api.createLook({ ...b, bpm: b.bpm || undefined }));
           if (live()) {
             replaceUrl(`/studio/${encodeURIComponent(from.id)}`);
-            toast(copyOnSave.value ? 'Saved as your own copy.' : 'Saved.', { kind: 'ok' });
+            toast('Saved.', { kind: 'ok' });
           }
         } else {
           const hadBake = !!server.value?.bake;
           ({ look: from } = await api.updateLook(L.id as string, { ...b, ...extra }));
           const cleared = hadBake && !from.bake;
-          if (live()) toast(cleared ? 'Saved. The old bake was cleared: bake again to check the new code.' : 'Saved.',
-            { kind: 'ok', timeout: cleared ? 5000 : 1800 });
+          if (live()) toast(cleared ? 'Saved. The old bake was cleared: bake again to check it.' : 'Saved.',
+            { kind: cleared ? 'info' : 'ok' });
         }
         batch(() => {
           look.value = { ...look.value, id: from.id, ...(rev === since ? { title: b.title } : {}),
@@ -329,12 +328,9 @@ export function createStudio(me: User | null) {
     },
   };
   const failed = (err: unknown, prefix = '') => {
-    toast(`${prefix}${(err as Error).message}`, { kind: 'error', timeout: prefix ? 8000 : undefined });
+    toast(`${prefix}${(err as Error).message}`, { kind: 'error' });
   };
-  const onNarrow = () => {
-    narrow.value = NARROW.matches;
-    if (!allowedTab(tab.peek())) st.setTab('layers');
-  };
+  const onNarrow = () => { narrow.value = NARROW.matches; };
   NARROW.addEventListener('change', onNarrow);
   return Object.assign(st, { dispose: () => {
     open = false;

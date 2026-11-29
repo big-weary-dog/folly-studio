@@ -120,7 +120,7 @@ for (const width of [390, 1366]) {
     await page.getByRole('button', { name: 'Export' }).click();
     await page.getByRole('menuitem', { name: 'Check & bake…' }).click();
     const bake = page.locator('dialog section.bake');
-    await expect(bake).toContainText('This bakes and reviews the look as shared: its saved code, not your edits.');
+    await expect(bake).toContainText('This bakes and reviews the look as shared: its saved version, not your edits.');
     await expect(bake.getByRole('button', { name: 'Bake again' })).toBeVisible();
     await shot('5-bake-theirs');
   });

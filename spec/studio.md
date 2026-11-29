@@ -55,10 +55,10 @@ what the Studio saves the API accepts.
   height between the 3D view and the side, which shrinks the view beside it and fits a 1366×768 screen unscrolled
   (a sheet on a phone); one drawer shows at a time, one opened from inside another stacks over it, Escape or ×
   closes it. Kinds LFO (its wave over two cycles in the param's range with the playhead, shape, rate in beats a
-  cycle with pills from ¼ beat to 4 bars or, its beat clock off, in Hz, Rate × and Swing × a fader, From/To; a new
+  cycle with pills from ¼ beat to 4 bars or, its beat clock off, in Hz, Rate × and Swing × a fader (when the look has one), From/To; a new
   one swings a quarter of the range round the field's value), Macro (the look's modulators with their value now, its
   faders, its globals; at its lowest and at its highest), Off. A binding to the clip envelope, or a modulator's
-  tempo pulse shows as old with Off; neither is offered. A speed (a param named for one or for a spin, or a
+  tempo pulse, still plays with no kind pressed; neither is offered, and Off clears it. A speed (a param named for one or for a spin, or a
   rate a minute) has a beat clock beside its number: on, it reads per beat and stores `{ mod: 'beats', per }`
   (keeping its value at the look's bpm); off, a plain number a second. Each change applies as it is made; Revert
   puts back what was there when it opened.

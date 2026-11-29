@@ -10,9 +10,8 @@ import { flatModules } from '../../../../core/tree.ts';
 import { removalBlock } from './composite-model.ts';
 import { BLEND_MODES, KIND_LABELS, type Reach } from '../studio/model.ts';
 import type { TreeDrag } from './tree-drag.ts';
+import { type State, STATE_TEXT } from '../studio/layer-status.ts';
 
-const STATE_TEXT: Record<string, string> = { ok: 'Running', off: 'Off', pending: 'Compiling…',
-  compile: 'Compile error', runtime: 'Runtime error' };
 const INPUT_ONLY = 'input';
 // How a source joins.
 const GLYPHS: Record<string, string> = { over: '●', under: '○', add: '+', multiply: '×', max: '▴' };
@@ -26,6 +25,10 @@ type Grip = ReturnType<TreeDrag['grip']>;
 
 /** How a source that is a composite's sub-layer combines: the sub-layer's blend, `first` the composite's first. */
 export type SubBlend = { value?: string; first: boolean; set: (v?: string) => void };
+/** How a source or a sub-layer combines: its default ('', Over first and Add after) once, then the rest. */
+export const combineOptions = (first: boolean): [string, string][] => [['', first ? 'Over' : 'Add'],
+  ...BLEND_MODES.filter((b) => b.value !== (first ? 'over' : 'add')).map((b): [string, string] => [b.value, b.label]),
+  ['under', 'Under']];
 
 /** A module's row; `slot`: its drop slot's key (`subSlot`: a sub-layer's, in its place); `fold`: whether what is
  * under it shows (the selected module's settings on wide screens, a composite's sub-layers), its children; `note`:
@@ -34,19 +37,17 @@ export function ModuleRow({ m, i, mods, first, selected, attached, std, grip, sl
   reach, lit, state, pick, remove, deletable, nudge, set, fold, note, blendAs, children }: { m: Module; i: number;
   mods: Module[]; first: number; selected: boolean; attached?: boolean; std?: string; grip: Grip; slot: string;
   subSlot?: string; drop?: string; dragging: boolean; join: string; reach: Reach[]; lit: number;
-  state: { kind: string; message?: string }; pick: (e: MouseEvent) => void; remove: () => void; deletable: boolean;
+  state: State; pick: (e: MouseEvent) => void; remove: () => void; deletable: boolean;
   nudge: (e: KeyboardEvent) => void; set: (patch: Partial<Module>) => void; fold?: boolean; note?: string;
   blendAs?: SubBlend; children?: ComponentChildren }) {
   const title = std ?? (m.title || KIND_LABELS[m.kind]), filter = m.kind === 'filter', comp = m.kind === 'composite';
   const count = flatModules(removalBlock(mods, i)).length - 1;
   const deletion = `Delete ${removalTitle(title, count)}`;
-  // The row's select as a patch: a source's blend (or input only), a filter's input. A source's default ('') is
-  // Over first and Add after, so that blend is not offered twice.
-  const dflt = (blendAs ? blendAs.first : i === first) ? 'over' : 'add';
+  // The row's select as a patch: a source's blend (or input only), a filter's input.
+  const atFirst = blendAs ? blendAs.first : i === first, dflt = atFirst ? 'over' : 'add';
   const opts = filter ? [['', 'No input'], ...mods.slice(0, i).filter(isSource)
     .map((s) => [s.id, s.title || 'Source'])]
-    : [['', dflt === 'over' ? 'Over' : 'Add'], ...BLEND_MODES.filter((b) => b.value !== dflt)
-      .map((b) => [b.value, b.label]), ['under', 'Under'], ...(blendAs ? [] : [[INPUT_ONLY, 'Input only']])];
+    : [...combineOptions(atFirst), ...(blendAs ? [] : [[INPUT_ONLY, 'Input only']])];
   const own = blendAs ? blendAs.value : m.as === 'input' ? INPUT_ONLY : m.blend;
   const value = filter ? m.input || '' : own === dflt ? '' : own || '';
   const how = filter ? 'Input' : 'Combine';
@@ -71,12 +72,12 @@ export function ModuleRow({ m, i, mods, first, selected, attached, std, grip, sl
         {comp ? <textarea class={cx('chain-name chain-rename', m.title.length > LONG && 'long')}
           aria-label="Composite name" rows={1} maxlength={80}
           spellcheck={false} placeholder={KIND_LABELS[m.kind]} value={m.title}
-          title={`${title} — ${STATE_TEXT[state.kind] || state.kind}${state.message ? `: ${state.message}` : ''}`}
+          title={`${title} — ${STATE_TEXT[state.kind]}${state.message ? `: ${state.message}` : ''}`}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
           onInput={(e) => set({ title: e.currentTarget.value.replace(/\n/g, ' ') })} />
           : <button type="button" class="chain-name" aria-current={selected} aria-expanded={fold} onClick={pick}
           aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" data-tour={m.ref && `module:${m.ref}`}
-          title={`${title} — ${STATE_TEXT[state.kind] || state.kind}${state.message ? `: ${state.message}` : ''}`}>
+          title={`${title} — ${STATE_TEXT[state.kind]}${state.message ? `: ${state.message}` : ''}`}>
           {title}</button>}
         {note && <span class="chain-note">{note}</span>}
         {m.kind !== 'warp' && <select class="chain-select wide-only" aria-label={how} title={how}

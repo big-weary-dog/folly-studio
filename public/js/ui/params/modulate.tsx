@@ -3,7 +3,7 @@
 // can follow a modulator (a macro that moves), a fader or a look global, or share its own LFO as a new modulator;
 // the modulator it follows is renamed and edited there, in a drawer of its own over this one (an LFO, which may
 // follow faders: one level only). A speed keeps time with the beat by the clock on its field, not here; a binding
-// to the clip envelope or a tempo pulse from before shows as old, with Off.
+// to the clip envelope or a tempo pulse from before still plays, and Off clears it.
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 
@@ -72,8 +72,6 @@ function ModPanel({ p, start, now, ctx, put, automate }: { p: Param; start: Para
   const range = <span class="mod-note">of {fmt(p.min)}…{fmt(p.max)}</span>;
   const beats = f.unit === 'beats', rate = parseFloat(f.rate) || 1;
   const picked = modulators.find(([n]) => n === f.name)?.[1];
-  const old = f.mod === 'envelope' ? 'Clip fade (old): the layer\'s clip fade moves it.'
-    : f.mod === 'beats' && ctx.self ? 'Tempo pulse (old): it counts up with the beats.' : '';
   function share() {
     const b = makeBinding(f, p);
     if (b?.mod !== 'lfo' || !ctx.share) return;
@@ -87,8 +85,6 @@ function ModPanel({ p, start, now, ctx, put, automate }: { p: Param; start: Para
       {seg('mod', ctx.self ? SELF_KINDS : KINDS)}
       {automate && <button type="button" class="btn small mod-seg" onClick={automate}
         title="Create a lane in the timeline for this setting">Automate</button>}</div>
-    {old && <p class="mod-note mod-old">{old}<button type="button" class="btn small"
-      onClick={() => set({ mod: '' })}>Off</button></p>}
     {f.mod === 'beats' && !ctx.self && <p class="mod-note">In time with the beat: the clock beside its field sets
       it per beat.</p>}
     {f.mod === '' && <p class="mod-note">{ctx.self ? 'Nothing moves it: you or a lane set it.'
@@ -109,10 +105,11 @@ function ModPanel({ p, start, now, ctx, put, automate }: { p: Param; start: Para
       {beats && <Field label=""><span class="mod-segs">{RATES.map(([t, r]) => <button type="button"
         class="btn small mod-seg" aria-pressed={rate === r} onClick={() => set({ rate: String(r) })}>{t}</button>)}
       </span></Field>}
-      <Field label="Rate ×">{fader('pace', 'Rate times a fader')}<span class="mod-note">speeds it up or slows it</span>
-      </Field>
-      <Field label="Swing ×">{fader('amount', 'Swing times a fader')}<span class="mod-note">scales its swing; 0 holds
-        it</span></Field>
+      {faders.length > 0 && <>
+        <Field label="Rate ×">{fader('pace', 'Rate times a fader')}
+          <span class="mod-note">speeds it up or slows it</span></Field>
+        <Field label="Swing ×">{fader('amount', 'Swing times a fader')}<span class="mod-note">scales its swing; 0
+          holds it</span></Field></>}
       <Field label="Between" tour="mod-between">{num('lo', 'From')}<span class="mod-note">and</span>{num('hi', 'To')}
         {range}</Field>
       {ctx.share && <button type="button" class="btn small mod-share" onClick={share}

@@ -9,7 +9,9 @@ import type { Layer } from './model.ts';
 type StateKind = 'ok' | 'off' | 'muted' | 'pending' | 'compile' | 'runtime';
 export interface State { kind: StateKind; message?: string }
 interface Problem { kind: 'compile' | 'runtime'; message: string }
-export const ISSUE_LABELS: Record<string, string> = { compile: 'Compile error', runtime: 'Runtime error' };
+/** What a layer's or module's state is called wherever it shows; the message follows a problem. */
+export const STATE_TEXT: Record<StateKind, string> = { ok: 'Running', off: 'Off', muted: 'Muted', pending: 'Loading…',
+  compile: 'Problem', runtime: 'Problem' };
 const RUNTIME_ERROR_HOLD_MS = 1200;
 const K = (layerId: string, moduleId: string) => `${layerId}/${moduleId}`;
 
@@ -49,7 +51,7 @@ export function createLayerStatus(layerById: (id: string) => Layer | null, silen
       void rev.value;     // what reads a state redraws when it changes
       const c = compiled.get(K(layerId, m.id));
       if (!c) return { kind: 'pending' };
-      if (!c.ok) return { kind: 'compile', message: c.error || 'Compile error' };
+      if (!c.ok) return { kind: 'compile', message: c.error || 'it did not load' };
       const rt = runtimeErr.get(layerId);
       if (rt && rt.module === m.id) return { kind: 'runtime', message: rt.error };
       return { kind: m.enabled === false ? 'off' : 'ok' };
@@ -91,7 +93,7 @@ export function createLayerStatus(layerById: (id: string) => Layer | null, silen
     params(layerId: string, m: Module) {
       void rev.value;
       const c = compiled.get(K(layerId, m.id));
-      const note = !c ? 'Compiling…' : c.ok ? '' : 'Fix the code’s error to get its controls.';
+      const note = !c ? STATE_TEXT.pending : c.ok ? '' : 'This pattern has a problem, so its settings cannot show.';
       return { schema: c?.ok ? c.params : null, note, upgraded: c?.ok ? c.upgraded : undefined };
     },
   };
