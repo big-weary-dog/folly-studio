@@ -1,0 +1,89 @@
+/* The header: the rose and the wordmark, the sections as windows on a came (the current one lit in
+   its own glass), the account. */
+.app-header { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 26px;
+  height: var(--header-h); padding: 0 18px; background: var(--night-0); border-bottom: var(--came) solid var(--lead);
+  box-shadow: 0 1px 0 rgb(255 236 214 / .07); }
+.brand { display: flex; align-items: center; gap: 10px; min-height: 44px; flex: none; color: var(--text); }
+.brand-mark { width: 32px; height: 32px; }
+.wordmark { --wm-2: var(--dust); --wm-dot: var(--ruby); width: 97px; height: 24px; color: var(--text); }
+.nav-panel { display: flex; align-items: center; gap: 22px; flex: 1; min-width: 0; align-self: stretch; }
+.main-nav { display: flex; gap: 2px; align-self: flex-end; }
+.main-nav a { display: flex; align-items: flex-end; height: 46px; margin-bottom: calc(-1 * var(--came));
+  padding: 0 15px 10px; color: var(--text-2); font-size: 14.5px; font-weight: 560; text-decoration: none; }
+.main-nav a:hover { color: var(--text); }
+.main-nav a[href="/studio"] { --tint: var(--violet); }
+.main-nav a[href="/looks"] { --tint: var(--emerald); }
+.main-nav a[href="/gallery"] { --tint: var(--ruby); }
+.main-nav a[href="/admin"] { --tint: var(--sand); }
+.main-nav a[aria-current=page] { --arch: 15px; color: var(--text); }
+.main-nav a[aria-current=page]::before { inset: var(--came) var(--came) 0;
+  background: radial-gradient(90% 100% at 50% 0%, color-mix(in srgb, var(--tint) 42%, #0000), #0000 80%)
+    color-mix(in srgb, var(--tint) 14%, var(--night-1)); }
+.user-box { margin-left: auto; display: flex; align-items: center; gap: 12px; min-width: 0; }
+/* A visitor's way in stays in the bar, outside the phone's menu. */
+.visitor-box { order: 1; margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.visitor-menu { display: none; }
+.user-name { max-width: 160px; overflow: hidden; color: var(--text-2); font-size: 14px; text-overflow: ellipsis;
+  white-space: nowrap; }
+/* Advanced editing (spec/studio "Simple"): a laptop's, ticked while on. */
+.advanced-btn[aria-pressed=true]::after { content: ' ✓'; }
+.user-menu-btn { display: flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 8px; cursor: pointer;
+  background: none; border: var(--came-s) solid #0000; border-radius: var(--radius); }
+.user-menu-btn::after { content: ''; border: 4px solid #0000; border-top-color: var(--text-2); margin-top: 4px; }
+.user-menu-btn:hover { border-color: var(--lead); }
+.user-menu { position: fixed; inset: auto; margin: 0; padding: 6px; flex-direction: column; gap: 4px;
+  background: var(--night-1); border: var(--came) solid var(--lead); box-shadow: var(--shadow); }
+.user-menu:popover-open { display: flex; }
+.user-menu .btn { justify-content: flex-start; }
+.nav-toggle { display: none; }
+/* The Studio's side (layers and settings) runs the window's full height; the header, tighter, sits over the rest. */
+@media (min-width: 1100px) {
+  body[data-view=studio] .app-header { position: fixed; left: 0; right: var(--side-w); }
+  body[data-view=studio] .view-studio { height: 100dvh; }
+  body[data-view=studio] .studio-bar { margin-top: var(--header-h); }
+  body[data-view=studio] :is(.app-header, .nav-panel) { gap: 14px; }
+  body[data-view=studio] .main-nav a { padding-inline: 10px; white-space: nowrap; }
+}
+@media (min-width: 1100px) and (max-width: 1200px) { body[data-view=studio] .wordmark { display: none; } }
+
+@media (max-width: 899px) {
+  .app-header { gap: 10px; padding: 0 8px 0 12px; }
+  .brand-mark { width: 30px; height: 30px; }
+  .nav-toggle { display: grid; place-items: center; width: 44px; height: 44px; margin-left: auto; color: var(--text);
+    cursor: pointer; background: none; border: var(--came-s) solid var(--lead); border-radius: var(--radius);
+    box-shadow: var(--rim); }
+  .nav-toggle-bars, .nav-toggle-bars::before, .nav-toggle-bars::after { display: block; position: relative; width: 18px;
+    height: 2px; background: currentColor; }
+  .nav-toggle-bars::before, .nav-toggle-bars::after { content: ''; position: absolute; left: 0; top: -6px; }
+  .nav-toggle-bars::after { top: 6px; }
+  .nav-panel { display: none; position: absolute; top: 100%; left: 0; right: 0; flex-direction: column;
+    align-items: stretch; gap: 0; padding: 8px; background: var(--night-1);
+    border-bottom: var(--came) solid var(--lead); box-shadow: var(--shadow); }
+  .app-header.nav-open .nav-panel { display: flex; }
+  .main-nav { flex-direction: column; align-self: stretch; }
+  .main-nav a { height: auto; min-height: 48px; margin: 0; padding: 12px 14px; align-items: center; gap: 12px;
+    font-size: 16px; }
+  .main-nav a::after { content: ''; width: 10px; height: 10px; order: -1; color: var(--tint); background: var(--qf); }
+  .main-nav a[aria-current=page], .main-nav a[aria-current=page]:focus-visible { mask: none; background: none; }
+  .main-nav a[aria-current=page]::before { mask: none; inset: 0; border: var(--came-s) solid var(--lead); }
+  .main-nav a:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+  .nav-toggle { order: 2; }
+  .visitor-box + .nav-toggle { margin-left: 0; }
+  .user-box { margin: 6px 0 0; padding: 12px 14px 6px; border-top: var(--came) solid var(--lead); flex-wrap: wrap; }
+  .user-name { max-width: none; }
+  .user-menu-btn { min-height: 0; padding: 0; border: 0; cursor: default; }
+  .user-menu-btn::after { display: none; }
+  .user-menu { display: flex; position: static; flex: 1 0 100%; flex-direction: row; padding: 0; background: none;
+    flex-wrap: wrap; border: 0; box-shadow: none; }
+  .user-menu .btn { flex: 1 1 auto; min-height: 44px; justify-content: center; }
+  .user-menu .tutorials-btn, .advanced-btn { display: none; }
+  /* The Studio: no bar, the menu's button over its own bar's corner, a visitor's way in inside the menu. */
+  body[data-view=studio] .app-header { height: 0; min-height: 0; padding: 0; border: 0; z-index: 20; }
+  body[data-view=studio] .app-header > .brand, body[data-view=studio] .visitor-box { display: none; }
+  body[data-view=studio] #nav-toggle { position: absolute; top: 6px; left: 8px; margin: 0; }
+  body[data-view=studio] .visitor-menu { display: flex; gap: 8px; margin: 6px 0 0; padding: 12px 14px 6px;
+    border-top: var(--came) solid var(--lead); }
+  .visitor-menu .btn { flex: 1 1 auto; min-height: 44px; justify-content: center; }
+  body[data-view=studio] .nav-panel { top: 56px; }
+  body[data-view=studio] .view-studio { height: 100dvh; }
+}
