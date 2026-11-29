@@ -553,11 +553,11 @@ bad and overlapping clips), `transitionWeight(…)` and `TRANSITIONS` (spec/look
 `core/fseq.ts` exports `writeFseq({ channelCount?, frames, stepMs = 25, data: Uint8Array, media?, ranges?, compression? })
 → Uint8Array` (FSEQ v2.0). `ranges: [[startChannel, count], …]` (0-based, ascending, ≤ 255) writes a
 sparse file: each frame holds only the ranged channels, so `channelCount` is their total.
-`writeFseqHeader` takes the same metadata without `data` or `compression` and returns just the uncompressed
+`writeFseqHeader(opts)` takes the same metadata without `data` or `compression` and returns just the uncompressed
 header; a streaming caller appends exactly `frames × channelCount` bytes. Both writers share the header encoder.
 `compression: { type: 'zstd' | 'zlib', blocks: [{ frame, bytes }] }` writes a compressed file
 instead of `data` (type 1 / 2; each block one whole zstd frame or zlib stream of its frames,
-compressed by the caller; ≤ 255 blocks, so the block count's high nibble in byte 20 stays 0).
+compressed by the caller; ≤ `MAX_BLOCKS` (255) blocks, so the block count's high nibble in byte 20 stays 0).
 Header length = 32 + 8 × blocks (u32 first frame, u32 compressed length) + 6 × ranges (u24 start,
 u24 count). `fseqBlocks(frames, per = 80) → [[first, count], …]` splits frames into ≤ 255 blocks.
-`ledRanges(rig) → [[start, count], …]` is the channels the rig's LEDs use, the ranges a bake writes.
+`ledRanges(rig) → [[start, count], …]` (each a `Span`) is the channels the rig's LEDs use, the ranges a bake writes.
