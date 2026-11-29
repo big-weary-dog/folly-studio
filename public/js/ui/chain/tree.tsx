@@ -14,7 +14,7 @@ import { ModuleRow, type SubBlend } from './row.tsx';
 import { type Box, MAX_SUBLAYERS, removable } from './composite-model.ts';
 import { Drawer, useDrawer } from '../studio/drawer.tsx';
 import { GroupsTree } from '../shelf/groups-drawer.tsx';
-import { cx } from '../kit.tsx';
+import { cx, plural } from '../kit/format.ts';
 import { blendOptions, chainWires } from '../studio/model.ts';
 import type { Studio } from '../studio/store.ts';
 import { slotKey, type TreeDrag } from './tree-drag.ts';
@@ -37,7 +37,6 @@ export const isLone = (s: SubLayer) => s.enabled !== false && ['source', 'compos
 /** Where sub-layer `s` plays, for a button: its groups', or the whole layer. */
 const whereOf = (st: Studio, s: SubLayer) => (s.groups || s.tags?.length ? st.groupNames(s.groups, s.tags) : '');
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 /** What a shut composite holds: "2 sub-layers · 4 modules". */
 export const summary = (m: Module) => {
   const subs = m.layers ?? [], n = flatModules(subs.flatMap((s) => s.modules)).filter((x) => !x.layers).length;

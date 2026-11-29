@@ -11,7 +11,7 @@ import { useEffect, useState } from 'preact/hooks';
 
 import { api, statusOf } from '../../api.ts';
 import { leaveGuard, replaceUrl, setTitle, user, type ViewProps } from '../session.ts';
-import { toast } from '../kit.tsx';
+import { toast } from '../kit/toast.ts';
 import { startLook } from '../layers/layers.tsx';
 import { loadLibrary, loadRig } from './model.ts';
 import { reportPage } from '../bug-report/bug-report.tsx';
@@ -50,7 +50,7 @@ export function Studio({ params, query }: ViewProps) {
     leaveGuard.isDirty = isDirty;
     leaveGuard.discard = () => { st.saved.value = JSON.stringify(st.body.peek()); };
     const library = loadLibrary().catch((err) => {
-      toast(`Library unavailable: ${err.message}`, { kind: 'error' });
+      toast.fail(err, 'Library unavailable: ');
       return [];
     });
     const unreport = reportPage('studio', studioReport(st, pv, ctx.tl));
@@ -79,7 +79,7 @@ export function Studio({ params, query }: ViewProps) {
     }).catch((err) => {
       if (!alive) return;
       pv.msg.value = { text: `Could not open the Studio: ${err.message}`, error: true };
-      toast(err.message, { kind: 'error' });
+      toast.fail(err);
     });
     // Ctrl/⌘+S saves; Ctrl/⌘+Z undoes and Ctrl/⌘+Shift+Z (or Ctrl+Y) redoes, unless a text field has them
     // (its own undo); Space plays or pauses unless a control or a dialog has it.

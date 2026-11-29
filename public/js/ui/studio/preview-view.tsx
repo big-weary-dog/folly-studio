@@ -6,7 +6,7 @@ import '../../../css/viewer.css';
 import { useComputed, useSignalEffect } from '@preact/signals';
 import { useEffect, useId, useRef } from 'preact/hooks';
 
-import { cx } from '../kit.tsx';
+import { cx } from '../kit/format.ts';
 import type { Preview } from './preview.ts';
 import { Rose } from '../rose.tsx';
 import type { Studio } from './store.ts';

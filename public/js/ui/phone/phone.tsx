@@ -5,7 +5,8 @@ import '../../../css/phone.css';
 import { signal } from '@preact/signals';
 
 import { closeOnPick, placeMenu, useMenuId } from '../studio/menu.ts';
-import { cx, humanize, Switch } from '../kit.tsx';
+import { cx, humanize } from '../kit/format.ts';
+import { Switch } from '../kit/field.tsx';
 import type { Preview } from '../studio/preview.ts';
 import type { Studio, Tab } from '../studio/store.ts';
 import { LayerName } from '../layers/layers.tsx';

@@ -6,7 +6,9 @@ import { api } from '../../api.ts';
 import type { Listed } from '../../../../shared/schemas/api.ts';
 import { snapshot } from '../bug-report/bug-report.tsx';
 import { ReportDialog } from '../bug-report/report-dialog.tsx';
-import { openDialog, titleOf, toast } from '../kit.tsx';
+import { openDialog } from '../kit/dialog.tsx';
+import { titleOf } from '../kit/format.ts';
+import { toast } from '../kit/toast.ts';
 
 /** A curator's Hide (or Unhide) on a card; `changed(hidden)` once the server has it. */
 export function Hide({ look, changed }: { look: Listed; changed: (hidden: boolean) => void }) {
@@ -19,7 +21,7 @@ export function Hide({ look, changed }: { look: Listed; changed: (hidden: boolea
       toast(hide ? `Hid “${titleOf(look)}” from the gallery.` : `“${titleOf(look)}” is back in the gallery.`,
         { kind: 'ok' });
     } catch (err) {
-      toast(`Not ${hide ? 'hidden' : 'unhidden'}: ${(err as Error).message}`, { kind: 'error' });
+      toast.fail(err, `Not ${hide ? 'hidden' : 'unhidden'}: `);
     } finally {
       setBusy(false);
     }

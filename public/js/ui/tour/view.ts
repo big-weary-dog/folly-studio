@@ -3,7 +3,7 @@
 import { computed, type ReadonlySignal, signal } from '@preact/signals';
 
 import type { User } from '../../../../shared/schemas/api.ts';
-import { toast } from '../kit.tsx';
+import { toast } from '../kit/toast.ts';
 import type { Studio } from '../studio/store.ts';
 
 type TourModule = { id: string; title: string; kind: string; ref?: string };
@@ -26,7 +26,7 @@ const tourFits = () => matchMedia('(min-width: 900px)').matches;
 export function openTour() {
   if (!tourFits()) { toast('The tutorial needs a wider screen: open the Studio on a laptop.'); return; }
   void import('./engine.ts').then((m) => m.start())
-    .catch((err) => toast(`Could not load the tutorial: ${(err as Error).message}`, { kind: 'error' }));
+    .catch((err) => toast.fail(err, 'Could not load the tutorial: '));
 }
 /** Set once this browser has started the tutorial for anyone: a second account here is the same person, mostly. */
 export const SHOWN = 'studio.tour.welcomed';

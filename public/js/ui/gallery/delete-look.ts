@@ -2,7 +2,9 @@
 // (spec/http "Who may do what").
 import { api } from '../../api.ts';
 import { can } from '../../../../shared/policy.ts';
-import { confirmDialog, titleOf, toast } from '../kit.tsx';
+import { confirmDialog } from '../kit/dialog.tsx';
+import { titleOf } from '../kit/format.ts';
+import { toast } from '../kit/toast.ts';
 import { user } from '../session.ts';
 
 type Gone = { id: string; title: string; owner: string; ownerName?: string; shared?: boolean };
@@ -24,7 +26,7 @@ export async function deleteLook(look: Gone): Promise<boolean> {
     toast('Look deleted.');
     return true;
   } catch (err) {
-    toast((err as Error).message, { kind: 'error' });
+    toast.fail(err);
     return false;
   }
 }

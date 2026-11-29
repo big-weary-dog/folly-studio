@@ -10,7 +10,7 @@ import type { ComponentChildren } from 'preact';
 import { createContext, render } from 'preact';
 import { useContext, useEffect, useId, useLayoutEffect, useState } from 'preact/hooks';
 
-import { cx } from '../kit.tsx';
+import { cx } from '../kit/format.ts';
 
 /** The open drawers, outermost first; the last is the one shown. */
 const stack = signal<string[]>([]);

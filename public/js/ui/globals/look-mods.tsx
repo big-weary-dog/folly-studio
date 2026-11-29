@@ -5,7 +5,7 @@ import type { Globals } from '../../../../shared/schemas/look.ts';
 import { flatModules } from '../../../../shared/tree.ts';
 import { fmt, GLYPHS, normaliseParam, type Param } from '../params/bindings.ts';
 import { automate } from '../params/automation-edit.ts';
-import { humanize } from '../kit.tsx';
+import { humanize } from '../kit/format.ts';
 import { type modulatorEdits, renameMacro } from './look-globals-edit.ts';
 import { ModButton, type ModCtx } from '../params/modulate.tsx';
 import { NowBar } from '../params/mod-live.tsx';

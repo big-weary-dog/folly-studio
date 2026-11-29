@@ -6,7 +6,10 @@ import { useId } from 'preact/hooks';
 
 import { PALETTE_ROLES } from '../../../../core/palette.ts';
 import type { Globals, Palette } from '../../../../shared/schemas/look.ts';
-import { Field, humanize, onSpan, Scrub } from '../kit.tsx';
+import { Field } from '../kit/field.tsx';
+import { humanize } from '../kit/format.ts';
+import { onSpan } from '../kit/range.ts';
+import { Scrub } from '../kit/scrub.tsx';
 import { freeName, modulatorEdits, renameMacro } from './look-globals-edit.ts';
 import { Drives, ModulatorCard, NameBox } from './look-mods.tsx';
 import { type ModCtx, normNow, useFollow } from '../params/mod-live.tsx';

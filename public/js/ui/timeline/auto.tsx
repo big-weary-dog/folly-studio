@@ -5,7 +5,8 @@ import { useId, useLayoutEffect, useRef } from 'preact/hooks';
 
 import { MAX_MACROS, MAX_POINTS } from '../../../../core/globals.ts';
 import type { Automation } from '../../../../shared/schemas/look.ts';
-import { humanize, onSpan } from '../kit.tsx';
+import { humanize } from '../kit/format.ts';
+import { onSpan } from '../kit/range.ts';
 import { automate } from '../params/automation-edit.ts';
 import type { Studio } from '../studio/store.ts';
 import { clock } from './model.ts';

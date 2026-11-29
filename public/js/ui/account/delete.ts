@@ -1,10 +1,10 @@
 // What deleting an account says (spec/http "Your account", "People"): Account's Delete waits until its looks are
 // counted, so its note can say how many go; People asks the question before deleting another's.
+import { plural } from '../kit/format.ts';
+
 type Count = { all: number, shared: number };
 /** The count: loading (null), the looks, or why they could not be counted. */
 export type Counting = Count | { error: string } | null;
-
-const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
 /** The confirm before an account and its looks go. */
 export function deleteAccountQuestion(username: string, { all, shared }: Count) {

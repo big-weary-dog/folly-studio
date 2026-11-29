@@ -4,7 +4,7 @@
 import { effect } from '@preact/signals';
 
 import type { Look } from '../../../../shared/schemas/api.ts';
-import { confirmDialog } from '../kit.tsx';
+import { confirmDialog } from '../kit/dialog.tsx';
 import { navigate, user } from '../session.ts';
 import type { Studio } from './store.ts';
 

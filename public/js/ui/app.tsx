@@ -7,7 +7,10 @@ import { useLayoutEffect, useState } from 'preact/hooks';
 import { api, statusOf } from '../api.ts';
 import { can } from '../../../shared/policy.ts';
 import type { User } from '../../../shared/schemas/api.ts';
-import { confirmDialog, cx, toast, Toasts } from './kit.tsx';
+import { confirmDialog } from './kit/dialog.tsx';
+import { cx } from './kit/format.ts';
+import { toast } from './kit/toast.ts';
+import { Toasts } from './kit/toasts.tsx';
 import { ADMIN } from './admin/pages.ts';
 import { canReport, fileBugReport } from './bug-report/bug-report.tsx';
 import { phoneQuery, usePhone } from './phone/viewport.ts';
@@ -78,7 +81,7 @@ async function show() {
   const { route, params } = found;
   const token = ++renders;
   const View = await route.load().catch((err) => {
-    toast(`Could not load this page: ${err.message}`, { kind: 'error', timeout: 0 });
+    toast.fail(err, 'Could not load this page: ', { timeout: 0 });
   });
   if (!View || token !== renders) return;          // a newer navigation won the race
   setTitle(route.title);
@@ -108,7 +111,7 @@ router.go = async (to, { replace = false, force = false }) => {
 async function logout() {
   if (!(await canLeave())) return;
   leaveGuard.discard?.();
-  try { await api.logout(); } catch (err) { toast((err as Error).message, { kind: 'error' }); }
+  try { await api.logout(); } catch (err) { toast.fail(err); }
   user.value = null;
   navigate('/login', { force: true, replace: true });
 }
@@ -224,7 +227,7 @@ export async function boot() {
   try {
     signedIn(await api.me());
   } catch (err) {
-    if (statusOf(err) !== 401 && statusOf(err) !== 403) toast((err as Error).message, { kind: 'error' });
+    if (statusOf(err) !== 401 && statusOf(err) !== 403) toast.fail(err);
   }
   document.body.classList.remove('booting');
   await show();

@@ -5,7 +5,10 @@ import type { JSX } from 'preact';
 import { useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { useDragOrder } from './drag-order.ts';
-import { cx, loadFailed, Scrub, toast } from '../kit.tsx';
+import { cx } from '../kit/format.ts';
+import { loadFailed } from '../kit/lazy.ts';
+import { Scrub } from '../kit/scrub.tsx';
+import { toast } from '../kit/toast.ts';
 import {
   blendOptions, cleanLayer, isPreset, type Layer, layerFromPattern, makeLayer, presetLayers, withPresetGlobals,
 } from '../studio/model.ts';

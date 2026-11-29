@@ -13,7 +13,7 @@ Object.assign(globalThis, { matchMedia: () => ({ matches: false, addEventListene
   document: { title: '' } });
 const { api } = await import('../public/js/api.ts');
 const { createStudio } = await import('../public/js/ui/studio/store.ts');
-const { toastHistory } = await import('../public/js/ui/kit.tsx');
+const { toastHistory } = await import('../public/js/ui/kit/toast.ts');
 
 const RIG = JSON.parse(readFileSync(new URL('../public/data/rig.json', import.meta.url), 'utf8')) as Rig;
 const LOOK = { id: 'k1', owner: 'u', ownerName: 'u', title: 'Embers', summary: '', duration: 30, shared: false,

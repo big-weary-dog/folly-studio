@@ -1,7 +1,8 @@
 // The toolbar's History button: it opens the History drawer (history.tsx, loaded on first use) beside the view.
 // Undo and redo need no drawer: they are the store's (steps.ts).
 import { useDrawer } from '../studio/drawer.tsx';
-import { cx, useLazy } from '../kit.tsx';
+import { cx } from '../kit/format.ts';
+import { useLazy } from '../kit/lazy.ts';
 import type { Studio } from '../studio/store.ts';
 
 export function HistoryButton({ st }: { st: Studio }) {

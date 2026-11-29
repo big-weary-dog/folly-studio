@@ -4,7 +4,8 @@
 import { useMemo, useState } from 'preact/hooks';
 
 import { prepareLook } from '../../../../core/globals.ts';
-import { cx, pref } from '../kit.tsx';
+import { cx } from '../kit/format.ts';
+import { pref } from '../kit/prefs.ts';
 import { macroUses, moveText } from '../globals/mod-uses.ts';
 import { openCard } from '../globals/open-card.ts';
 import type { Studio } from '../studio/store.ts';

@@ -2,7 +2,7 @@
 // colours lit along it; the field opens the pick tile, ∿ turns it, ↺), and the tile: the palette by role, a popover
 // on a wide screen; on a phone a sheet with the palette's roles and custom colours, the rest shown when set.
 import type { ComponentChildren } from 'preact';
-import { useId, useState } from 'preact/hooks';
+import { useId, useRef, useState } from 'preact/hooks';
 
 import type { Binding, Pick } from '../../../../shared/schemas/look.ts';
 import { isBinding } from '../../../../core/modulate.ts';
@@ -10,7 +10,10 @@ import { hexOfRgb } from '../../../../core/colour.ts';
 import { type PickBlend, plainRoles, stopsFor } from '../../../../core/picks.ts';
 import { DEFAULT_PALETTE, type PaletteHex, paletteColours } from '../../../../core/palette.ts';
 import { bindingText, fmt } from './bindings.ts';
-import { cx, Field, humanize, placePopover, Scrub, Switch } from '../kit.tsx';
+import { cx, humanize } from '../kit/format.ts';
+import { Field, Switch } from '../kit/field.tsx';
+import { placePopover } from './popover.ts';
+import { Scrub } from '../kit/scrub.tsx';
 import {
   addColour, CUSTOM_MAX, editText, editValue, type PickEdit, readEdit, rolesOf, roleState, toggleRole, toggleSlot,
   toggleToken,
@@ -39,10 +42,11 @@ type Tile = { title: string; value: unknown; dflt: string; blend: PickBlend; col
 /** A button that opens the pick tile beside it (a sheet on a phone). */
 function PickButton({ id, label, class: cls, children, ...tile }: Tile & { id?: string; label: string; class: string;
   children: ComponentChildren }) {
-  const pop = useId();
-  const place = (e: { newState: string; currentTarget: HTMLElement }) => placePopover(e, pop, 320, tile.narrow);
+  const pop = useId(), btn = useRef<HTMLButtonElement>(null);
+  const place = (e: { newState: string; currentTarget: HTMLElement }) => placePopover(e, btn.current, 320, tile.narrow);
   return <>
-    <button type="button" id={id} class={cls} popovertarget={pop} aria-label={label} title={label}>{children}</button>
+    <button type="button" ref={btn} id={id} class={cls} popovertarget={pop} aria-label={label} title={label}>
+      {children}</button>
     <div id={pop} popover="auto" class={cx('pick-pop', tile.narrow && 'sheet')} onBeforeToggle={place}>
       <PickTile {...tile} /></div></>;
 }

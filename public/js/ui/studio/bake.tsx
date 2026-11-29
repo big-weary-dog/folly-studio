@@ -9,7 +9,10 @@ import { can } from '../../../../shared/policy.ts';
 import type { Bake, BakingState } from '../../../../shared/schemas/api.ts';
 import { user } from '../session.ts';
 import { askWhy } from '../gallery/ask-why.tsx';
-import { cx, mb, openDialog, Switch, toast } from '../kit.tsx';
+import { cx, mb } from '../kit/format.ts';
+import { openDialog } from '../kit/dialog.tsx';
+import { Switch } from '../kit/field.tsx';
+import { toast } from '../kit/toast.ts';
 import type { Preview } from './preview.ts';
 import type { Studio } from './store.ts';
 
@@ -125,7 +128,7 @@ function BakePanel({ st, pv }: { st: Studio; pv: Preview }) {
     }, failedReview);
   };
   const failedReview = (err: ApiError) => {                               // the server's 409 says why
-    toast(err.message, { kind: 'error' });
+    toast.fail(err);
     if (err.status === 409) setTimeout(poll, 0);   // our copy is stale: catch up
   };
   async function togglePlay() {
@@ -139,7 +142,7 @@ function BakePanel({ st, pv }: { st: Studio; pv: Preview }) {
       }
       await pv.playBaked(!playing);
     } catch (err) {
-      toast((err as Error).message, { kind: 'error' });
+      toast.fail(err);
     } finally {
       setLoading(false);
     }

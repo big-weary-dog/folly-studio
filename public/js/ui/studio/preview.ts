@@ -14,7 +14,8 @@ import type { Venue } from '../../playa/venue.ts';
 import { Runtime } from '../../runtime.ts';
 import { isPhone, Viewer } from '../../viewer.ts';
 import { flash } from '../session.ts';
-import { pref, toast } from '../kit.tsx';
+import { pref } from '../kit/prefs.ts';
+import { toast } from '../kit/toast.ts';
 import type { Studio } from './store.ts';
 
 type Frames = Awaited<ReturnType<typeof openFrameStream>>;
@@ -239,7 +240,7 @@ export function createPreview(st: Studio) {
       } catch (err) {
         if (!alive || token !== bakedLoad) return;
         msg.value = null;
-        toast((err as Error).message, { kind: 'error' });
+        toast.fail(err);
       }
     },
 

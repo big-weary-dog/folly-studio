@@ -13,7 +13,9 @@ import { automate } from './automation-edit.ts';
 import {
   beatsAt, fmt, keepsTime, normaliseParam, optionText, type Param, perBeat, shownValue, upgradedOf, visibleParams,
 } from './bindings.ts';
-import { cx, Field, Scrub } from '../kit.tsx';
+import { cx } from '../kit/format.ts';
+import { Field } from '../kit/field.tsx';
+import { Scrub } from '../kit/scrub.tsx';
 import { addModulator } from '../globals/look-globals-edit.ts';
 import { openCard } from '../globals/open-card.ts';
 import { BoundChip, ModButton, type ModCtx } from './modulate.tsx';

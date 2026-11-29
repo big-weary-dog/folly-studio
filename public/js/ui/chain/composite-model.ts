@@ -4,7 +4,7 @@
 // last of a composite's stays). Pure: each returns a new chain, or null when the edit is not one.
 import type { Module, SubLayer } from '../../../../shared/schemas/look.ts';
 import { attachedTo, flatModules, mapModule, runEnd } from '../../../../shared/tree.ts';
-import { randomId } from '../kit.tsx';
+import { randomId } from '../kit/format.ts';
 import { insertModule } from '../studio/model.ts';
 
 /** A list of modules: the layer's chain (null), or sub-layer `sub` of composite `comp`. */

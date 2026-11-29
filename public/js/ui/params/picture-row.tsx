@@ -5,7 +5,9 @@ import { useState } from 'preact/hooks';
 import type { ParamValue } from '../../../../shared/schemas/look.ts';
 import { type Picture, pictureProblem } from '../../../../core/picture.ts';
 import type { PaletteHex } from '../../../../core/palette.ts';
-import { cx, Field, openDialog } from '../kit.tsx';
+import { cx } from '../kit/format.ts';
+import { Field } from '../kit/field.tsx';
+import { openDialog } from '../kit/dialog.tsx';
 import type { Help } from './picks.tsx';
 
 const TOKEN = /^(#[0-9a-f]{6}|(low|body|accent|high)(\d*))(?: (\d+)%)?$/i;

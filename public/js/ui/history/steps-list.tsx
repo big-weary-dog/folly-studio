@@ -2,7 +2,7 @@
 // a new edit drops them; a save marks its step.
 import { useLayoutEffect, useRef } from 'preact/hooks';
 
-import { cx } from '../kit.tsx';
+import { cx } from '../kit/format.ts';
 import type { Studio } from '../studio/store.ts';
 import type { Kind } from './steps.ts';
 

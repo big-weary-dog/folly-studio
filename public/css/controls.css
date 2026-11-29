@@ -80,8 +80,9 @@ input.switch::after { content: ''; position: absolute; top: 2px; left: 2px; widt
 input.switch:checked { background: color-mix(in srgb, var(--emerald) 28%, var(--night-1)); }
 input.switch:checked::after { transform: translateX(18px); color: var(--emerald); }
 input.switch:disabled { opacity: .5; cursor: default; }
-/* A field (kit.tsx Field) is one row: its label, muted and compact, in a --label-w column, then the control filling
-   the rest. Too long for it, or a .stack's, a label goes above; a .toggle's or .end's fills the row to its control. */
+/* A field (kit/field.tsx Field) is one row: its label, muted and compact, in a --label-w column, then the control
+   filling the rest. Too long for it, or a .stack's, a label goes above; a .toggle's or .end's fills the row to its
+   control. */
 .field { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .field > :first-child { flex: none; min-width: var(--label-w); max-width: 100%; font-size: 13px; color: var(--text-2); }
 .field > * + * { flex: 1 1 calc(100% - var(--label-w) - 11px); min-width: 0; }
