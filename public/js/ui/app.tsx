@@ -12,7 +12,7 @@ import { confirmDialog, cx, toast, Toasts } from './kit.tsx';
 import { canReport, fileBugReport } from './bug-report/bug-report.tsx';
 import { usePhone } from './phone/viewport.ts';
 import { Rose } from './rose.tsx';
-import { openTour, welcomeOnce } from './tour/view.ts';
+import { openTour, startOnce } from './tour/view.ts';
 import { advanced, HOME, here, leaveGuard, navigate, router, setAdvanced, setTitle, signedIn, user,
   type ViewProps } from './session.ts';
 
@@ -182,7 +182,7 @@ function Header({ me, nav }: { me: User | null; nav?: string }) {
             : me.role === 'curator' && <span class="tag tag-amber">Curator</span>}
           <div class="user-menu" id="user-menu" popover="auto" onBeforeToggle={placeUserMenu}
             onClick={(e) => { if ((e.target as Element).closest('.btn')) e.currentTarget.hidePopover?.(); }}>
-            <button class="btn ghost small tutorials-btn" type="button" onClick={() => openTour('menu')}>
+            <button class="btn ghost small tutorials-btn" type="button" onClick={openTour}>
               Tutorials</button>
             <button class="btn ghost small advanced-btn" type="button" aria-pressed={advanced.value}
               onClick={() => setAdvanced(!advanced.peek())}>Advanced editing</button>
@@ -239,5 +239,5 @@ export async function boot() {
   }
   document.body.classList.remove('booting');
   await show();
-  welcomeOnce(user.value);
+  startOnce(user.value);
 }
