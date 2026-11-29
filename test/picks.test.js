@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { describe, test } from 'vitest';
 
 import {
-  compileModule, DEFAULT_PALETTE, prepareLook, prepareScene, renderFrame, resolveParams, setLibrary,
+  compileModule, DEFAULT_PALETTE, prepareLook, prepareScene, renderFrame, resolveParams,
 } from '../core/pattern-core.ts';
 import { LookCreate } from '../shared/schemas/api.ts';
 import { dropRemaps } from '../shared/schemas/look.ts';
@@ -165,13 +165,6 @@ describe('roles in code from before one colour param', () => {
     assert.deepEqual(first(layerOf({}, pal('accent')), 0, look).map(Math.fround), C.accent1.map(Math.fround));
     const own = `const params = { body: { type: 'color', value: 'accent' } };\n${pal('body')}`;
     assert.deepEqual(first(layerOf({}, own), 0, look).map(Math.fround), C.accent1.map(Math.fround));
-  });
-
-  test('use() runs a source that names roles', () => {
-    setLibrary([{ name: 'bodyish', code: 'function pixel(p) { return pal("body", 0); }' }]);
-    const code = 'const b = use("bodyish");\nfunction pixel(p, t) { return b(p, t); }';
-    assert.ok(near(first(layerOf({}, code), 0, prepareLook(null)), C.body1, 1e-6));
-    setLibrary([]);
   });
 
   test('a palette change re-resolves picks and roles', () => {

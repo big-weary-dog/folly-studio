@@ -63,7 +63,7 @@ const ModuleShape = z.looseObject({ ...shelfed,
 // A malformed preset is dropped, never read as a source.
 const Module = z.preprocess((e, ctx) => (e && typeof e === 'object' && (e as { kind?: unknown }).kind === 'preset'
   ? (ctx.addIssue('not a preset'), z.NEVER) : e), ModuleShape);
-/** An entry of the library's index.json: a module (a name its code file and `use()` go by) or a preset; title,
+/** An entry of the library's index.json: a module (its code file goes by its name) or a preset; title,
  * summary and tags filled in. */
 export const LibraryEntry = z.union([Preset, Module]).transform((e) => ({ ...e, title: e.title || e.name }));
 

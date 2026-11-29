@@ -23,14 +23,19 @@ export function setPixel(S: Scene, L: PreparedLayer, q: Pixel, j: number, k: num
   q.X = S.X[k]; q.Y = S.Y[k]; q.Z = S.Z[k];
   q.lx = L.lx[j]; q.ly = L.ly[j]; q.lz = L.lz[j];
   q.a = L.a[j]; q.r = L.r[j];
+  setLed(S, q, k);
+  const f = L.frame;
+  q.ox = f[0]; q.oy = f[1]; q.oz = f[2]; q.sx = f[3]; q.sy = f[4]; q.sz = f[5]; q.sr = f[6];
+  q.cy = f[7]; q.cz = f[8]; q.due = 0; q.dt = 0; q.gate = 1;
+}
+
+/** q's LED fields from rig pixel k. */
+export function setLed(S: Scene, q: Pixel, k: number) {
   q.u = S.u[k]; q.i = S.i[k]; q.n = S.n[k];
   const zi = S.zone[k];
   q.zi = zi; q.zone = S.zones[zi]; q.fixture = S.fixture[k];
   q.ring = S.ring[k]; q.sector = S.sector[k];
   q.k = k; q.seed = S.seed[k];
-  const f = L.frame;
-  q.ox = f[0]; q.oy = f[1]; q.oz = f[2]; q.sx = f[3]; q.sy = f[4]; q.sz = f[5]; q.sr = f[6];
-  q.cy = f[7]; q.cz = f[8]; q.due = 0; q.dt = 0; q.gate = 1;
 }
 
 /** The pixel `from` as `to` (their own attr and is read their own k). */
