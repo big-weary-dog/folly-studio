@@ -2,7 +2,6 @@
 // Studio is open. A computed cannot be written, so the tour reads the Studio and never changes it.
 import { computed, type ReadonlySignal, signal } from '@preact/signals';
 
-import type { Tour } from '../../../../shared/schemas/tour.ts';
 import type { User } from '../../../../shared/schemas/api.ts';
 import { toast } from '../kit.tsx';
 import type { Studio } from '../studio/store.ts';
@@ -23,23 +22,18 @@ export const tourName = (title: string) => title.toLowerCase().replace(/[^a-z0-9
 
 /** The tutorial is for a laptop's screen or wider: on a phone it neither opens nor is offered. */
 const tourFits = () => matchMedia('(min-width: 900px)').matches;
-/** Where this browser keeps a copy of an account's progress, shown when the account's save failed. */
-export const tourKey = (u: User) => `studio.tour.${u.id}`;
-export function localTour(u: User | null): Tour | null {
-  try { return u && JSON.parse(localStorage.getItem(tourKey(u)) || 'null'); } catch { return null; }
-}
-/** Open the tutorial (loaded on first use): the welcome, or Tutorials, its list of paths. */
-export function openTour(what: 'welcome' | 'menu') {
+/** Start the tutorial (loaded on first use) at step 1. */
+export function openTour() {
   if (!tourFits()) { toast('The tutorial needs a wider screen: open the Studio on a laptop.'); return; }
-  void import('./engine.ts').then((m) => (what === 'welcome' ? m.welcome() : m.menu()))
+  void import('./engine.ts').then((m) => m.start())
     .catch((err) => toast(`Could not load the tutorial: ${(err as Error).message}`, { kind: 'error' }));
 }
-/** Set once this browser has shown the welcome to anyone: a second account here is the same person, mostly. */
-export const WELCOMED = 'studio.tour.welcomed';
-const welcomed = () => { try { return !!localStorage.getItem(WELCOMED); } catch { return false; } };
-/** First visit on a wide screen, by an account that has not seen it: the welcome opens by itself. */
-export function welcomeOnce(u: User | null) {
-  if (u && !u.tour && !localTour(u)?.seen && !welcomed() && tourFits()) openTour('welcome');
+/** Set once this browser has started the tutorial for anyone: a second account here is the same person, mostly. */
+export const SHOWN = 'studio.tour.welcomed';
+const shown = () => { try { return !!localStorage.getItem(SHOWN); } catch { return false; } };
+/** First visit on a wide screen, by an account that has not seen it: the tutorial starts by itself. */
+export function startOnce(u: User | null) {
+  if (u && !u.tour && !shown() && tourFits()) openTour();
 }
 
 /** The Studio shows itself to the tour while open: the returned function hides it again. */

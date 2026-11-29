@@ -136,11 +136,11 @@ Who has an account, what each role may do, and the Admin pages. `src/auth.ts` ho
 
 `user = { id, username, role: 'member' | 'curator' | 'admin' }` (curators listed in `STUDIO_CURATORS`, admins in
 `STUDIO_ADMINS`, or made so on People below, whichever is higher; an admin is also a curator), and `tour?` once they have met the tutorial (spec/studio "Tutorial"):
-`tour = { seen: true, done: [path], at?: { path, step } }`, the paths finished and where one was left. An account
-without it has not seen the tutorial. Signing up or in is limited per client address (100 a minute) and, for
-failures, per address and username (10 a minute): 429 with `Retry-After`. Password hashes run 3 at once with 30
-waiting; past that, 429 "busy". A route that needs a session is 401 without one; the app takes a 401 from anything
-but `/api/me`, `/api/login` and `/api/signup` as the session ending, and goes back to sign-in.
+`tour = { seen: true }`; an account without it has not seen the tutorial. Signing up or in is limited per client
+address (100 a minute) and, for failures, per address and username (10 a minute): 429 with `Retry-After`. Password
+hashes run 3 at once with 30 waiting; past that, 429 "busy". A route that needs a session is 401 without one; the
+app takes a 401 from anything but `/api/me`, `/api/login` and `/api/signup` as the session ending, and goes back to
+sign-in.
 
 **Visitors.** Someone without an account is a visitor, with no session. Approved looks are open to anyone: the
 gallery's list, a look, its preview and its frames answer a visitor as they would a member, and any other look is 404

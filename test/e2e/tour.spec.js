@@ -1,8 +1,8 @@
 // npm run smoke, too: the tutorial (spec/studio "Tutorial"), Getting around on Rose and arches played by its steps' own
 // controls at a laptop's size and a shorter window. Each step's control is ringed inside the window (scrolled into view
 // in whatever panel scrolls), its goal is not already met when it opens, and the card keeps off the preview. A new
-// account meets the welcome and finds Getting around ticked in Tutorials; on a phone nothing opens and nothing is
-// marked. With TOUR_SHOTS set to a folder, each step's screenshot (at 1366 × 768) goes there.
+// account's first visit starts it at step 1 and marks it seen; on a phone nothing opens and nothing is marked. With
+// TOUR_SHOTS set to a folder, each step's screenshot (at 1366 × 768) goes there.
 import path from 'node:path';
 
 import { SIZES } from './sizes.js';
@@ -38,18 +38,18 @@ const ringOff = (page, names) => page.evaluate((names) => {
     Math.abs(ring.right - (r.right + PAD)), Math.abs(ring.bottom - (r.bottom + PAD)));
 }, names);
 
-/** How much of the preview and the part the ring sits in the card covers (px²). */
+/** How much of the preview the card covers (px²). */
 const cardOnPreview = (page) => page.evaluate(() => {
-  const a = document.querySelector('.tour-step')?.getBoundingClientRect();
-  if (!a) return 0;
-  return ['[data-tour~="preview"]', '.tour-area'].map((q) => document.querySelector(q)
-    ?.getBoundingClientRect()).filter(Boolean).reduce((sum, b) => sum + Math.max(0, Math.min(a.right, b.right)
-    - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)), 0);
+  const a = document.querySelector('.tour-card')?.getBoundingClientRect();
+  const b = document.querySelector('[data-tour~="preview"]')?.getBoundingClientRect();
+  if (!a || !b) return 0;
+  return Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left))
+    * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
 });
 
 /** The open step's card and what a path's test does with it. */
 function steps(page, info, { shots = true } = {}) {
-  const card = page.locator('.tour-step');
+  const card = page.locator('.tour-card');
   let now = '';
   const t = {
     card,
@@ -64,8 +64,8 @@ function steps(page, info, { shots = true } = {}) {
     // Under SwiftShader load, even one geometry read can take over 3 s; keep the same alignment and clipping checks.
     ring: (...names) => expect.poll(() => ringOff(page, names), { message: `the ring round ${names.join(' or ')}, `
       + 'inside the window', timeout: 10_000 }).toBeLessThan(3),
-    /** Once settled (it slides as the ring does), the card keeps off the preview and what the ring sits in. */
-    offPreview: () => expect.poll(() => cardOnPreview(page), { message: 'the card keeps off the preview and its box',
+    /** The card keeps off the preview. */
+    offPreview: () => expect.poll(() => cardOnPreview(page), { message: 'the card keeps off the preview',
       timeout: 2000 }).toBe(0),
     /** Done: marked so, or already moved on by itself (it does 500 ms after, maybe before the act's last click). */
     done: () => expect.poll(() => card.evaluate((el, s) => el.classList.contains('done')
@@ -77,17 +77,16 @@ function steps(page, info, { shots = true } = {}) {
   };
   return t;
 }
-/** Getting around from Tutorials in the user menu, on an account that has seen the welcome. */
+/** Getting around from Tutorials in the user menu, on an account that has seen it. */
 async function fromTutorials(page, studio, user) {
   const { origin } = studio;
   await signedIn(page, studio, user);
   await page.goto(`${origin}/`);
   await page.evaluate(() => fetch('/api/me/tour', { method: 'PUT', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ seen: true, done: [] }) }));
+    body: JSON.stringify({ seen: true }) }));
   await page.reload();
   await page.locator('[data-tour="user-menu"]').click();
   await page.getByRole('button', { name: 'Tutorials' }).click();
-  await page.locator('.tour-path', { hasText: 'Getting around' }).click();
 }
 
 for (const height of [768, 660]) {
@@ -95,17 +94,12 @@ for (const height of [768, 660]) {
     test.use({ viewport: { width: 1366, height } });
     const shots = height === 768;
 
-    test('Getting around: the welcome, each step by its control, then Tutorials', async ({ page, studio }, info) => {
+    test('Getting around: starts by itself, each step by its control', async ({ page, studio }, info) => {
       const errors = [];
       page.on('pageerror', (e) => errors.push(String(e)));
       const s = steps(page, info, { shots }), { ring, open, at, shot, offPreview } = s;
       await signedIn(page, studio, `first-look-${height}`);
       await page.goto(`${studio.origin}/`);
-
-      const welcome = page.getByRole('dialog', { name: 'Welcome to Folly Studio' });
-      await expect(welcome).toBeVisible({ timeout: 30_000 });
-      await shot('first-look-welcome');
-      await welcome.getByRole('button', { name: 'Start the tour' }).click();
 
       await open('Pause and play');
       await ring('play');
@@ -150,18 +144,13 @@ for (const height of [768, 660]) {
       await s.done();
       await shot('first-look-save');
       await s.next();
+      await expect(page.locator('#tour')).toHaveCount(0);
 
-      const menu = page.getByRole('dialog', { name: 'Getting around: done' });
-      await expect(menu).toBeVisible();
-      await expect(menu.locator('.tour-path[data-state=done]')).toHaveCount(1);
-      await shot('first-look-finished');
-      await menu.getByRole('button', { name: 'Close the tutorial' }).click();
-
-      // Kept on the account: a reload opens nothing, and the account says Getting around is done.
+      // Kept on the account: a reload opens nothing, and the account says it was seen.
       await page.reload();
       await expect(page.locator('#tour')).toHaveCount(0);
       const me = await page.evaluate(() => fetch('/api/me').then((r) => r.json()));
-      expect(me.user.tour).toEqual({ seen: true, done: ['first-look'] });
+      expect(me.user.tour).toEqual({ seen: true });
       expect(errors).toEqual([]);
     });
 
@@ -171,7 +160,7 @@ for (const height of [768, 660]) {
 test.describe('laptop, 1366 × 768: unsaved edits', () => {
   test.use({ viewport: { width: 1366, height: 768 } });
 
-  test('a practice path over unsaved edits: Cancel keeps them, Leave starts it', async ({ page, studio }, info) => {
+  test('Tutorials over unsaved edits: Cancel keeps them, Leave starts it at step 1', async ({ page, studio }, info) => {
     const { card, title, at } = steps(page, info);
     await fromTutorials(page, studio, 'unsaved');
     await title('Pause and play');
@@ -183,14 +172,11 @@ test.describe('laptop, 1366 × 768: unsaved edits', () => {
     const pick = async () => {
       await at('user-menu').click();
       await page.getByRole('button', { name: 'Tutorials' }).click();
-      await page.locator('.tour-path', { hasText: 'Getting around' }).click();
       return page.getByRole('dialog', { name: 'Unsaved changes' });
     };
     await (await pick()).getByRole('button', { name: 'Cancel' }).click();
-    await expect(page.getByRole('dialog', { name: 'Tutorials' })).toBeVisible();
     await expect(card).toHaveCount(0);
     await expect(at('level:colour-wash')).toBeVisible();
-    await page.getByRole('dialog', { name: 'Tutorials' }).getByRole('button', { name: 'Close the tutorial' }).click();
     await (await pick()).getByRole('button', { name: 'Leave' }).click();
     await title('Pause and play');
     await expect(page).toHaveURL(/\/studio\?tour=first-look$/);
@@ -204,7 +190,7 @@ test.describe('phone, 390 × 844', () => {
     await signedIn(page, studio, 'phone-visit');
     await blankStudio(page, studio.origin);
     await expect(page.locator('.studio')).toBeVisible({ timeout: 30_000 });
-    await page.waitForLoadState('networkidle');   // the welcome, had it opened, has loaded its chunk
+    await page.waitForLoadState('networkidle');   // the tutorial, had it opened, has loaded its chunk
     await expect(page.locator('#tour')).toHaveCount(0);
     await page.screenshot({ path: info.outputPath('closed.png') });
     const me = await page.evaluate(() => fetch('/api/me').then((r) => r.json()));

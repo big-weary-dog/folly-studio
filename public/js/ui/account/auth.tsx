@@ -6,7 +6,7 @@ import { api } from '../../api.ts';
 import { navigate, signedIn, user, type ViewProps } from '../session.ts';
 import { cx, Field } from '../kit.tsx';
 import { Rose } from '../rose.tsx';
-import { welcomeOnce } from '../tour/view.ts';
+import { startOnce } from '../tour/view.ts';
 
 export function Auth({ query }: ViewProps) {
   const [mode, setMode] = useState(query.get('mode') === 'signup' ? 'signup' : 'login');
@@ -22,7 +22,7 @@ export function Auth({ query }: ViewProps) {
     try {
       await come();
       await navigate(location.pathname + location.search, { replace: true, force: true });
-      welcomeOnce(user.value);
+      startOnce(user.value);
     } catch (err) {
       setError((err as Error).message);
       field?.focus();
