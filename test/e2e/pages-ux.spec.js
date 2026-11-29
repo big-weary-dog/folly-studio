@@ -22,7 +22,7 @@ for (const width of [1366, 390, 360]) {
         await expect(picker.getByRole('option')).toHaveText(['People', 'Stats']);
         await page.goto(`${studio.origin}/admin/reports`);
         await expect(page.getByText('Open Reports on a laptop.')).toBeVisible();
-        await expect(page.locator('.report-list')).toHaveCount(0);
+        await expect(page.locator('.reports-page')).toBeHidden();
         return;
       }
       const gamma = page.getByRole('spinbutton', { name: 'Output gamma' });
