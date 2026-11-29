@@ -4,12 +4,10 @@
 // too, is the loader's (src/static.ts), indexed again only when it changes. A look or version keeps the hash of the
 // code it was saved with (`codeHash`): when the library changes that code, a read leaves out the look's bake and
 // review, and a version's review.
-import { createHash } from 'node:crypto';
-
 import { eachModule, isNode, moduleCodes, type Node } from '../shared/look-modules.ts';
 import type { LibraryEntry } from '../shared/schemas/rig.ts';
+import { sha256 } from './hash.ts';
 
-const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');
 // A module's first keys, as the look schema orders them: a bake's hash is of the layers' JSON, so a filled module's
 // keys are in the order a saved one's are.
 const FIRST = ['id', 'kind', 'title', 'ref', 'code'];

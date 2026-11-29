@@ -3,7 +3,6 @@
 //   GET /api/looks/:id/frames/wire                     302 → the manifest; 202 while it is encoded
 //   GET /api/looks/:id/frames/:hash/manifest           the manifest (JSON, immutable)
 //   GET /api/looks/:id/frames/:hash/:n                 chunk n (immutable; br, else gzip, else plain)
-import { createHash } from 'node:crypto';
 import { pipeline } from 'node:stream';
 import zlib from 'node:zlib';
 
@@ -13,13 +12,13 @@ import type { Light } from '../core/pattern-core.ts';
 import type { Rig } from '../shared/schemas/rig.ts';
 import type { lookRoutes } from './api-looks.ts';
 import { framesPath } from './bake.ts';
-import type { createFramesCache } from './frames-cache.ts';
+import { type createFramesCache, HASH } from './frames-cache.ts';
 import { litFseq } from './fseq-light.ts';
+import { sha256 } from './hash.ts';
 import { etagMatches, forAnyone, HttpError, pickEncoding } from './http.ts';
+// Private: who may fetch a look's frames is checked per request, and a look can stop being shared.
+import { CACHE_PRIVATE, CACHE_PRIVATE_IMMUTABLE, CACHE_PRIVATE_NONE } from './static.ts';
 
-/** Private: who may fetch a look's frames is checked per request, and a look can stop being shared. */
-export const IMMUTABLE = 'private, max-age=31536000, immutable';
-const HASH = /^[0-9a-f]{32}$/;
 type Req = FastifyRequest<{ Params: { id: string, hash: string, n: string } }>;
 
 const fileName = (look: { title?: string }) => String(look.title || '').replace(/[^A-Za-z0-9 _-]+/g, '').trim()
@@ -45,7 +44,7 @@ export function framesRoutes({ framesDir, cache, visibleLook, loadRig, loadLight
   /** 304 when the client has it (nothing is read then), else 200 with load() → { body, type, encoding? }. */
   async function immutable(req: Req, reply: FastifyReply, etag: string,
     load: () => Promise<{ body: Buffer, type: string, encoding?: string | null }>) {
-    const headers = { 'cache-control': IMMUTABLE, etag };
+    const headers = { 'cache-control': CACHE_PRIVATE_IMMUTABLE, etag };
     if (etagMatches(req.headers['if-none-match'], etag)) return reply.headers(headers).code(304).send();
     const { body, type, encoding } = await load();
     return reply.headers({ ...headers, ...(encoding ? { 'content-encoding': encoding } : {}) }).type(type).send(body);
@@ -58,10 +57,9 @@ export function framesRoutes({ framesDir, cache, visibleLook, loadRig, loadLight
     const rig = loadRig();
     if (!rig) throw new HttpError(503, 'The rig has not loaded. Try again in a minute.');
     const sha = look.bake?.frames?.sha256, light = loadLight();
-    const curve = createHash('sha256').update(JSON.stringify(light)).update(JSON.stringify(rig)).digest('hex')
-      .slice(0, 16);
+    const curve = sha256(JSON.stringify(light), JSON.stringify(rig)).slice(0, 16);
     const etag = sha ? `W/"${String(sha).slice(0, 40)}-${curve}"` : null;
-    const headers = { 'cache-control': etag ? 'private, no-cache' : 'private, no-store', ...(etag ? { etag } : {}),
+    const headers = { 'cache-control': etag ? CACHE_PRIVATE : CACHE_PRIVATE_NONE, ...(etag ? { etag } : {}),
       vary: 'Accept-Encoding' };
     if (etag && etagMatches(req.headers['if-none-match'], etag)) return reply.headers(headers).code(304).send();
     const lit = await litFseq(framesPath(framesDir, req.params.id), rig, light).catch((err) => {

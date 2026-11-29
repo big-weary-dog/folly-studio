@@ -6,7 +6,7 @@ import { signal } from '@preact/signals';
 
 import { PLAYS } from '../../../../shared/plays.ts';
 import type { Module } from '../../../../shared/schemas/look.ts';
-import { humanize } from '../kit.tsx';
+import { humanize, UNTITLED } from '../kit.tsx';
 import type { Layer } from '../studio/model.ts';
 import type { Draft } from '../studio/store.ts';
 
@@ -67,7 +67,9 @@ function layerChange(a: Layer, b: Layer): Named {
 
 /** What an edit from `a` to `b` changed, named. */
 export function named(a: Draft, b: Draft): Named {
-  if (a.title !== b.title) return { label: 'Renamed the look', kind: 'set', key: 'title', where: q(b.title) };
+  if (a.title !== b.title) {
+    return { label: 'Renamed the look', kind: 'set', key: 'title', where: q(b.title || UNTITLED) };
+  }
   if (a.summary !== b.summary) return { label: 'Edited the summary', kind: 'set', key: 'summary' };
   if (a.layers !== b.layers) {
     const was = new Map(a.layers.map((l) => [l.id, l])), now = new Set(b.layers.map((l) => l.id));

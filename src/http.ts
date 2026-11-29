@@ -9,6 +9,7 @@ import type { z } from 'zod';
 
 import { problem } from '../shared/schemas/look.ts';
 import { scrubText } from '../core/scrub.ts';
+import { CACHE_PRIVATE } from './static.ts';
 import type { StoredUser } from './store.ts';
 
 /** A route's needs (auth.ts's sessionHook): `public` needs no session; `role`, that role or above. */
@@ -95,7 +96,7 @@ export async function sendJson(req: FastifyRequest, reply: FastifyReply, payload
   }
   if ((req.method === 'GET' || req.method === 'HEAD') && reply.statusCode === 200) {
     const etag = etagOf(payload);
-    reply.header('cache-control', 'private, no-cache').header('etag', etag);
+    reply.header('cache-control', CACHE_PRIVATE).header('etag', etag);
     if (etagMatches(req.headers['if-none-match'], etag)) {
       reply.code(304);
       return null;
@@ -132,21 +133,23 @@ export function adminsDeclared(route: { url: string, method: string | string[], 
   }
 }
 
-type Entry = Handler | readonly [Handler, RouteConfig];
+/** A routes() entry: its handler, or [handler, its needs and its own `bodyLimit` in bytes]. */
+type Entry = Handler | readonly [Handler, RouteConfig & { bodyLimit?: number }];
 /** A route for admins only, for a routes() table. */
 export const forAdmins = (handler: Handler) => [handler, { role: 'admin' }] as const;
 /** A route anyone may call, signed in or not (`req.user` null then), for a routes() table. */
 export const forAnyone = (handler: Handler) => [handler, { public: true }] as const;
 /**
  * Routes from a table ({ 'POST /looks/:id/bake': handler }, or [handler, config]: { public: true } for one that needs
- * no session, { role } for one that needs a role), each path's other methods answered 405 with Allow.
+ * no session, { role } for one that needs a role, { bodyLimit } for a larger body), each path's other methods answered
+ * 405 with Allow.
  */
 export function routes(app: FastifyInstance, table: Record<string, Entry>) {
   const allowed = new Map<string, string[]>();
   for (const [key, entry] of Object.entries(table)) {
     const [method, url] = key.split(' ') as [string, string];
-    const [handler, config = {}] = typeof entry === 'function' ? [entry] : entry;
-    app.route({ method, url, handler: handler as RouteHandlerMethod, config });
+    const [handler, { bodyLimit, ...config } = {}] = typeof entry === 'function' ? [entry] : entry;
+    app.route({ method, url, handler: handler as RouteHandlerMethod, config, ...(bodyLimit ? { bodyLimit } : {}) });
     allowed.set(url, [...allowed.get(url) ?? [], method]);
   }
   for (const [url, methods] of allowed) {

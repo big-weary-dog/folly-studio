@@ -5,13 +5,14 @@
 // view, ./playa.ts) draws them; sharp (libvips) writes the WebP. A look keeps its last preview until a fresh one
 // replaces it; backfill() drops the previews of looks no longer shared.
 
-import { createHash } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 
 import type { Rig } from '../../shared/schemas/rig.ts';
-import { bakeSeconds, createLane, framesPath, layersHash, renderFields, writeAtomic } from '../bake.ts';
+import { writeFileAtomic } from '../atomic-file.ts';
+import { bakeSeconds, createLane, framesPath, layersHash, renderFields } from '../bake.ts';
 import { createFailures } from '../failures.ts';
+import { sha256 } from '../hash.ts';
 import type { Logger } from '../http.ts';
 import type { RenderBox } from '../render-box.ts';
 import type { Store, StoredLook } from '../store.ts';
@@ -24,10 +25,9 @@ export const MAX_BYTES = 300 * 1024;
 const FILE = /^([A-Za-z0-9_-]{1,64})-([0-9a-f]{16})(-still)?\.webp$/;
 
 /** What a look's preview shows: changes with its render fields, its duration and the rig it plays on. */
-const previewKey = (look: StoredLook, rig: Rig | null) => createHash('sha256')
-  .update(JSON.stringify({ v: VERSION, fields: layersHash(renderFields(look)), duration: look.duration ?? null,
-    rig: rig && [rig.name ?? '', rig.count] }))
-  .digest('hex').slice(0, 16);
+const previewKey = (look: StoredLook, rig: Rig | null) => sha256(JSON.stringify({ v: VERSION,
+  fields: layersHash(renderFields(look)), duration: look.duration ?? null, rig: rig && [rig.name ?? '', rig.count] }))
+  .slice(0, 16);
 
 /** Pictures → { webp: the loop, still }. sharp (libvips, ~40 MB) loads at the first preview, not at start. */
 async function encodePreview(m: Motion) {
@@ -95,8 +95,8 @@ export function createPreviews({ dir, store, box, framesDir, loadRig, lane = cre
       const now = store.looks.get(id);
       if (now && (now.shared !== true || previewKey(now, loadRig()) !== key)) return want(id); // it changed meanwhile
       const [w, s] = files(id, key);
-      await writeAtomic(s!, still);
-      await writeAtomic(w!, webp);
+      await writeFileAtomic(s!, still);
+      await writeFileAtomic(w!, webp);
       if (!store.looks.get(id)) { // deleted meanwhile: drop(id) found nothing to remove
         await Promise.all([s, w].map((f) => fs.rm(f!, { force: true })));
         return;

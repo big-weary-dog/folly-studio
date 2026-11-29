@@ -25,6 +25,10 @@ export function randomId(prefix = 'l') {
   return prefix + a[0].toString(36) + a[1].toString(36).slice(0, 3);
 }
 
+/** What a look with no title is called, and a look's title as shown. */
+export const UNTITLED = 'Untitled look';
+export const titleOf = (look: { title?: string }) => look.title || UNTITLED;
+
 // Toasts: a list of messages, each closing itself after `timeout` ms (0: never) unless the pointer rests on it.
 type ToastKind = 'info' | 'ok' | 'warn' | 'error';
 /** How long each kind shows, and one with an action at least ACTION_MS, time to press it. */

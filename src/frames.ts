@@ -28,8 +28,8 @@ type Bytes = Uint8Array;
 const u16 = (b: Bytes, o: number) => b[o] | (b[o + 1] << 8);
 const u24 = (b: Bytes, o: number) => b[o] | (b[o + 1] << 8) | (b[o + 2] << 16);
 const u32 = (b: Bytes, o: number) => (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16)) + b[o + 3] * 0x1000000;
-// oxlint-disable-next-line no-control-regex -- control characters are what it strips from header text
-const CONTROL = /[\u0000-\u001f\u007f]/g;
+// oxlint-disable-next-line no-control-regex -- control characters are what it strips from header text (and a box's)
+export const CONTROL = /[\u0000-\u001f\u007f]/g;
 const text = (bytes: Bytes) => new TextDecoder('utf-8').decode(bytes.subarray(0,
   Math.min(bytes.indexOf(0) < 0 ? bytes.length : bytes.indexOf(0), 256))).replace(CONTROL, '');
 

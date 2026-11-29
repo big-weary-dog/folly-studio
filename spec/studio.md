@@ -63,7 +63,7 @@ what the Studio saves the API accepts.
   puts back what was there when it opened.
   "Share this LFO as a modulator…" makes the LFO a new modulator, named from where the layer plays and the param
   (`roseSpeed`), and binds the param to it. With a modulator picked, the drawer renames it and its own ∿ (LFO,
-  Macro: following a fader, Off) sets how it moves, for every param that follows it. A bound row shows a live
+  Macro: following a fader, Off) sets how it moves, for every setting that follows it. A bound row shows a live
   chip: what moves it, its range, its value now and a bar. Renaming a macro carries its lane, its bindings, a
   colour's rotate and the modulators that follow it, throughout Composite sub-layers too; deleting it
   drops them. Its explicit live-control entry is renamed or removed in the same undoable edit.

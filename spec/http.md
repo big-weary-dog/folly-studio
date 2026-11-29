@@ -184,9 +184,9 @@ it. Only approved looks are in the gallery and open for anyone but their owner a
 them, frames and previews too. A change to the frames clears the review, so an edited look waits for review again.
 A curator **hides** a shared look from its gallery card (Hide; Unhide brings it back): `hidden` stays on the look
 through edits and through unsharing and sharing again, until a curator unhides it, and the look is approved again
-only when it is also reviewed. My looks tags its owner's shared looks that are waiting for review or hidden. Curators' gallery has an **Approved**
-toggle beside search that starts on; off, it shows the rest too, each tagged (Reviewed, Hidden), and the page says
-how many wait for review. Search and Approved apply together, and approving or hiding a card updates the list at once.
+only when it is also reviewed. My looks tags its owner's shared looks that are waiting for approval or hidden. Curators' gallery has an **Approved**
+toggle beside search that starts on; off, it shows the rest too, each tagged (Approved, Hidden), and the page says
+how many wait for approval. Search and Approved apply together, and approving or hiding a card updates the list at once.
 Anyone with an account may **Report this look** on a card someone else shared: a short note, sent as a report
 (SPEC "Bug reports") that names the look, for an admin to read.
 

@@ -4,7 +4,7 @@ import { useRef, useState } from 'preact/hooks';
 
 import type { Listed } from '../../../../shared/schemas/api.ts';
 import { api } from '../../api.ts';
-import { download, openDialog, toast } from '../kit.tsx';
+import { download, openDialog, toast, UNTITLED } from '../kit.tsx';
 import { approvedOnly as kept, fileText, fullLooks, importActions, importFiles, manyName } from './look-file.ts';
 import { usePhone } from '../phone/viewport.ts';
 
@@ -38,7 +38,7 @@ export function LookFiles({ looks, gallery, approvedOnly, reload }: { looks: Lis
         return openDialog<'update' | 'copy'>({ title: 'Import looks', body: (close) => <>
           <p class="dialog-text">Replacements overwrite current contents. Previous versions stay in History.
             Import as copies keeps your existing looks.</p>
-          <ul>{incoming.map((l, i) => <li>{typeof l.title === 'string' && l.title ? l.title : 'Untitled look'}:
+          <ul>{incoming.map((l, i) => <li>{typeof l.title === 'string' && l.title ? l.title : UNTITLED}:
             {' '}{actions[i]}</li>)}</ul>
           <div class="dialog-actions">
             <button class="btn ghost" type="button" onClick={() => close()}>Cancel</button>

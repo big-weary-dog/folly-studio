@@ -172,15 +172,14 @@ describe('the preview transform', () => {
 });
 
 describe('the stored settings', () => {
-  test('missing or broken: the defaults; a save is checked, written whole, and read back', async () => {
+  test('missing or broken: the defaults; a save is written whole and read back', async () => {
     const file = path.join(fx.tmp, 'light-store', 'light.json'), warned = [];
     const store = createLightStore({ file, log: { warn: (m) => warned.push(m) } });
     assert.deepEqual(store.current(), LIGHT);
-    assert.deepEqual(await store.save({ ...LIGHT, gamma: 0.5 }), { error: 'gamma must be at least 1.' });
     assert.equal(fs.existsSync(file), false);
     const saved = await store.save({ ...LIGHT, gamma: 2.4, trims: [{ tag: 'rose', level: 0.9 }] });
-    assert.equal(saved.light.gamma, 2.4);
-    assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), saved.light);
+    assert.equal(saved.gamma, 2.4);
+    assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), saved);
     fs.writeFileSync(file, '{ "gamma": 2.6 ');
     assert.deepEqual(store.current(), LIGHT);
     assert.match(warned[0], /light\.json is not valid JSON/);
@@ -205,6 +204,8 @@ describe('the light API', () => {
     const bad = await admin.put('/api/admin/light', { ...LIGHT, balance: [1, 1] });
     assert.equal(bad.status, 400);
     assert.match(bad.json.error, /balance/);
+    const dim = await admin.put('/api/admin/light', { ...LIGHT, gamma: 0.5 });
+    assert.equal(dim.json.error, 'gamma must be at least 1.');
     assert.equal((await admin.put('/api/admin/light', { ...LIGHT, floor: 2 })).json.floor, 2);
     assert.equal((await member.get('/api/light')).json.floor, 2);
     assert.ok(fs.existsSync(path.join(fx.tmp, 'data-light', 'light.json')));

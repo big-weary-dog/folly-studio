@@ -12,7 +12,7 @@ import type { Listed } from '../../../../shared/schemas/api.ts';
 import { setTitle, user, type ViewProps } from '../session.ts';
 import { Approve } from './approve.tsx';
 import { deleteLook, mayDelete } from './delete-look.ts';
-import { cx, jewelGradient, timeAgo } from '../kit.tsx';
+import { cx, jewelGradient, timeAgo, titleOf } from '../kit.tsx';
 import { approvedOnly as kept } from './look-file.ts';
 import { LookFiles } from './look-files.tsx';
 import { Hide, ReportLook } from './moderate.tsx';
@@ -61,7 +61,7 @@ export function Looks({ scope }: ViewProps) {
           <p class="lede">{gallery ? 'Looks people have shared. Open one to watch it.'
             : 'Everything you have saved. Share one to put it in the gallery once a curator approves it.'}</p>
           {waiting > 0 && <p class="pane-hint">{`${waiting} shared look${waiting === 1 ? ' waits' : 's wait'} for `
-            + `review${approvedOnly ? ': switch Approved off to see them' : ''}.`}</p>}</div>
+            + `approval${approvedOnly ? ': switch Approved off to see them' : ''}.`}</p>}</div>
         <div class="head-actions">
           <input type="search" class="search" aria-label="Search looks" value={q}
             placeholder={gallery ? 'Search the gallery' : 'Search my looks'}
@@ -98,7 +98,7 @@ function Card({ look, gallery, remove, changed }: {
         </picture>}
       </a>
       <div class="card-body">
-        <h2 class="card-title"><a href={href}>{look.title || 'Untitled look'}</a></h2>
+        <h2 class="card-title"><a href={href}>{titleOf(look)}</a></h2>
         {look.summary && <p class="card-summary">{look.summary}</p>}
         <div class="card-meta">
           {gallery && <span class="meta-item">{`by ${look.ownerName || 'someone'}`}</span>}
@@ -106,8 +106,8 @@ function Card({ look, gallery, remove, changed }: {
           <time class="meta-item laptop-only" dateTime={look.updatedAt || ''}>
             {timeAgo(look.updatedAt || look.createdAt)}</time>
           {look.shared && !gallery && <span class="tag tag-sapphire">Shared</span>}
-          {reviewed && (!gallery || moderate) && <span class="tag tag-emerald">Reviewed</span>}
-          {look.shared && !gallery && !reviewed && !look.hidden && <span class="tag">Waiting for review</span>}
+          {reviewed && (!gallery || moderate) && <span class="tag tag-emerald">Approved</span>}
+          {look.shared && !gallery && !reviewed && !look.hidden && <span class="tag">Waiting for approval</span>}
           {look.hidden && (!gallery || moderate) && <span class="tag tag-amber">Hidden</span>}
         </div>
       </div>
