@@ -104,4 +104,17 @@ describe('a restore', () => {
     assert.deepEqual(saved.mock.calls.map((c) => c[1].restoredFrom), [undefined, 1]);
     assert.equal(st.look.peek().title, 'Old');
   });
+
+  test('an Undo while it waits for that save leaves the restore unsaved', async () => {
+    const st = studio(), first = held<{ look: Look }>();
+    const saved = vi.fn<typeof api.updateLook>().mockReturnValueOnce(first.promise);
+    Object.assign(api, { version: async () => version(1, 'Old'), updateLook: saved });
+    st.edit(() => ({ title: 'Mine' }));
+    const saving = st.save(), restoring = st.restore(1);
+    await new Promise((r) => setTimeout(r, 0));
+    st.undo();
+    first.resolve({ look: { ...LOOK, title: 'Mine' } });
+    assert.deepEqual([await saving, await restoring], [true, false]);
+    assert.equal(saved.mock.calls.length, 1);
+  });
 });

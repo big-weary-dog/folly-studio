@@ -2,7 +2,7 @@
 // scrollbar that comes and goes is what made the timeline and the 3D view jump at each wrap). The new look's wrap moves
 // no box. A look with a module the Studio has no code for and one that throws as it plays (the page's library lacks
 // one module and has another throw): those two layers add nothing and say why on their cards; the rest keeps playing
-// through every loop, lit, every box still. A clip's numbers: one typed and left by a click away (the 3D view, an
+// through every loop, lit, every box still. A clip's numbers: one typed and left by a click away (the ruler, an
 // empty lane) or a drag of the clip is kept, and Esc closes them.
 import { blankStudio, expect, signIn, signup, test } from './studio.js';
 
@@ -96,7 +96,7 @@ test('a clip keeps a number typed before a click away; Esc closes its numbers', 
   const numbers = page.getByRole('group', { name: 'Selected clip', exact: true }), fade = numbers.getByLabel('Fade in');
   await expect(numbers).toBeVisible();
   await fade.fill('1');
-  await page.locator('canvas.viewer-canvas').click();
+  await page.locator('.tl-ruler').click();
   await expect(numbers).toHaveCount(0);
   await page.locator('.tl-clip').first().click();
   await expect(fade).toHaveValue('1');

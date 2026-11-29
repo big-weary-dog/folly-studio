@@ -77,9 +77,9 @@ export function TimelineTools({ st, tl, inspector }: Props & { inspector?: boole
 function Inspector({ tl }: Props) {
   const s = tl.selected.value;
   const close = () => { const now = tl.selected.peek(); if (now) tl.selectClip(now.layer.id, null); };
-  useEffect(() => {   // a press away from the clip and its numbers closes them (the timeline's own lanes select)
+  useEffect(() => {   // a press away from the clip and its numbers closes them (the clips' lanes select themselves)
     const away = (e: PointerEvent) => {
-      if (!(e.target as Element).closest?.('.tl-inspector, .tl-scroll, .dialog, .toast')) close();
+      if (!(e.target as Element).closest?.('.tl-inspector, .tl-lane, .dialog, .toast')) close();
     };
     document.addEventListener('pointerdown', away);
     return () => document.removeEventListener('pointerdown', away);
