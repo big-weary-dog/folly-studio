@@ -1,5 +1,5 @@
-// The pixel p (SPEC "The pixel p"): one per slot of a layer's chain (warps.ts), reused for every LED.
-import type { PreparedLayer } from './render.ts';
+// The pixel p (SPEC "The pixel p"): one per slot of a layer's chain (slots.ts), reused for every LED.
+import type { PreparedLayer } from './layer.ts';
 import { type Scene, tagMask, tagParts } from './scene.ts';
 
 /** The pixel a layer's chain sees, reused for every LED; attr, is, part and partUp read its k. dt and gate: an

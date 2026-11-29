@@ -6,7 +6,8 @@ import '../../../css/pages.css';
 import { useState } from 'preact/hooks';
 
 import { api } from '../../api.ts';
-import { encode, LIGHT, LIGHT_LIMITS, type Light, lightByte, lightOf, shownLight } from '../../../../core/light.ts';
+import { LIGHT, LIGHT_LIMITS, type Light, lightByte, lightOf } from '../../../../core/light.ts';
+import { encode, shownLight } from '../../../../core/preview-light.ts';
 import { cx, download, Field, Pending, Scrub, toast } from '../kit.tsx';
 import { useAction, useLoad } from '../kit/load.ts';
 import { useDraftGuard } from './draft-guard.ts';

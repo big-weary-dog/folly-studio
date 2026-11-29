@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'vitest';
 
 import { compileModule, isStageEnd, renderFrame, stageOf } from '../core/pattern-core.ts';
-import { addLight } from '../core/light.ts';
+import { addLight } from '../core/oklab.ts';
 import { libraryCode as lib } from './fixtures/patterns.js';
 import { at, COG, layerOf, layerOn, litShare, prepared } from './fixtures/layers.js';
 

@@ -1,5 +1,5 @@
 // The server's logger, and the tail of its warnings and errors that bug reports carry.
-import { scrubText } from '../core/scrub.ts';
+import { scrubText } from '../shared/scrub.ts';
 
 type Say = (...a: unknown[]) => void;
 export type Log = Say & { info: Say, debug: Say, warn: Say, error: Say };

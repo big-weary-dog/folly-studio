@@ -515,9 +515,7 @@ no function of its kind; `picks`: the instance's colours,
 spec/library "Palettes"), `readPick(value) → { groups, blend, range, rotate } | null` and `pickText(groups)` (a pick read leniently,
 and as text), `readText(value) → string | null` (a text param's value: printable ASCII, at most `TEXT_MAX`, 256,
 characters), `layerModules(layer) → modules`
-(those that are objects; none without `modules`), `flatModules(modules) → modules` (a composite's too, depth first),
-`attachedTo(modules, j) → id | null` (the source whose attached run module j may join),
-`compileLayer(layer) → compiled[]` (throws `title: error`), `prepareScene(rig) → scene` (throws on a malformed rig),
+(those that are objects; none without `modules`), `compileLayer(layer) → compiled[]` (throws `title: error`), `prepareScene(rig) → scene` (throws on a malformed rig),
 `groupsByTag(scene, tag) → [group]` (outermost first), `pixelsForGroups(scene, ids, tags?) → Int32Array` (spec/looks "Looks"), `tagMask(scene, tag) → Uint8Array`,
 `tagCentres(scene, tag) → [[X, Y, Z]]`, `FLASH` (the default limits), `flashLimits(partial?) → limits` and
 `new FlashWatch(scene, limits?, { record? })` (Baked frames, Checks), `prepareLayer(scene, layer, compiled[])
@@ -531,7 +529,8 @@ its object and errors array, clearing errors each frame; level × `layerEnvelope
 `transitionWeight` per pixel; skips layers at 0; allocation-free per layer; sets each prepared layer's `ms`, its time this frame), `normalizeGlobals(globals)`, `automationAt(points, t)`, `PALETTE_ROLES`,
 `DEFAULT_PALETTE`, `MODULE_KINDS`, `OLD_GLOBALS`, `upgradeGlobals(look)`,
 `toChannels(scene, rgb, out?) → Uint8Array(frame channels)` (in the rig's colour order, the colours as previewed:
-bakes), the output transform (Light and output; `core/light.ts`, the only module that reads the settings'
+bakes), the output transform (Light and output; `core/light.ts`, the only module besides the views' `core/preview-light.ts`
+that reads the settings'
 fields): `LIGHT` (the defaults), `lightOf(settings)` (bounded, defaults where missing), `prepareLight(scene, light?)`,
 `lightByte(v, light) → 0..255` (the curve alone, white, for showing it), `ledChannels(scene, rgb, prepared, out?, cap = 1) →
 Uint8Array(frame channels)` (the .fseq download, spec/frames "Baked frames") and `ledLight(light?) → Float32Array(768)`
@@ -539,7 +538,8 @@ Uint8Array(frame channels)` (the .fseq download, spec/frames "Baked frames") and
 timeline `layerEnvelope(clips, t) → 0..1`, `normalizeClips(clips) → clips | null` (lenient: drops
 bad and overlapping clips), `transitionWeight(…)` and `TRANSITIONS` (spec/looks "Timeline"),
 `lookDuration(look) → seconds`, `DEFAULT_DURATION` `MIN_DURATION`
-`MAX_DURATION` `MAX_CLIPS`.
+`MAX_DURATION` `MAX_CLIPS`. A chain as a tree (its modules flat, depth first; the source an attached run may join) is
+`shared/tree.ts`'s, not the core's: the app and the server take it without the core.
 
 `core/fseq.ts` exports `writeFseq({ channelCount?, frames, stepMs = 25, data: Uint8Array, media?, ranges?, compression? })
 → Uint8Array` (FSEQ v2.0). `ranges: [[startChannel, count], …]` (0-based, ascending, ≤ 255) writes a

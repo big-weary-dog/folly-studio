@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 
 import type { Binding, Clip } from '../../../../shared/schemas/look.ts';
-import type { ParamSchema } from '../../../../core/compile.ts';
-import { modValue, paramMods, prepareLook, type PreparedLook } from '../../../../core/globals.ts';
+import type { ParamSchema } from '../../../../core/params.ts';
+import { prepareLook, type PreparedLook } from '../../../../core/globals.ts';
+import { modValue, paramMods } from '../../../../core/modulate.ts';
 import { layerEnvelope } from '../../../../core/timeline.ts';
 import { bindingText, fmt, makeBinding, type BindingForm, type Param } from './bindings.ts';
 import { cx, decimals } from '../kit.tsx';

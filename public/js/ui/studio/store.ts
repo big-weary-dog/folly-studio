@@ -13,7 +13,7 @@ import { replaceUrl, setTitle } from '../session.ts';
 import { pref, reducedMotion, toast, UNTITLED } from '../kit.tsx';
 import { changes, CONTENT, createSteps, type EditOptions, type Step } from '../history/steps.ts';
 import { createLayerStatus } from './layer-status.ts';
-import { flatModules, mapModule } from '../../../../core/tree.ts';
+import { flatModules, mapModule } from '../../../../shared/tree.ts';
 import {
   buildGroupIndex, cleanLayer, type GroupIndex, type Layer, layerFromPattern, makeLayer, normaliseLayers,
 } from './model.ts';

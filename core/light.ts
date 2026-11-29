@@ -1,11 +1,10 @@
 // Light (SPEC "Light and output", docs/LIGHT.md): the one place that knows how a colour value becomes light. Colours
 // are sRGB-encoded, as their swatches; the LEDs' PWM is linear light, and the Falcon's own gamma is None, so this is
 // the one curve between them. The settings' shape and defaults, the output transform (curve, balance, trims, floor,
-// a linear cap), each byte's light for the checks and the previews' light and screen encode all live here; nothing
-// else reads `gamma`.
-import type { Scene } from './scene.ts';
-import { tagMask } from './scene.ts';
-import { isNum, luma } from './stdlib.ts';
+// a linear cap) and each byte's light for the checks live here; the views' light (preview-light.ts) takes the curve
+// from here, and nothing else reads `gamma`.
+import { isNum, isObj, rec } from './maths.ts';
+import { type Scene, tagMask } from './scene.ts';
 
 /** The light settings' defaults: each used wherever the stored settings (<STUDIO_DATA>/light.json) leave it
  * out. `controller` records the Falcon's own settings (its port brightness is the electrical
@@ -41,18 +40,18 @@ const text = (v: unknown) => (typeof v === 'string' ? v.slice(0, LIGHT_LIMITS.te
 
 /** Light settings from untrusted JSON: each field bounded, its default where missing or not the right kind. */
 export function lightOf(o?: unknown): Light {
-  const s = (o && typeof o === 'object' ? o : {}) as Record<string, unknown>;
+  const s = rec(o);
   const list = (v: unknown, n: number) => (Array.isArray(v) ? v.slice(0, n) : null);
   const b = list(s.balance, 3) ?? [], [g0, g1] = LIGHT_LIMITS.gamma, [f0, f1] = LIGHT_LIMITS.floor;
   const trims = list(s.trims, LIGHT_LIMITS.trims)?.filter((t) => text(t?.tag))
     .map((t) => ({ tag: text(t.tag), level: num(t.level, 0, 1, 1) }));
-  const controller = list(s.controller, LIGHT_LIMITS.controller)?.filter((c) => c && typeof c === 'object')
+  const controller = list(s.controller, LIGHT_LIMITS.controller)?.filter(isObj)
     .map((c) => ({ ports: text(c.ports), brightness: num(c.brightness, 0, 1, 1), gamma: text(c.gamma) }));
-  const p = (s.preview && typeof s.preview === 'object' ? s.preview : {}) as Record<string, unknown>, P = LIGHT.preview;
+  const p = rec(s.preview), P = LIGHT.preview;
   const [e0, e1] = LIGHT_LIMITS.exposure, share = (k: keyof Preview) => num(p[k], 0, 1, P[k]);
   const preview = { exposure: num(p.exposure, e0, e1, P.exposure), bloom: share('bloom'),
     highlight: share('highlight'), focus: share('focus') };
-  const c = (s.calibration && typeof s.calibration === 'object' ? s.calibration : {}) as Record<string, unknown>;
+  const c = rec(s.calibration);
   const C = LIGHT.calibration, w = list(c.white, 3) ?? [], L = LIGHT_LIMITS;
   const calibration = { white: C.white.map((d, i) => num(w[i], L.white[0], L.white[1], d)) as Calibration['white'],
     response: num(c.response, L.response[0], L.response[1], C.response),
@@ -62,32 +61,6 @@ export function lightOf(o?: unknown): Light {
     floor: Math.round(num(s.floor, f0, f1, LIGHT.floor)), trims: trims ?? [],
     controller: controller ?? LIGHT.controller.map((c) => ({ ...c })) };
 }
-
-/** The engine's light: what adds light (the add blend, blur) adds it as `v^2.2`, the swatches' own curve, never the
- * settings' gamma, which corrects only the output. Tabled with linear steps (within 1e-5 of the curve): the engine
- * adds per LED, per layer, each frame. Below 0 it mirrors, so a negative value still takes light away. */
-const MIX_GAMMA = 2.2;
-const STEPS = 1024, DEC = new Float64Array(STEPS + 2), ENC = new Float64Array(STEPS + 2);
-for (let i = 0; i < STEPS + 2; i++) {
-  const x = Math.min(1, i / STEPS);
-  DEC[i] = x ** MIX_GAMMA; ENC[i] = x ** (2 / MIX_GAMMA);   // ENC by √light, where the curve is gentle
-}
-/** A colour value's light. */
-export function toLight(v: number): number {
-  if (!(v > 0)) return v < 0 ? -toLight(-v) : 0;
-  if (v >= 1) return v ** MIX_GAMMA;
-  const x = v * STEPS, i = x | 0;
-  return DEC[i] + (DEC[i + 1] - DEC[i]) * (x - i);
-}
-/** Light's colour value. */
-export function toValue(l: number): number {
-  if (!(l > 0)) return l < 0 ? -toValue(-l) : 0;
-  if (l >= 1 || l < 1 / STEPS ** 2) return l ** (1 / MIX_GAMMA);   // the first step bends too much to table
-  const x = Math.sqrt(l) * STEPS, i = x | 0;
-  return ENC[i] + (ENC[i + 1] - ENC[i]) * (x - i);
-}
-/** Two colour values' light, summed: a value. */
-export const addLight = (a: number, b: number) => (a === 0 ? b : b === 0 ? a : toValue(toLight(a) + toLight(b)));
 
 /** Light settings ready for a scene: each LED's trim (the product of its groups' levels; null when none). */
 export function prepareLight(scene: Scene, light: Light = LIGHT) {
@@ -103,7 +76,7 @@ type PreparedLight = ReturnType<typeof prepareLight>;
 
 /** One channel's output byte: its light (v^gamma × `gain`) rounded in float, so the curve wastes no codes; a lit
  * value (its own byte ≥ 1) with any light sends at least `floor`. */
-function ledByte(v: number, gamma: number, gain: number, floor: number) {
+export function ledByte(v: number, gamma: number, gain: number, floor: number) {
   if (!(v > 0) || !(gain > 0)) return 0;
   const b = Math.round(255 * Math.min(1, (v < 1 ? v : 1) ** gamma * gain));
   return b < floor && v * 255 >= 0.5 ? floor : b;
@@ -191,45 +164,3 @@ export function ledLight(light: Light = LIGHT) {
   }
   return t;
 }
-
-/** The light a view shows for value `v` (0..1 of the screen's white) on a colour of `balance`: the LEDs' own at
- * full output, v^gamma × balance, not quantised but off where they round to off, and at least the floor, as the
- * output transform orders them, through the calibration's response, × the exposure. Trims stay out (the views draw
- * the rig whole). */
-export function shownLight(v: number, light: Light, balance = 1) {
-  const { gamma, floor, calibration: { response } } = light;
-  if (!ledByte(v, gamma, balance, floor)) return 0;
-  const lit = Math.min(1, v ** gamma * balance) ** response;
-  return (floor ? Math.max(lit, (floor / 255) ** response) : lit) * light.preview.exposure;
-}
-
-/** A frame's light for the views, once, before either draws: each colour's shownLight × its calibrated white, the
- * calibration's saturation about the luminance, × `gain` (the flash guard's dim: linear, after the curve),
- * × `dim` on each LED that `mask` leaves out (0 there; null: none). */
-export function previewChannels(rgb: ArrayLike<number>, light: Light, out: Float32Array, gain = 1,
-  mask: ArrayLike<number> | null = null, dim = 1) {
-  const { white: [w0, w1, w2], saturation: s } = light.calibration, [b0, b1, b2] = light.balance;
-  for (let k = 0, n = out.length / 3; k < n; k++) {
-    const g = mask && !mask[k] ? gain * dim : gain, c = 3 * k;
-    if (!(g > 0)) { out[c] = out[c + 1] = out[c + 2] = 0; continue; }
-    out[c] = shownLight(rgb[c], light, b0) * w0; out[c + 1] = shownLight(rgb[c + 1], light, b1) * w1;
-    out[c + 2] = shownLight(rgb[c + 2], light, b2) * w2;
-    const y = s !== 1 ? luma(out, c) : 0;
-    for (let i = c; i < c + 3; i++) out[i] = (s !== 1 ? Math.max(0, y + s * (out[i] - y)) : out[i]) * g;
-  }
-  return out;
-}
-
-/** Light (0..1) to the screen's sRGB code (0..1), as the views' shaders do (`ENCODE`): Ian Taylor's fit of the
- * sRGB curve, within a quarter of a code of it, since a software renderer's pow is slow. */
-export function encode(x: number) {
-  const c = Math.min(1, Math.max(0, x)), s1 = Math.sqrt(c), s2 = Math.sqrt(s1);
-  return c < 0.0031308 ? 12.92 * c : 0.662 * s1 + 0.684 * s2 - 0.3236 * Math.sqrt(s2) - 0.02254 * c;
-}
-/** The views' one screen encode, GLSL: as `encode`. */
-export const ENCODE = `vec3 encode(vec3 c) {
-  c = clamp(c, 0., 1.);
-  vec3 s1 = sqrt(c), s2 = sqrt(s1);
-  return mix(12.92 * c, .662 * s1 + .684 * s2 - .3236 * sqrt(s2) - .02254 * c, step(.0031308, c));
-}
-`;

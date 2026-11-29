@@ -18,9 +18,9 @@ import { promises as fsp } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { upgradeParams } from '../core/compile.ts';
-import { hash } from '../core/stdlib.ts';
-import { flatModules } from '../core/tree.ts';
+import { hash } from '../core/maths.ts';
+import { upgradeParams } from '../core/params.ts';
+import { flatModules } from '../shared/tree.ts';
 import { BLUR_MODES, compileModule, MAX_RADIUS, upgradeGlobals } from '../core/pattern-core.ts';
 import { eachModule, type Node } from '../src/look-walk.ts';
 import { MAX_MODULES } from '../shared/schemas/look.ts';

@@ -1,81 +1,22 @@
-// Layers (SPEC "Modules"): each a module chain run over its pixels in one pass (each module works on what is above
-// it: sources draw and combine, filters rework the colour, warps bend the pixel, warps.ts), or in stages round its
+// Layers run (SPEC "Modules"): each a module chain over its pixels in one pass (each module works on what is above
+// it: sources draw and combine, filters rework the colour, warps bend the pixel, slots.ts), or in stages round its
 // spatial modules (SPEC "Spatial modules"); blended into a frame (output.ts), graded by the look's globals.
-import type { Module } from '../shared/schemas/look.ts';
-import { compileModule, describeError } from './compile.ts';
-import { applyMods, finish, lookFrame, prepareLook } from './globals.ts';
+import { describeError } from './compile.ts';
+import type { Link } from './chain.ts';
 import type { G, PreparedLook } from './globals.ts';
-import { composite } from './output.ts';
-import { pixelsForGroups, type Scene } from './scene.ts';
-import { sortStrands } from './sort.ts';
-import { blur, blurState } from './spatial.ts';
-import { clamp, isNum, RUN, TAU } from './stdlib.ts';
-import { clipAt, clipFade, layerEnvelope, normalizeClips, type Transition, wipeColours } from './timeline.ts';
-import { nearFor, PLACE } from './place.ts';
-import { makePixel, type Pixel, setPixel } from './pixel.ts';
-import { placeWarps } from './warps.ts';
-import { BLENDS, type Blend, compileChain, type CompiledLink, FILTER, isOn, type Link, prepareChain, SPATIAL,
-  type Sub, subsPlace, WARP } from './chain.ts';
+import { lookFrame, prepareLook } from './globals.ts';
+import { SPATIAL } from './kinds.ts';
+import type { PreparedLayer, Stages } from './layer.ts';
+import { applyMods } from './modulate.ts';
+import { composite, finish } from './output.ts';
 import { bend, pass, PASS } from './pass.ts';
-export type { Pixel };
-export { BLENDS, CHAIN_KINDS, compileChain, MODULE_KINDS, SOURCE_BLENDS } from './chain.ts';
-export type { Blend, ModuleKind, SourceBlend } from './chain.ts';
-const isBlend = (b: unknown): b is Blend => BLENDS.includes(b as Blend);
-
-/** A layer as the core takes one (SPEC "Looks"), any field missing. */
-export type LayerInput = Partial<{ id: string, title: string, modules: Partial<Module>[], groups: string[],
-  tags: string[], blend: string, level: number, clips: unknown, enabled: boolean }>;
-
-/** A layer's modules, leaving out any that is not an object; none without a chain. */
-export function layerModules(layer?: LayerInput | null): Partial<Module>[] {
-  return Array.isArray(layer?.modules) ? layer.modules.filter((m) => m && typeof m === 'object') : [];
-}
-
-/** Each module compiled (compileChain), none switched off. Throws on the first failure, as "<module title>: …". */
-export function compileLayer(layer?: LayerInput | null): (CompiledLink | null)[] {
-  return compileChain(layerModules(layer), (m, off) => {
-    if (off || !isOn(m) || m.kind === 'composite') return null;
-    try {
-      return compileModule(m.code, m.kind ?? 'source');
-    } catch (e) {
-      throw new Error(`${m.title || m.id || 'Module'}: ${(e as Error)?.message || e}`, { cause: e });
-    }
-  });
-}
-
-/** A source a later stage's filter reads keeps its colours (an attached run's filters read the chain round it); the
- * stage buffer and the blur's state. Null for a chain that runs in one pass. */
-function stagesOf(S: Scene, chain: Link[], idx: Int32Array) {
-  if (!chain.some((M) => M.kind === SPATIAL)) return null;
-  const m = idx.length;
-  chain.forEach((M, i) => {
-    for (const F of M.subs?.[0].attach ? M.subs[0].chain : [M]) {
-      const at = F.kind === FILTER && F.src ? chain.indexOf(F.src) : -1, src = chain[at];
-      if (at < 0 || src.keep || !chain.slice(at, i).some((x) => x.kind === SPATIAL)) continue;
-      src.keep = new Float64Array(4 * m);
-    }
-  });
-  const radii = chain.filter((M) => M.op === 'blur' && !M.mods.some((mod) => mod.key === 'radius'))
-    .map((M) => Number(M.P.radius));
-  return { buf: new Float64Array(4 * m), ...blurState(S, idx, radii) };
-}
-export type Stages = ReturnType<typeof stagesOf>;
-
-/** Each attached run that holds a spatial module, to run over the layer before its chain, with its buffers. */
-function prepareRuns(S: Scene, chain: Link[], idx: Int32Array) {
-  const runs: Sub[] = [];
-  for (const M of chain) {
-    const sub = M.subs?.[0];
-    if (!sub?.attach || !sub.chain.some((x) => x.kind === SPATIAL)) continue;
-    const reads = sub.chain.find((F) => F.src && !sub.chain.includes(F.src));
-    if (reads) throw new Error(`${reads.title}: on ${M.title}, which a spatial module runs over first, it reads no `
-      + 'input');
-    sub.pre = new Float64Array(4 * idx.length);
-    sub.stages = stagesOf(S, sub.chain, idx);
-    runs.push(sub);
-  }
-  return runs;
-}
+import { type Pixel, setPixel } from './pixel.ts';
+import { PLACE } from './place.ts';
+import type { Scene } from './scene.ts';
+import { sortStrands } from './sort.ts';
+import { blur } from './spatial.ts';
+import { RUN } from './stdlib.ts';
+import { clipAt, clipFade, layerEnvelope, type Transition, wipeColours } from './timeline.ts';
 
 function fail(L: PreparedLayer, M: Link | null, msg: string) {
   L.failed = M ? M.id : null;
@@ -149,62 +90,6 @@ function runStages(S: Scene, L: PreparedLayer, R: Run, out: Float64Array, T: num
   }
 }
 
-/** A layer ready to render: its pixels, their lx/ly/lz (0.5 on a flat axis) and a/r, its chain and clips. */
-export function prepareLayer(scene: Scene, layer: LayerInput | null | undefined,
-  compiled: readonly (CompiledLink | null)[]) {
-  if (!Array.isArray(compiled)) throw new Error('prepareLayer: layer is not compiled');
-  const clips = normalizeClips(layer?.clips), all: Link[] = [];
-  const chain = prepareChain(layerModules(layer), compiled, { scene, clips, all, depth: 0 });
-  const bent = placeWarps(chain, WARP, SPATIAL);
-  const idx = pixelsForGroups(scene, layer?.groups, layer?.tags);
-  const m = idx.length;
-  let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity, sy = 0, sz = 0;
-  for (let j = 0; j < m; j++) {
-    const k = idx[j];
-    const X = scene.X[k], Y = scene.Y[k], Z = scene.Z[k];
-    sy += Y; sz += Z;
-    if (X < x0) x0 = X; if (X > x1) x1 = X;
-    if (Y < y0) y0 = Y; if (Y > y1) y1 = Y;
-    if (Z < z0) z0 = Z; if (Z > z1) z1 = Z;
-  }
-  const norm = (v: number, lo: number, hi: number) => (hi - lo > 1e-6 ? (v - lo) / (hi - lo) : 0.5);
-  // a r turn round the LEDs' mean (on City of Gods the rose), not the bounds' middle 1.7 m above it.
-  const cy = m ? sy / m : 0, cz = m ? sz / m : 0;
-  const lx = new Float64Array(m), ly = new Float64Array(m), lz = new Float64Array(m);
-  const a = new Float64Array(m), r = new Float64Array(m);
-  let rmax = 0;
-  for (let j = 0; j < m; j++) {
-    const k = idx[j];
-    lx[j] = norm(scene.X[k], x0, x1); ly[j] = norm(scene.Y[k], y0, y1); lz[j] = norm(scene.Z[k], z0, z1);
-    // Seen from the playa (at -x, looking toward +x) up is +y and the viewer's right is +z, so
-    // atan2(dz, dy) runs clockwise from 12 o'clock: 3 o'clock (+z) is a = 0.25.
-    const dz = scene.Z[k] - cz, dy = scene.Y[k] - cy;
-    const ang = Math.atan2(dz, dy) / TAU;
-    a[j] = ang < 0 ? ang + 1 : ang;
-    r[j] = Math.sqrt(dz * dz + dy * dy);
-    if (r[j] > rmax) rmax = r[j];
-  }
-  if (rmax > 0) for (let j = 0; j < m; j++) r[j] /= rmax;
-  const corner = (v: number[]) => Object.freeze(m ? v : [0, 0, 0]), bounds = { min: [x0, y0, z0], max: [x1, y1, z1] };
-  const qs = Array.from({ length: bent.slots }, () => makePixel(scene));    // qs[0]: the pixel itself
-  return {
-    id: layer?.id ?? null,
-    idx, lx, ly, lz, a, r,
-    bounds,
-    near: (bent.order.length || subsPlace(all)) && m ? nearFor(scene, { idx, bounds }) : null,
-    frame: Float64Array.of((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2,
-      rmax, cy, cz),                                                     // then a r's centre: the middle of the LEDs
-    extent: Object.freeze([corner([x0, y0, z0]), corner([x1, y1, z1])]),  // extent()
-    chain, all, failed: null as string | null,
-    blend: isBlend(layer?.blend) ? layer.blend : 'add', level: isNum(layer?.level) ? clamp(layer.level) : 1,
-    clips, enabled: layer?.enabled !== false,
-    p: qs[0], qs, warps: bent.order, c: [0.5, 0, 0, 0],
-    buf: new Float64Array(m * 4), ms: 0, stages: stagesOf(scene, chain, idx),
-    runs: prepareRuns(scene, chain, idx),
-  };
-}
-
-export type PreparedLayer = ReturnType<typeof prepareLayer>;
 let plainLook: PreparedLook | null = null;
 // Captured before any pattern code runs, so a pattern cannot fake its own timing.
 const clock = globalThis.performance ? performance.now.bind(performance) : Date.now;

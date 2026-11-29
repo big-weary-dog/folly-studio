@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 
 import { test } from 'vitest';
 
-import { toLight } from '../core/light.ts';
-import { fadeInto } from '../core/oklab.ts';
-import { rand, ramp } from '../core/stdlib.ts';
+import { fadeInto, toLight } from '../core/oklab.ts';
+import { rand } from '../core/maths.ts';
+import { ramp } from '../core/palette.ts';
 import { fade } from './fixtures/oklab.js';
 
 test('a fade is OKLab within 1e-4 of the reference, its ends exact', () => {

@@ -1,7 +1,7 @@
 // A frame's output: each layer's colours composited into the frame by its blend, and the frame as DMX channels in the
-// rig's addresses and colour order. What the LEDs get from it is light.ts's.
-import type { PreparedLayer } from './render.ts';
-import { addLight } from './light.ts';
+// rig's addresses and colour order. What the LEDs get from it is light.ts's; the frame's last clamp.
+import type { PreparedLayer } from './layer.ts';
+import { addLight } from './oklab.ts';
 import type { Scene } from './scene.ts';
 
 /** Layer L's colours (L.buf, rgba) into rgb by its blend, at `level` (a value's scale; add sums light). */
@@ -51,3 +51,9 @@ export function toChannels(scene: Scene, rgb: ArrayLike<number>, out?: Uint8Arra
   }
   return ch;
 }
+
+/** The composite clamped to 0..1. */
+export function finish(rgb: Float32Array, n: number) {
+  for (let i = 0; i < n; i++) { const v = rgb[i]; if (!(v > 0)) rgb[i] = 0; else if (v > 1) rgb[i] = 1; }
+}
+

@@ -2,8 +2,8 @@
 // dealt in turn, with blend, range and rotate; back to the value a param or a layer's role stores.
 import type { Binding, Pick } from '../../../../shared/schemas/look.ts';
 import { type PickBlend, pickText, readPick } from '../../../../core/picks.ts';
-import { isBinding } from '../../../../core/globals.ts';
-import { PALETTE_ROLES } from '../../../../core/stdlib.ts';
+import { isBinding } from '../../../../core/modulate.ts';
+import { PALETTE_ROLES } from '../../../../core/palette.ts';
 
 export type PickEdit = { tokens: string[]; deal: boolean; blend?: PickBlend; range?: [number, number];
   rotate?: number | Binding };

@@ -5,9 +5,10 @@ import type { ComponentChildren } from 'preact';
 import { useId, useState } from 'preact/hooks';
 
 import type { Binding, Pick } from '../../../../shared/schemas/look.ts';
-import { isBinding } from '../../../../core/globals.ts';
-import { hexOfRgb, type PickBlend, plainRoles, stopsFor } from '../../../../core/picks.ts';
-import { DEFAULT_PALETTE, type PaletteHex, paletteColours } from '../../../../core/stdlib.ts';
+import { isBinding } from '../../../../core/modulate.ts';
+import { hexOfRgb } from '../../../../core/colour.ts';
+import { type PickBlend, plainRoles, stopsFor } from '../../../../core/picks.ts';
+import { DEFAULT_PALETTE, type PaletteHex, paletteColours } from '../../../../core/palette.ts';
 import { bindingText, fmt } from './bindings.ts';
 import { cx, Field, humanize, placePopover, Scrub, Switch } from '../kit.tsx';
 import {

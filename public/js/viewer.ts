@@ -4,7 +4,8 @@
 //   eye = target + (−flat·cos A, d·sin E, +flat·sin A),  flat = d·cos E   (Angle 0: the playa side)
 // Its input: viewer-input.ts.
 import type { Rig } from '../../shared/schemas/rig.ts';
-import { LIGHT, type Light, previewChannels } from '../../core/light.ts';
+import { LIGHT, type Light } from '../../core/light.ts';
+import { previewChannels } from '../../core/preview-light.ts';
 import type { Playa } from './playa/renderer.ts';
 import type { Venue, VenueGL } from './playa/venue.ts';
 import {
@@ -179,8 +180,7 @@ export class Viewer {
     this._resize();
   }
 
-  /** rgb: count × 3, 0..1, transferred to us by the sandbox: kept, not copied; `shown` is its light as the views
-   * show it (core/light.ts previewChannels). */
+  /** rgb: count × 3, 0..1, transferred by the sandbox: kept, not copied; `shown`, its light (previewChannels). */
   setColors(rgb: Float32Array) {
     if (!this.colors || !rgb || rgb.length < this.count * 3) return;
     this.colors = rgb;

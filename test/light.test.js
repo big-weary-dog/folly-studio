@@ -6,7 +6,8 @@ import path from 'node:path';
 
 import { afterAll, beforeAll, describe, test } from 'vitest';
 
-import { addLight, encode, previewChannels, shownLight, toLight, toValue } from '../core/light.ts';
+import { addLight, toLight, toValue } from '../core/oklab.ts';
+import { encode, previewChannels, shownLight } from '../core/preview-light.ts';
 import { LIGHT, ledChannels, ledLight, lightOf, prepareLight, prepareScene } from '../core/pattern-core.ts';
 import { createLightStore } from '../src/light.ts';
 import { mini } from './fixtures/rigs.js';
