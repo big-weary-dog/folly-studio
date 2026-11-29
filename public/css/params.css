@@ -91,7 +91,6 @@
   .pane-params select:not(.chain-select) { height: 24px; line-height: 18px; }
   .pane-params .pick-btn { padding-bottom: 4px; }
   .pane-params .pick-btn .pick-strip { bottom: 2px; height: 2px; }
-  .pane-params .layer-title-input { font-size: 13px; font-weight: 600; }
   .pane-params .field-control { gap: 2px; }
 }
 /* with a mouse, a param's buttons wait in the dark until its row is hovered or focused; a lit ∿ or clock stays lit */
