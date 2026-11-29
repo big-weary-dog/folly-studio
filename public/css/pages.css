@@ -83,6 +83,9 @@
 .card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 10px; color: var(--text-3);
   font-size: 12.5px; }
 .card-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 16px 16px; }
+/* a phone's actions folded under one summary (js/ui/phone/disclosure.tsx) */
+.phone-disclosure > summary { min-height: 44px; padding: 12px 8px; cursor: pointer; }
+.phone-disclosure[open] > .btn { margin: 4px; }
 /* phones: the window stands slender beside the text */
 @media (max-width: 899px) {
   .card-grid { gap: 12px; }
@@ -95,6 +98,10 @@
   .card-art.has-preview { --arch: 40px; min-height: 160px; }
   .card-body { padding: 12px 14px 4px; }
   .card-actions { padding: 8px 14px 14px; }
+  .card-actions .phone-disclosure { width: 100%; }
+  .card-actions .phone-disclosure > summary { font-size: 14px; }
+  .looks-page .lede { display: none !important; }
+  .looks-page .page-head { margin-bottom: 16px; }
 }
 /* The privacy page (js/ui/account/privacy.tsx): what is kept, in plain glass panels. */
 .privacy-page { --tint: var(--violet); max-width: 720px; }

@@ -245,6 +245,13 @@ input.layer-rename { cursor: text; background: var(--night-1); border: 1px solid
   }
   .studio .narrow-only { display: inline-flex; }
   .studio .look-title { font-size: 17px; }
+  .studio .studio-bar { min-height: 56px; padding-left: 60px; } /* room for the menu's button (header.css) */
+  .phone-look-menu { min-width: 0; width: 100%; min-height: 44px; padding: 12px 4px; color: inherit; text-align: left;
+    background: none; border: 0; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-size: 15px; }
+  .phone-look-details { gap: 8px; width: min(320px, 90vw); padding: 12px; }
+  .phone-look-details .look-title { width: 100%; min-height: 44px; }
+  .phone-look-details .history-btn { min-height: 44px; }
   .studio.is-dirty .save-btn::after { content: ''; position: absolute; top: 4px; right: 4px; width: 9px; height: 9px;
     color: var(--amber); background: var(--qf); }
   .studio .studio-tabs { display: flex; flex: none; gap: 2px; padding: 4px 4px 0; background: var(--night-0);

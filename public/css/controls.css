@@ -1,0 +1,103 @@
+/* Buttons: small panes of dark glass in lead. The primary action is lit cobalt glass with a
+   pointed-arch top (the ogive is in panels.css). */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--hit, 38px);
+  padding: 6px 14px; color: var(--text); background: linear-gradient(var(--night-4), var(--night-3));
+  border: var(--came-s) solid var(--lead); border-radius: var(--radius); box-shadow: var(--bevel), var(--rim);
+  font-size: 14px; font-weight: 560; text-decoration: none; white-space: nowrap; cursor: pointer;
+  transition: background .15s, color .15s; }
+.btn:hover { color: var(--text); }
+.btn:not(.primary):hover { background: var(--night-4); }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn.primary { --arch: 11px; min-height: 44px; padding: 13px 20px 7px; border: 0; color: #fff; font-weight: 650;
+  text-shadow: 0 1px 1px rgb(0 0 0 / .35); box-shadow: none; }
+.btn.primary::before { background: radial-gradient(70% 90% at 50% 18%, #7392f2, #0000 75%) var(--cobalt); }
+.btn.primary:hover::before { background: radial-gradient(75% 95% at 50% 18%, #8ea8ff, #0000 75%) #4a70ea; }
+.btn.ghost { background: rgb(255 236 214 / .03); }
+.btn.ghost:hover { background: rgb(255 236 214 / .08); }
+.btn.danger { color: #ffe0e6; background: color-mix(in srgb, var(--ruby) 34%, var(--night-2)); }
+.btn.danger:hover { background: color-mix(in srgb, var(--ruby) 48%, var(--night-2)); }
+.btn.small { min-height: var(--hit, 30px); padding: 3px 11px; font-size: 13px; }
+.btn.primary.small { --arch: 8px; min-height: var(--hit, 34px); padding: 10px 14px 4px; }
+.btn.wide { width: 100%; }
+.btn.busy { position: relative; color: transparent !important; text-shadow: none; pointer-events: none; }
+.btn.busy::after { content: ''; position: absolute; left: calc(50% - 8px); top: calc(50% - 6px); width: 16px;
+  height: 16px; border-radius: 50%; border: 2px solid rgb(255 255 255 / .3); border-top-color: #fff;
+  animation: spin .7s linear infinite; }
+.danger-text { color: var(--ruby) !important; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.icon-btn { display: inline-grid; place-items: center; width: var(--hit, 32px); height: var(--hit, 32px); padding: 0;
+  flex: none; color: var(--text-2); font-size: 16px; line-height: 1; background: none;
+  border: var(--came-s) solid transparent; border-radius: var(--radius); cursor: pointer; }
+.icon-btn:hover { color: var(--text); background: var(--night-3); border-color: var(--lead); }
+.icon-btn:disabled { opacity: .35; cursor: default; background: none; border-color: transparent; }
+/* windows on a came: the pressed one is lit */
+.seg { display: flex; margin-bottom: 4px; border-bottom: var(--came) solid var(--lead); }
+.seg-btn { flex: 1; min-height: 44px; margin-bottom: calc(-1 * var(--came)); padding: 10px 10px 6px;
+  color: var(--text-2); font-weight: 600; background: none; border: 0; cursor: pointer; }
+.seg-btn:hover, .seg-btn[aria-current=page], .seg-btn[aria-pressed=true] { color: var(--text); }
+@media (max-width: 899px) { .btn.small { padding: 6px 14px; font-size: 14px; } }
+/* Forms: wells of dark glass in lead, the came lit on focus. Sliders are a string of LEDs with a glass lozenge to
+   drag, a scrub field's string lit as far as its value; a switch slides a quatrefoil that lights when on. */
+input[type=text], input[type=password], input[type=search], input[type=number], textarea, select {
+  min-height: var(--hit, 38px); padding: 8px 10px; color: var(--text); background-color: var(--night-0);
+  border: var(--came-s) solid var(--lead); border-radius: var(--radius); box-shadow: var(--well), var(--rim); }
+input::placeholder, textarea::placeholder { color: var(--text-3); opacity: 1; }
+input:focus, textarea:focus, select:focus { outline: none; border-color: var(--focus); }
+select { appearance: none; padding-right: 28px; cursor: pointer; background-repeat: no-repeat; background-size: 5px 5px;
+  background-image: linear-gradient(45deg, #0000 50%, var(--text-2) 0),
+    linear-gradient(-45deg, #0000 50%, var(--text-2) 0);
+  background-position: calc(100% - 17px) 55%, calc(100% - 12px) 55%; }
+select:disabled { opacity: .5; }
+input[type=checkbox] { accent-color: var(--sand); }
+input[type=color] { width: var(--hit, 44px); height: var(--hit, 30px); padding: 2px; cursor: pointer;
+  background: var(--night-0); border: var(--came-s) solid var(--lead); border-radius: var(--radius);
+  box-shadow: var(--rim); }
+input[type=range] { appearance: none; height: var(--hit, 24px); min-width: 0; margin: 0; background: none;
+  cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--leds) var(--lead);
+}
+input[type=range]::-moz-range-track { height: 6px; border-radius: 3px; background: var(--leds) var(--lead); }
+input[type=range]::-webkit-slider-thumb { appearance: none; width: 16px; height: 18px; margin-top: -6px; border: 0;
+  background: radial-gradient(circle at 50% 40%, #fff3dc, var(--sand) 45%, #a8875a);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+input[type=range]::-moz-range-thumb { width: 16px; height: 18px; border: 0; border-radius: 0;
+  background: radial-gradient(circle at 50% 40%, #fff3dc, var(--sand) 45%, #a8875a);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+input[type=range]:disabled { opacity: .45; cursor: default; }
+input.scrub { flex: none; width: 96px; min-height: var(--hit, 30px); padding: 3px 8px; font-size: 13px;
+  font-variant-numeric: tabular-nums; cursor: ew-resize; touch-action: pan-y; user-select: none;
+  --led: repeating-linear-gradient(90deg, var(--sand) 0 2px, #0000 0 5px) 4px calc(100% - 3px);
+  background: linear-gradient(90deg, rgb(232 207 159 / .12) calc(var(--fill) * 100%), #0000 0),
+    var(--led) / calc((100% - 8px) * var(--fill)) 2px no-repeat, var(--night-0); }
+input.scrub:focus { cursor: text; user-select: auto; }
+input.scrub:disabled { opacity: .45; cursor: default; }
+.field:has(.scrub:not(:disabled, :focus)) > label { cursor: ew-resize; touch-action: pan-y; user-select: none; }
+input.switch { appearance: none; position: relative; flex: none; width: 40px; height: 22px; margin: 0; cursor: pointer;
+  background: var(--night-0); border: var(--came-s) solid var(--lead); border-radius: var(--radius);
+  box-shadow: var(--well), var(--rim); }
+input.switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px;
+  color: var(--text-3); background: var(--qf); transition: transform .15s var(--ease); }
+input.switch:checked { background: color-mix(in srgb, var(--emerald) 28%, var(--night-1)); }
+input.switch:checked::after { transform: translateX(18px); color: var(--emerald); }
+input.switch:disabled { opacity: .5; cursor: default; }
+/* A field (kit.tsx Field) is one row: its label, muted and compact, in a --label-w column, then the control filling
+   the rest. Too long for it, or a .stack's, a label goes above; a .toggle's or .end's fills the row to its control. */
+.field { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.field > :first-child { flex: none; min-width: var(--label-w); max-width: 100%; font-size: 13px; color: var(--text-2); }
+.field > * + * { flex: 1 1 calc(100% - var(--label-w) - 11px); min-width: 0; }
+.field.stack > * { flex-basis: 100%; }
+.field:is(.toggle, .end) > :first-child { flex: 1; min-width: 0; min-height: var(--hit); align-content: center;
+  cursor: pointer; }
+.field:is(.toggle, .end) > * + * { flex: none; }
+.field-control { display: flex; align-items: center; gap: 6px; }
+:where(.field-control) > :where(input:not([type=checkbox], [type=color]), select, textarea) { flex: 1; min-width: 0; }
+/* A note beside what it explains: one size and colour wherever it sits. */
+.field-hint, .pane-hint, .mod-note, .chain-note, .tour-note, .bake-note {
+  font-size: 12.5px; color: var(--text-3); }
+.form-error { color: var(--error); font-size: 14px; }
+@media (max-width: 899px) {
+  input.switch { width: 52px; height: 30px; }
+  input.switch::after { width: 22px; height: 22px; }
+  input.switch:checked::after { transform: translateX(22px); }
+  select, input[type=text], input[type=password], input[type=search], input[type=number] { font-size: 16px; }
+}
