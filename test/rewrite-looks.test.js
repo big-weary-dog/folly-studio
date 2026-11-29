@@ -202,7 +202,10 @@ test('a soften on a look stored as refs keeps its code\'s hash, so its bake and 
 test('a soften on a full chain is dropped, and its bake with it', async () => {
   const was = stored('full'), bars = was.layers[0].modules[0];
   was.layers[0].modules = Array.from({ length: 8 }, (_, i) => ({ ...bars, id: `m${i}` }));
-  was.layers[0].soften = { radius: 0.3, mode: 'wire' };
+  was.versions[0].layers = structuredClone(was.layers);
+  for (const l of [was, was.versions[0]]) l.layers[0].soften = { radius: 0.3, mode: 'wire' };
+  Object.assign(was, { reviewedBy: 'u2', flashOverride: true });
+  was.versions[0].reviewed = true;
   was.bake.layersHash = layersHash(renderFields(read(was)));
   const dir = folder('full', [was]);
   const { rewrites } = await rewriteLooks({ dataDir: dir, publicDir, apply: true });
@@ -210,4 +213,6 @@ test('a soften on a full chain is dropped, and its bake with it', async () => {
   assert.ok(rewrites[0].changes.includes('soften dropped, no room for a blur: Bars'));
   const now = read(looksIn(dir)[0]);
   assert.notEqual(now.bake?.layersHash, layersHash(renderFields(now)));
+  assert.deepEqual([now.reviewed, now.reviewedBy, now.flashOverride, now.versions[0].reviewed],
+    [false, undefined, undefined, false], 'it needs review again, and so does its version');
 });

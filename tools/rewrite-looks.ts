@@ -111,6 +111,10 @@ export function rewriteLook(stored: Look, refs: Refs, upgraderOf: (ref: unknown)
       changes.push(`${changed.join(', ')}${i < 0 ? '' : ` (version ${String(node.n ?? i + 1)})`}`);
     }
     current &&= exact;
+    if (exact) continue;
+    // Not as it played: as an inexact chain conversion, it needs review again.
+    if (node === up) for (const k of ['reviewedBy', 'flashOverride']) delete node[k];
+    if ('reviewed' in node) node.reviewed = false;
   }
   const read = filled(up) as Look & Node;
   for (const [node, i] of [[up, -1], ...versionsOf(up).map((v, j) => [v, j] as const)] as [Node, number][]) {
