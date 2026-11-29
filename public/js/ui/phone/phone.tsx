@@ -49,7 +49,7 @@ export function SettingsHead({ st, ph }: { st: Studio; ph: Phone }) {
     <div class="phone-head">
       <button type="button" class="btn small ghost phone-back" onClick={() => { ph.drill.value = null; }}>
         ‹ Layers</button>
-      <LayerName st={st} l={l} class="phone-title" show={(rename) => <h2 class="phone-title" onDblClick={rename}>
+      <LayerName st={st} l={l} class="phone-title" show={(rename) => <h2 class="phone-title" tabIndex={0} {...rename}>
         {l.title || 'Layer'}</h2>} />
       <div class="phone-ms" role="group" aria-label="Layer actions">
         {toggle(st.muted, 'Mute')}

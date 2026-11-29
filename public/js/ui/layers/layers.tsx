@@ -1,6 +1,6 @@
 // The layer stack, top of the list = top of the composite (index 0 is the bottom); what the Studio does to layers:
 // add from the library, duplicate, delete (with undo), move (by the buttons, or a row's grip dragged), rename (a
-// double-click on its name).
+// double-click on its name, or F2).
 import type { JSX } from 'preact';
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
 
@@ -135,7 +135,7 @@ function LayerRow({ l, st, grip, drop, dragging }: { l: Layer; st: Studio;
             title="Solo in the preview"
             data-tour={`solo:${tourName(title)}`} onClick={() => st.toggle(st.solo, id)}>S</button></div>
         <LayerName st={st} l={l} class="layer-name" show={(rename) => <button type="button" class="layer-name"
-          aria-current={selected} onClick={select} onDblClick={rename}
+          aria-current={selected} onClick={select} {...rename}
           title={`${title} — ${said}${status.message ? `: ${status.message}` : ''}${ms ? `. ${heavyText(ms)}` : ''}`}>
           {title}</button>} />
         <span class="sr-only">{`, ${said}`}</span></div>
@@ -154,13 +154,20 @@ function LayerRow({ l, st, grip, drop, dragging }: { l: Layer; st: Studio;
     </li>);
 }
 
-/** A layer's name, renamed in place: `show` draws it, handed what a double-click on it calls; Enter or leaving the
- * field keeps the new name, Escape the old. The row's and a phone's settings head's. */
+/** What starts a rename on a layer's name: a double-click, or F2 with it focused. */
+type Rename = { 'aria-keyshortcuts': string; 'data-layer-name': string; onDblClick: () => void;
+  onKeyDown: (e: KeyboardEvent) => void };
+
+/** A layer's name, renamed in place: `show` draws it, spreading `rename` on it; Enter or leaving the field keeps the
+ * new name, Escape the old. The row's and a phone's settings head's. */
 export function LayerName({ st, l, show, class: cls }: { st: Studio; l: Layer; class: string;
-  show: (rename: () => void) => JSX.Element }) {
+  show: (rename: Rename) => JSX.Element }) {
   const [renaming, setRenaming] = useState(false), ref = useRef<HTMLInputElement>(null), kept = useRef(false);
   useEffect(() => { if (renaming) ref.current?.select(); }, [renaming]);
-  if (!renaming) return show(() => setRenaming(true));
+  if (!renaming) {
+    return show({ 'aria-keyshortcuts': 'F2', 'data-layer-name': l.id, onDblClick: () => setRenaming(true),
+      onKeyDown: (e) => { if (e.key === 'F2') { e.preventDefault(); setRenaming(true); } } });
+  }
   return <input type="text" class={`${cls} layer-rename`} aria-label="Layer name" maxlength={80} spellcheck={false}
     ref={ref} value={l.title} onBlur={(e) => {
       const to = e.currentTarget.value.trim();
@@ -173,5 +180,6 @@ export function LayerName({ st, l, show, class: cls }: { st: Studio; l: Layer; c
       e.stopPropagation();
       kept.current = e.key === 'Escape';         // the name stays as it was
       e.currentTarget.blur();
+      requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-layer-name="${l.id}"]`)?.focus());
     }} />;
 }

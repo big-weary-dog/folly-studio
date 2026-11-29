@@ -2,10 +2,10 @@
 // look in the Studio in the Playa view with the sandbox running, a layer's Groups drawer's ticks (a group with all
 // under it, none at all), a param dragged and stepped, the look saved, the timeline, a source's Colours played in an
 // accent and custom colours added to 4 and one removed (the pick tile), a param's help, a preset added from Add a
-// layer where the selected layer plays and one kind of module shown in Add a module, added and moved by Alt+↑ with its
-// Blend in its row, its settings under it closed and opened by a click, and a bake in the real render box in Check
-// & bake (the laptop opens it from Export and bakes; the phone, from its Look tab, says to bake from a larger screen
-// and plays the baked frames).
+// layer where the selected layer plays and renamed by F2 on its row, one kind of module shown in Add a module, added
+// and moved by Alt+↑ with its Blend in its row, its settings under it closed and opened by a click, and a bake in the
+// real render box in Check & bake (the laptop opens it from Export and bakes; the phone, from its Look tab, says to
+// bake from a larger screen and plays the baked frames).
 // The real server and a fresh build (studio.js); WebGL on SwiftShader. Every request stays on our origin, and the
 // console stays free of errors and CSP reports. Screenshots of each step land in the test's output folder.
 import { createRenderBox } from '../../src/render-box.ts';
@@ -180,6 +180,18 @@ for (const [name, device] of Object.entries(SIZES)) {
         await page.locator('.layer-name:visible', { hasText: 'Palette drift' }).click();
         await expect(page.locator('.plays-on-btn:visible')).toHaveText(where ?? '');
         if (!wide) return;
+        const named = page.locator('.layer.selected .layer-name');          // F2 renames in place; Escape keeps it
+        await named.focus();
+        await page.keyboard.press('F2');
+        await page.keyboard.type('Drift');
+        await page.keyboard.press('Enter');
+        await expect(named).toHaveText('Drift');
+        await expect(named).toBeFocused();
+        await page.keyboard.press('F2');
+        await page.keyboard.type('Gone');
+        await page.keyboard.press('Escape');
+        await expect(named).toHaveText('Drift');
+        await expect(page.locator('dialog[open]')).toHaveCount(0);
         await page.locator('.chain-add').click();
         await picker.getByRole('tab', { name: 'Warps' }).click();
         await expect(picker.locator('.shelf-row[data-kind=warp]:visible').first()).toBeVisible();
