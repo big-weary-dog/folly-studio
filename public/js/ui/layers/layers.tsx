@@ -159,7 +159,8 @@ type Rename = { 'aria-keyshortcuts': string; 'data-layer-name': string; onDblCli
   onKeyDown: (e: KeyboardEvent) => void };
 
 /** A layer's name, renamed in place: `show` draws it, spreading `rename` on it; Enter or leaving the field keeps the
- * new name, Escape the old. The row's and a phone's settings head's. */
+ * new name, Escape the old. The row's and a phone's settings head's. The field is uncontrolled, so a redraw while it
+ * is open (a status, a heavy layer) keeps what is typed. */
 export function LayerName({ st, l, show, class: cls }: { st: Studio; l: Layer; class: string;
   show: (rename: Rename) => JSX.Element }) {
   const [renaming, setRenaming] = useState(false), ref = useRef<HTMLInputElement>(null), kept = useRef(false);
@@ -169,7 +170,7 @@ export function LayerName({ st, l, show, class: cls }: { st: Studio; l: Layer; c
       onKeyDown: (e) => { if (e.key === 'F2') { e.preventDefault(); setRenaming(true); } } });
   }
   return <input type="text" class={`${cls} layer-rename`} aria-label="Layer name" maxlength={80} spellcheck={false}
-    ref={ref} value={l.title} onBlur={(e) => {
+    ref={ref} defaultValue={l.title} onBlur={(e) => {
       const to = e.currentTarget.value.trim();
       setRenaming(false);
       if (!kept.current && to !== l.title) st.editLayer(l.id, () => ({ title: to || 'Layer' }));
