@@ -5,13 +5,6 @@ import { type Ctx, layerBy, on, param, type Path, tokens, twice } from '../types
 const colours = (c: Ctx) => tokens(param(c, 'arches', 'single-strand', 'colours'));
 const star = (c: Ctx) => layerBy(c, 'starfield');
 
-export const guestKeep = {
-  id: 'save', page: '/studio', title: 'Keep your work',
-  text: 'Your work stays in this browser. Save asks you to log in or sign up for an account, then your work '
-    + 'comes with you. You can keep exploring as a guest. Click Finish.',
-  anchor: ['save'], done: () => true, next: true,
-};
-
 export const firstLook: Path = {
   id: 'first-look', title: 'Getting around', start: '/studio?tour=first-look',
   about: 'Play, a layer, a colour, mute and save.',

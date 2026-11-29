@@ -14,7 +14,7 @@ import { navigate, user } from '../session.ts';
 import { localTour, tourKey, tourView, WELCOMED } from './view.ts';
 import { byName, tick, watchPage } from './anchors.ts';
 import { Overlay } from './overlay.tsx';
-import { pathsHere } from './paths/index.ts';
+export { PATHS } from './paths/index.ts';
 import type { Ctx, Path } from './types.ts';
 
 export type Open = { mode: 'welcome' } | { mode: 'menu'; finished?: string }
@@ -47,8 +47,8 @@ function save(t: Tour) {
     localStorage.setItem(WELCOMED, '1');
   } catch { /* storage off: the account keeps it */ }
   user.value = { ...u, tour: t };
-  // A guest's stays here; offline, the copy here shows it, and the next save sends it.
-  if (!u.guest) api.saveTour(t).catch(() => {});
+  // Offline, the copy here shows it, and the next save sends it.
+  api.saveTour(t).catch(() => {});
 }
 
 let root: HTMLElement | null = null, unwatch = () => {}, stop = () => {}, later = 0;
@@ -140,5 +140,3 @@ export function resumeAt(path: Path) {
   const at = progress.value.at;
   return at?.path === path.id ? Math.max(0, path.steps.findIndex((s) => s.id === at.step)) : 0;
 }
-/** The paths, as this Studio has them (whether this is a guest is known by the time the tutorial loads). */
-export const PATHS = computed(() => pathsHere(!!user.value?.guest));

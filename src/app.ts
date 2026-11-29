@@ -37,7 +37,7 @@ const MAX_BODY = 256 * 1024;
 
 type Options = { config?: Config, dataDir?: string, publicDir?: string, distDir?: string,
   curators?: string | string[], admins?: string | string[], secureCookies?: boolean, trustProxy?: boolean, log?: Log,
-  rateLimit?: { max?: number, ipMax?: number, guestMax?: number, windowMs?: number, writeMax?: number }, scrypt?: Cost,
+  rateLimit?: { max?: number, ipMax?: number, windowMs?: number, writeMax?: number }, scrypt?: Cost,
   framesQuality?: number, framesMaxBytes?: number, renderBox?: Parameters<typeof createBakeQueue>[0]['box'],
   flash?: FlashSettings, previews?: string, rig?: RigName,
   reports?: { keep?: number, maxBytes?: number, days?: number } };

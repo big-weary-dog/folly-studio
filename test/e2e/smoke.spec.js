@@ -11,7 +11,7 @@
 import { createRenderBox } from '../../src/render-box.ts';
 import { quiet } from '../fixtures/quiet.js';
 import { SIZES } from './sizes.js';
-import { expect, test } from './studio.js';
+import { blankStudio, expect, test } from './studio.js';
 
 const BAKE = /^(?:Save & bake|Bake|Bake again)$/;
 
@@ -49,7 +49,7 @@ for (const [name, device] of Object.entries(SIZES)) {
         await page.fill('input[name=password]', 'correct horse');
         await page.locator('form button[type=submit]').click();
         await expect(page).toHaveURL(/\/gallery$/, { timeout: 20_000 });
-        await page.goto(`${origin}/studio`);
+        await blankStudio(page, origin);
       });
 
       await test.step('the Studio, in the Playa view, with the sandbox running', async () => {

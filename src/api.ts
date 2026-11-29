@@ -3,7 +3,7 @@
 // ones needs a session. Logins are limited per IP, and failed ones per IP and username.
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
-import { type FlashSettings, GuestBody, Login, Signup } from '../shared/schemas/api.ts';
+import { type FlashSettings, Login, Signup } from '../shared/schemas/api.ts';
 import { perAccount } from './account-limit.ts';
 import { accountRoutes } from './api-account.ts';
 import { peopleRoutes } from './api-people.ts';
@@ -12,7 +12,7 @@ import { bakingRoutes } from './baking.ts';
 import { reportRoutes } from './api-reports.ts';
 import { tourRoutes } from './api-tour.ts';
 import { lookRoutes } from './api-looks.ts';
-import { type Auth, COOKIE_NAME, GUEST_TTL_MS, SESSION_TTL_MS, sessionHook } from './auth.ts';
+import { type Auth, COOKIE_NAME, SESSION_TTL_MS, sessionHook } from './auth.ts';
 import { type createBakeQueue, removeFrames } from './bake.ts';
 import type { createFramesCache } from './frames-cache.ts';
 import { framesRoutes } from './frames-http.ts';
@@ -30,14 +30,14 @@ type Stored = NonNullable<ReturnType<Auth['authenticate']>>['user'];
 export function apiRoutes(o: { store: Store, auth: Auth, log: Log,
   loaders: ReturnType<typeof createLoaders>, framesDir: string,
   bakes: ReturnType<typeof createBakeQueue>, frames: ReturnType<typeof createFramesCache>, secureCookies?: boolean,
-  rateLimit?: { max?: number, ipMax?: number, guestMax?: number, windowMs?: number, writeMax?: number },
+  rateLimit?: { max?: number, ipMax?: number, windowMs?: number, writeMax?: number },
   flash: FlashSettings, previews?: ReturnType<typeof createPreviews>, reports: Reports,
   build: string, tail: () => unknown[], light: LightStore, rig?: RigName,
   baking?: Parameters<typeof bakingRoutes>[0], stats?: Parameters<typeof routes>[1],
   codeGate?: Parameters<typeof lookRoutes>[0]['codeGate'] }) {
   const { store, auth, loaders, log } = o;
   const { bakes, framesDir, frames, secureCookies = false, flash } = o;
-  const limits = { max: 10, ipMax: 100, guestMax: 10, windowMs: 60_000, writeMax: 120, ...o.rateLimit };
+  const limits = { max: 10, ipMax: 100, windowMs: 60_000, writeMax: 120, ...o.rateLimit };
   const rig = o.rig ?? 'folly';
   return async (api: FastifyInstance) => {
     api.addHook('onRequest', checkMutation);
@@ -53,7 +53,6 @@ export function apiRoutes(o: { store: Store, auth: Auth, log: Log,
     const perIp = api.createRateLimit({ ...window, max: limits.ipMax, keyGenerator: (req) => req.ip });
     const perName = api.createRateLimit({ ...window, max: limits.max,
       keyGenerator: (req) => `${req.ip}|${nameOf(req)}` });
-    const perGuest = api.createRateLimit({ ...window, max: limits.guestMax, keyGenerator: (req) => `guest|${req.ip}` });
     /** Sign up or log in: a fresh session replaces any old one. */
     const signIn = (status: number, run: (req: FastifyRequest) => Promise<Stored>) => async (req: FastifyRequest,
       reply: FastifyReply) => {
@@ -62,12 +61,8 @@ export function apiRoutes(o: { store: Store, auth: Auth, log: Log,
         : !name.isAllowed && name.remaining === 0 ? name.ttlInSeconds : 0;
       if (wait) throw new HttpError(429, 'Too many attempts. Try again in a minute.', { 'Retry-After': `${wait}` });
       const user = await run(req).catch(async (err) => { await perName(req); throw err; });
-      return start(user, status, req, reply);
-    };
-    const start = (user: Stored, status: number, req: FastifyRequest, reply: FastifyReply) => {
       auth.logout(req.cookies[COOKIE_NAME]);
-      reply.setCookie(COOKIE_NAME, auth.createSession(user),
-        cookie((user.guest ? GUEST_TTL_MS : SESSION_TTL_MS) / 1000)).code(status);
+      reply.setCookie(COOKIE_NAME, auth.createSession(user), cookie(SESSION_TTL_MS / 1000)).code(status);
       return { user: auth.publicUser(user), flash, rig };
     };
     const cookie = (maxAge: number) => ({ httpOnly: true, sameSite: 'lax' as const, path: '/', maxAge,
@@ -82,14 +77,6 @@ export function apiRoutes(o: { store: Store, auth: Auth, log: Log,
     routes(api, {
       'POST /signup': [signIn(201, (req) => auth.signup(parse(Signup, req.body))), { public: true }],
       'POST /login': [signIn(200, (req) => auth.login(Login.parse(req.body))), { public: true }],
-      // A guest (spec/http "Guests"): a session with a name, and no account.
-      'POST /guest': [async (req, reply) => {
-        const [ip, made] = [await perIp(req), await perGuest(req)];
-        const wait = !ip.isAllowed && ip.isExceeded ? ip.ttlInSeconds
-          : !made.isAllowed && made.isExceeded ? made.ttlInSeconds : 0;
-        if (wait) throw new HttpError(429, 'Too many attempts. Try again in a minute.', { 'Retry-After': `${wait}` });
-        return start(auth.guest(parse(GuestBody, req.body).name), 201, req, reply);
-      }, { public: true }],
       'POST /logout': [async (req, reply) => {
         auth.logout(req.cookies[COOKIE_NAME]);
         reply.setCookie(COOKIE_NAME, '', cookie(0));

@@ -1,15 +1,16 @@
-// npm run smoke, too: the Studio on a laptop is Simple for a guest (spec/studio "Simple"): no Timeline tab, no ∿,
-// Export's menu the same in both (spec/studio "Export"), by keyboard too; the user menu's Advanced editing brings the
-// rest back. A guest plays the tutorial in Simple by its own controls.
-import { expect, test } from './studio.js';
+// npm run smoke, too: the Studio on a laptop is Simple until chosen otherwise (spec/studio "Simple"): no Timeline
+// tab, no ∿, Export's menu the same in both (spec/studio "Export"), by keyboard too; the user menu's Advanced editing
+// brings the rest back.
+// An account plays the tutorial in Simple by its own controls.
+import { blankStudio, expect, signupIn, test } from './studio.js';
 
-test.use({ viewport: { width: 1366, height: 768 } });
+test.use({ viewport: { width: 1366, height: 768 }, advancedEditing: false });
 
-test('a guest\'s Studio is Simple until Advanced editing is on', async ({ page, studio }) => {
+test('a new account\'s Studio is Simple until Advanced editing is on', async ({ page, studio }) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
-  expect((await page.request.post(`${studio.origin}/api/guest`, { data: {} })).status()).toBe(201);
-  await page.goto(`${studio.origin}/studio`);
+  await signupIn(page.request, studio.origin, 'simple-studio');
+  await blankStudio(page, studio.origin);
   await expect(page.locator('li.layer')).toHaveCount(1, { timeout: 60_000 });
   const timeline = page.locator('.dock-tab[data-dock=timeline]'), mods = page.locator('.pane-params .param-mod');
 
@@ -35,11 +36,11 @@ test('a guest\'s Studio is Simple until Advanced editing is on', async ({ page, 
   expect(errors).toEqual([]);
 });
 
-test('a guest plays Getting around in Simple, each step by its control', async ({ page, studio }) => {
+test('an account plays Getting around in Simple, each step by its control', async ({ page, studio }) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
-  expect((await page.request.post(`${studio.origin}/api/guest`, { data: {} })).status()).toBe(201);
-  await page.goto(`${studio.origin}/studio`);
+  await signupIn(page.request, studio.origin, 'simple-tour');
+  await blankStudio(page, studio.origin);
   await expect(page.locator('li.layer')).toHaveCount(1, { timeout: 60_000 });
   await page.locator('#user-menu-btn').click();
   await page.getByRole('button', { name: 'Tutorials' }).click();
@@ -62,9 +63,9 @@ test('a guest plays Getting around in Simple, each step by its control', async (
   await at('mute:starfield').click();
   await expect(at('mute:starfield')).toHaveAttribute('aria-pressed', 'true');
   await at('mute:starfield').click();
-  await open('Keep your work');
-  await expect(at('save')).toBeVisible();
-  await card.getByRole('button', { name: 'Finish' }).click();
+  await open('Save');
+  await at('save').click();
+  await card.getByRole('button', { name: /^(Next|Finish)$/, disabled: false }).click();
   await expect(page.getByRole('dialog', { name: 'Getting around: done' })).toBeVisible();
   await expect(page.locator('.dock-tab[data-dock=timeline]')).toHaveCount(0);   // still Simple
   expect(errors).toEqual([]);

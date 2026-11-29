@@ -17,8 +17,8 @@ const ADVANCED = 'studio.advanced';
 const chosen = signal<boolean | null>((() => {
   try { return { 1: true, 0: false }[localStorage.getItem(ADVANCED) ?? ''] ?? null; } catch { return null; }
 })());
-/** Whether the Studio shows Advanced editing: as chosen, else on for an account and off for a guest or visitor. */
-export const advanced = computed(() => chosen.value ?? !!(user.value && !user.value.guest));
+/** Whether the Studio shows Advanced editing: as chosen, else off. */
+export const advanced = computed(() => chosen.value ?? false);
 export function setAdvanced(on: boolean) {
   chosen.value = on;
   try { localStorage.setItem(ADVANCED, on ? '1' : '0'); } catch { /* private mode: kept for this visit */ }

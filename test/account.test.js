@@ -100,10 +100,4 @@ describe('your account', () => {
     assert.equal((await eve.get(`/api/looks/${copy.id}`)).status, 200);
     await signup(app, 'acct-dee');   // the name is free again
   });
-
-  test('a guest has no account to change', async () => {
-    const guest = client(app);
-    await guest.post('/api/guest', { name: 'Visitor' });
-    assert.equal((await guest.del('/api/me', { password: 'x' })).status, 403);
-  });
 });
