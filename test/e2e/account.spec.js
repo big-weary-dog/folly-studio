@@ -26,7 +26,7 @@ async function account(browser, origin, name, options) {
   return page;
 }
 
-test('Account changes the password, and deletes the account after a confirm', async ({ browser, studio }, info) => {
+test('Account changes the password, and deletes the account with the password', async ({ browser, studio }, info) => {
   const page = await account(browser, studio.origin, 'acct-laptop', SIZES.laptop);
   await shot(page, info, '1-account-laptop');
   const pass = page.locator('form', { has: page.getByRole('heading', { name: 'Change password' }) });
@@ -40,11 +40,8 @@ test('Account changes the password, and deletes the account after a confirm', as
 
   const del = page.locator('form', { has: page.getByRole('heading', { name: 'Delete account' }) });
   await del.getByLabel('Your password').fill('battery staple');
-  await del.getByRole('button', { name: 'Delete account…' }).click();
-  const confirm = page.getByRole('dialog', { name: 'Delete account' });
-  await expect(confirm).toContainText('Delete the account acct-laptop and its 2 looks (1 shared in the gallery)?');
-  await shot(page, info, '2-confirm-laptop');
-  await confirm.getByRole('button', { name: 'Delete account' }).click();
+  await shot(page, info, '2-delete-laptop');
+  await del.getByRole('button', { name: 'Delete account' }).click();
   await expect(page).toHaveURL(/\/login$/);
   await page.getByRole('button', { name: 'Sign up' }).click();
   await expect(page.getByText('a forgotten password cannot be reset')).toBeVisible();

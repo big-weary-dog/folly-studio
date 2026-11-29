@@ -2,8 +2,6 @@
 // first (the page, the last toasts and errors, what each view registered with reportPage), keeps the 3D view's
 // picture, then freezes every registered view while the form asks what went wrong; closing it thaws them as they
 // were. A report too big for the server goes again without its screenshot.
-import '../../../css/reports.css';
-
 import { effect } from '@preact/signals';
 import { useState } from 'preact/hooks';
 
@@ -12,6 +10,7 @@ import { api, statusOf } from '../../api.ts';
 import type { User } from '../../../../shared/schemas/api.ts';
 import { openDialog, toast, toastHistory } from '../kit.tsx';
 import { user } from '../session.ts';
+import { ReportDialog } from './report-dialog.tsx';
 
 /** What a view gives a report: its state, its pause, and its 3D view's picture (a JPEG data URL). */
 export type ReportPage = { read?: () => unknown; freeze?: (on: boolean) => void; shot?: () => string | null };
@@ -83,42 +82,21 @@ async function sendReport(report: Report) {
   }
 }
 
-function ReportForm({ report, shot, close }: { report: Report; shot: string | null; close: () => void }) {
-  const [note, setNote] = useState(''), [withShot, setWithShot] = useState(!!shot);
-  const [status, setStatus] = useState(''), [busy, setBusy] = useState(false);
-  async function send() {
-    if (busy) return;
-    setBusy(true);
-    setStatus('Sending…');
-    try {
-      const sent = await sendReport({ ...report, note: note.trim(), screenshot: withShot ? shot : null });
-      setStatus(withShot && !sent.shot ? 'Sent, without the screenshot (it was too big). Thanks!' : 'Sent. Thanks!');
-      setTimeout(close, 1400);
-    } catch (err) {
-      setStatus(`Not sent: ${(err as Error).message}`);
-      setBusy(false);
-    }
-  }
-  return <form class="report-form" onSubmit={(e) => { e.preventDefault(); void send(); }}>
-    <label class="report-label" for="report-note">What went wrong?</label>
-    <textarea id="report-note" class="report-note" rows={4} maxlength={4000} autofocus value={note} disabled={busy}
-      placeholder="What you did, what you expected, what happened instead"
-      onInput={(e) => setNote(e.currentTarget.value)}
-      onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(); } }} />
-    <label class="report-shot">
-      <input type="checkbox" checked={withShot} disabled={!shot || busy}
-        onChange={(e) => setWithShot(e.currentTarget.checked)} />
-      {shot ? 'Include screenshot' : 'No screenshot (no 3D view on this page)'}
-      {shot && withShot && <img src={shot} alt="" class="report-thumb" />}
-    </label>
-    <p class="dialog-text report-about">The page's state, recent errors and messages go with it. The view stays
-      paused until this closes.</p>
-    <div class="dialog-actions">
-      <span class="report-status" role="status">{status}</span>
-      <button class="btn ghost" type="button" onClick={close}>Cancel</button>
-      <button class="btn primary" type="submit" disabled={busy}>Send</button>
-    </div>
-  </form>;
+function ProblemForm({ report, shot, close }: { report: Report; shot: string | null; close: () => void }) {
+  const [withShot, setWithShot] = useState(!!shot);
+  return <ReportDialog label="What went wrong?" placeholder="What you did, what you expected, what happened instead"
+    close={close} sentText="Sent. Thanks!" send={async (note) => {
+      const sent = await sendReport({ ...report, note, screenshot: withShot ? shot : null });
+      if (withShot && !sent.shot) return 'Sent, without the screenshot (it was too big). Thanks!';
+    }} extra={(busy) => <>
+      <label class="report-shot">
+        <input type="checkbox" checked={withShot} disabled={!shot || busy}
+          onChange={(e) => setWithShot(e.currentTarget.checked)} />
+        {shot ? 'Include screenshot' : 'No screenshot (no 3D view on this page)'}
+        {shot && withShot && <img src={shot} alt="" class="report-thumb" />}
+      </label>
+      <p class="dialog-text report-about">The page's state, recent errors and messages go with it. The view stays
+        paused until this closes.</p></>} />;
 }
 
 /** The whole flow: the moment read, the picture kept, every view frozen, the form, then everything thawed. */
@@ -138,7 +116,7 @@ export async function fileBugReport() {
     if (typeof shot !== 'string') shot = null;
     for (const p of frozen) read(() => p.freeze?.(true));
     await openDialog({ title: 'Report a problem', className: 'report-dialog',
-      body: (close) => <ReportForm report={report} shot={shot} close={() => close()} /> });
+      body: (close) => <ProblemForm report={report} shot={shot} close={() => close()} /> });
   } finally {
     for (const p of frozen) read(() => p.freeze?.(false));
     open = false;

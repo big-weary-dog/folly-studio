@@ -9,6 +9,7 @@ import { api, statusOf } from '../api.ts';
 import { can } from '../../../shared/policy.ts';
 import type { User } from '../../../shared/schemas/api.ts';
 import { confirmDialog, cx, toast, Toasts } from './kit.tsx';
+import { ADMIN } from './admin/pages.ts';
 import { canReport, fileBugReport } from './bug-report/bug-report.tsx';
 import { usePhone } from './phone/viewport.ts';
 import { Rose } from './rose.tsx';
@@ -23,10 +24,7 @@ interface Route {
   nav?: string; keys?: string[]; scope?: 'mine' | 'gallery';
 }
 const pages = () => import('./gallery/pages.tsx');
-/** An admin page, under the Admin tabs. */
-const adminTab = (tab: string, load: Route['load']) => () => Promise.all([import('./admin/admin.tsx'), load()])
-  .then(([m, Page]) => m.withTabs(Page, tab));
-// /admin opens its first tab (a phone's, Baking).
+// /admin opens its first tab (a phone's, Stats, where the bake setting is).
 const MOVED: Record<string, string> = { '/admin': '/admin/light' };
 const ROUTES: Route[] = [
   { re: /^\/login\/?$/, name: 'auth', title: 'Sign in', public: true,
@@ -44,16 +42,8 @@ const ROUTES: Route[] = [
     load: () => pages().then((m) => m.Looks) },
   { re: /^\/account\/?$/, name: 'account', title: 'Account', nav: '/account',
     load: () => import('./account/account.tsx').then((m) => m.AccountPage) },
-  { re: /^\/admin\/light\/?$/, name: 'light', title: 'Light', nav: '/admin',
-    load: adminTab('light', () => import('./admin/light.tsx').then((m) => m.LightPage)) },
-  { re: /^\/admin\/baking\/?$/, name: 'baking', title: 'Baking', nav: '/admin',
-    load: adminTab('baking', () => import('./admin/baking.tsx').then((m) => m.BakingPage)) },
-  { re: /^\/admin\/people\/?$/, name: 'people', title: 'People', nav: '/admin',
-    load: adminTab('people', () => import('./admin/people.tsx').then((m) => m.PeoplePage)) },
-  { re: /^\/admin\/reports\/?$/, name: 'reports', title: 'Reports', nav: '/admin',
-    load: adminTab('reports', () => import('./admin/reports.tsx').then((m) => m.ReportsPage)) },
-  { re: /^\/admin\/stats\/?$/, name: 'stats', title: 'Stats', nav: '/admin',
-    load: adminTab('stats', () => import('./admin/stats.tsx').then((m) => m.StatsPage)) },
+  ...ADMIN.map((p) => ({ re: new RegExp(`^/admin/${p.id}/?$`), name: p.id, title: p.title, nav: '/admin',
+    load: () => Promise.all([import('./admin/admin.tsx'), p.load()]).then(([m, Page]) => m.withTabs(Page, p.id)) })),
 ];
 
 /** Where to go after signing in: `next` when it is a page of this app, else home. */
@@ -64,7 +54,7 @@ export const safeNext = (next: string | null) => (next && next.startsWith('/') &
 export function resolve(path: string, search: string, signedIn: boolean, phone = false):
   { redirect: string } | { route: Route; params: Record<string, string> } {
   if (path === '/' || path === '') return { redirect: HOME };
-  const to = path.replace(/\/$/, ''), moved = phone && to === '/admin' ? '/admin/baking' : MOVED[to];
+  const to = path.replace(/\/$/, ''), moved = phone && to === '/admin' ? '/admin/stats' : MOVED[to];
   if (moved) return { redirect: moved + search };
   for (const route of ROUTES) {
     const m = route.re.exec(path);

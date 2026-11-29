@@ -41,10 +41,10 @@ for (const [name, device] of Object.entries(SIZES)) {
       await signupIn(page.request, studio.origin, `light-${name}`);
       await page.goto(`${studio.origin}/admin/light`);
       if (name === 'phone') {
-        await expect(page.getByText('Light calibration and file tools are available on a laptop.')).toBeVisible();
+        await expect(page.getByText('Open Light on a laptop.')).toBeVisible();
         await expect(page.getByRole('spinbutton')).toHaveCount(0);
         await expect(page.getByRole('button', { name: 'Download light.json' })).toHaveCount(0);
-        await page.getByRole('combobox', { name: 'Admin page' }).selectOption('baking');
+        await page.getByRole('combobox', { name: 'Admin page' }).selectOption('stats');
         await expect(page.getByRole('group', { name: 'Baking', exact: true })).toBeVisible();
         expect(errors).toEqual([]);
         return;
@@ -74,7 +74,7 @@ for (const [name, device] of Object.entries(SIZES)) {
       await expect(response).toHaveValue(/^2\.00/);
       await expect(gamma).toHaveValue(/^1\.00/);
       await expect(page.getByRole('button', { name: 'Download light.json' })).toBeDisabled();
-      await page.locator('.admin-tabs').getByRole('link', { name: 'Baking' }).click();
+      await page.locator('.admin-tabs').getByRole('link', { name: 'People' }).click();
       const leave = page.getByRole('dialog', { name: 'Unsaved changes' });
       await expect(leave).toBeVisible();
       await leave.getByRole('button', { name: 'Cancel' }).click();
