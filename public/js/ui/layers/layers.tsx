@@ -1,6 +1,7 @@
 // The layer stack, top of the list = top of the composite (index 0 is the bottom); what the Studio does to layers:
 // add from the library, duplicate, delete (with undo), move (by the buttons, or a row's grip dragged), rename (a
 // double-click on its name).
+import type { JSX } from 'preact';
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
 
 import { useDragOrder } from './drag-order.ts';
@@ -117,14 +118,6 @@ function LayerRow({ l, st, grip, drop, dragging }: { l: Layer; st: Studio;
   const failing = status.kind === 'compile' || status.kind === 'runtime';
   const muted = st.muted.value.has(id), soloed = st.solo.value.has(id), selected = id === st.selectedId.value;
   const ms = st.heavy.value.get(id), blendId = useId(), select = () => st.select(id);
-  const [renaming, setRenaming] = useState(false), nameRef = useRef<HTMLInputElement>(null);
-  useEffect(() => { if (renaming) nameRef.current?.select(); }, [renaming]);
-  const kept = useRef(false);     // Escape: the name stays as it was
-  const rename = (to: string) => {
-    setRenaming(false);
-    if (!kept.current && to.trim() !== l.title) st.editLayer(id, () => ({ title: to.trim() || 'Layer' }));
-    kept.current = false;
-  };
   return (
     <li class={cx('layer', selected && 'selected', st.silent(id) && 'silent', dragging && 'dragging')}
       data-status={status.kind} data-blend={l.blend} data-drop={drop}
@@ -141,19 +134,10 @@ function LayerRow({ l, st, grip, drop, dragging }: { l: Layer; st: Studio;
           <button type="button" class="ms-btn solo" aria-pressed={soloed} aria-label={`Solo ${title}`}
             title="Solo in the preview"
             data-tour={`solo:${tourName(title)}`} onClick={() => st.toggle(st.solo, id)}>S</button></div>
-        {renaming ? <input type="text" class="layer-name layer-rename" aria-label="Layer name" maxlength={80}
-          spellcheck={false} ref={nameRef} value={l.title} onBlur={(e) => rename(e.currentTarget.value)}
-          onKeyDown={(e) => {
-            if (e.key !== 'Enter' && e.key !== 'Escape') return;
-            e.preventDefault();
-            e.stopPropagation();
-            kept.current = e.key === 'Escape';
-            e.currentTarget.blur();
-          }} />
-          : <button type="button" class="layer-name" aria-current={selected} onClick={select}
-            onDblClick={() => setRenaming(true)}
-            title={`${title} — ${said}${status.message ? `: ${status.message}` : ''}${ms ? `. ${heavyText(ms)}` : ''}`}>
-            {title}</button>}
+        <LayerName st={st} l={l} class="layer-name" show={(rename) => <button type="button" class="layer-name"
+          aria-current={selected} onClick={select} onDblClick={rename}
+          title={`${title} — ${said}${status.message ? `: ${status.message}` : ''}${ms ? `. ${heavyText(ms)}` : ''}`}>
+          {title}</button>} />
         <span class="sr-only">{`, ${said}`}</span></div>
       <div class="layer-bottom" data-tour={`level:${tourName(title)}`}>
         <label for={blendId} class="sr-only">Blend for {title}</label>
@@ -168,4 +152,26 @@ function LayerRow({ l, st, grip, drop, dragging }: { l: Layer; st: Studio;
       <span class={cx('layer-groups', failing && 'layer-issue')}>
         {failing ? `${said}${status.message ? `: ${status.message}` : ''}` : st.groupNames(l.groups, l.tags)}</span>
     </li>);
+}
+
+/** A layer's name, renamed in place: `show` draws it, handed what a double-click on it calls; Enter or leaving the
+ * field keeps the new name, Escape the old. The row's and a phone's settings head's. */
+export function LayerName({ st, l, show, class: cls }: { st: Studio; l: Layer; class: string;
+  show: (rename: () => void) => JSX.Element }) {
+  const [renaming, setRenaming] = useState(false), ref = useRef<HTMLInputElement>(null), kept = useRef(false);
+  useEffect(() => { if (renaming) ref.current?.select(); }, [renaming]);
+  if (!renaming) return show(() => setRenaming(true));
+  return <input type="text" class={`${cls} layer-rename`} aria-label="Layer name" maxlength={80} spellcheck={false}
+    ref={ref} value={l.title} onBlur={(e) => {
+      const to = e.currentTarget.value.trim();
+      setRenaming(false);
+      if (!kept.current && to !== l.title) st.editLayer(l.id, () => ({ title: to || 'Layer' }));
+      kept.current = false;
+    }} onKeyDown={(e) => {
+      if (e.key !== 'Enter' && e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopPropagation();
+      kept.current = e.key === 'Escape';         // the name stays as it was
+      e.currentTarget.blur();
+    }} />;
 }

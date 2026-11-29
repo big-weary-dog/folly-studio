@@ -44,11 +44,10 @@ what the Studio saves the API accepts.
   insertion as Add). A row auditions in the 3D view while pointed at or focused; on touch the first tap auditions it
   and the second picks it. A library module's kind badge opens Replace a module on its kind's tab: the pick takes
   its place, keeping its id, blend, input, attachment, enable and params (the new one reads those it declares by
-  the same names). A layer's row
-  holds its grip, M, S, its name (its state, and a heavy layer's cost, in its title; a double-click renames it), its
-  blend and level, and where it plays. Layers, modules and sub-layers share one Blend list (Over, Add, Max, Multiply;
-  Under too for a module or sub-layer), where a module or sub-layer left unset reads as its default, Over for the
-  first and Add after. The
+  the same names). A layer's row holds its grip, M, S, its name (its state, and a heavy layer's cost, in its title;
+  a double-click on it, or on a phone's settings head, renames it), its blend and level, and where it plays. Layers,
+  modules and sub-layers share one Blend list (Over, Add, Max, Multiply; Under too for a module or sub-layer), where
+  a module or sub-layer left unset reads as its default, Over for the first and Add after. The
   params on the selected module (each number param can be modulated), and a Look panel of globals, the palette
   (its theme line under the menu; each swatch titled by its slot, `body2 · #fd7f40`), its modulators and its faders
   (macros without a mod; `ui/globals/look-mods.tsx`), with + Macro on laptop. A modulator is a card:

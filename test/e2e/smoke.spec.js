@@ -169,8 +169,8 @@ for (const [name, device] of Object.entries(SIZES)) {
       });
 
       await test.step('the pickers: a preset plays where the selected layer does; Add a module', async () => {
+        const where = await page.locator('.plays-on-btn:visible').textContent();     // the selected layer's
         if (!wide) await page.locator('.tab[data-tab=layers]').click();
-        const where = await page.locator('.plays-on-btn:visible').textContent();
         await page.locator('.pane-layers button', { hasText: 'Add' }).first().click();
         const picker = page.locator('dialog.shelf-dialog[open]');
         await picker.getByRole('tab', { name: 'Presets' }).click();

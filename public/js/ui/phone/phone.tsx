@@ -7,6 +7,7 @@ import { signal } from '@preact/signals';
 import { cx, humanize, Switch } from '../kit.tsx';
 import type { Preview } from '../studio/preview.ts';
 import type { Studio, Tab } from '../studio/store.ts';
+import { LayerName } from '../layers/layers.tsx';
 
 const TABS: Tab[] = ['layers', 'look', 'more'];
 
@@ -48,7 +49,8 @@ export function SettingsHead({ st, ph }: { st: Studio; ph: Phone }) {
     <div class="phone-head">
       <button type="button" class="btn small ghost phone-back" onClick={() => { ph.drill.value = null; }}>
         ‹ Layers</button>
-      <h2 class="phone-title">{l.title || 'Layer'}</h2>
+      <LayerName st={st} l={l} class="phone-title" show={(rename) => <h2 class="phone-title" onDblClick={rename}>
+        {l.title || 'Layer'}</h2>} />
       <div class="phone-ms" role="group" aria-label="Layer actions">
         {toggle(st.muted, 'Mute')}
         <details class="phone-layer-menu"><summary aria-label="Layer menu">•••</summary>
