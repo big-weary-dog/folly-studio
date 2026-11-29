@@ -42,8 +42,8 @@ export function createTimeline(st: Studio, pv: Preview) {
   const tl = {
     sel, fit, zoomPps, viewW, drag, duration, namesW: NAMES_W, span, pps, contentW, selected, clipsOf,
     setScroller(el: HTMLElement | null) { scroller = el; },
-    /** The snap step (s): a beat when the look has a tempo, else the grid. */
-    step: () => snapStep('beat', st.look.peek().bpm),
+    /** The snap step (s). */
+    step: () => snapStep(st.look.peek().bpm),
     /** How far an edit may push clip c: the look's end, or c's if past it. */
     limit: (c?: Clip) => Math.max(duration.peek(), c ? c.end : 0),
     layer: (id: string) => st.layerById(id),
