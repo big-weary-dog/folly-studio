@@ -6,7 +6,8 @@ import { useState } from 'preact/hooks';
 import { api, type ApiError } from '../../api.ts';
 import type { Bake } from '../../../../shared/schemas/api.ts';
 import { askWhy } from './ask-why.tsx';
-import { titleOf, toast } from '../kit.tsx';
+import { titleOf } from '../kit/format.ts';
+import { toast } from '../kit/toast.ts';
 import { navigate } from '../session.ts';
 import { phoneQuery } from '../phone/viewport.ts';
 

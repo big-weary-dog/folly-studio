@@ -4,7 +4,8 @@ import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import ACCOUNT from '../../../data/account.json' with { type: 'json' };
 import { api } from '../../api.ts';
 import { navigate, signedIn, user, type ViewProps } from '../session.ts';
-import { cx, Field } from '../kit.tsx';
+import { cx } from '../kit/format.ts';
+import { Field } from '../kit/field.tsx';
 import { Rose } from '../rose.tsx';
 import { startOnce } from '../tour/view.ts';
 

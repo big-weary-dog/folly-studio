@@ -4,7 +4,8 @@ import { computed, signal } from '@preact/signals';
 
 import type { Clip } from '../../../../shared/schemas/look.ts';
 import type { Look } from '../../../../shared/schemas/api.ts';
-import { randomId, toast } from '../kit.tsx';
+import { randomId } from '../kit/format.ts';
+import { toast } from '../kit/toast.ts';
 import { type Layer, normaliseLayers } from '../studio/model.ts';
 import type { Preview } from '../studio/preview.ts';
 import type { Studio } from '../studio/store.ts';

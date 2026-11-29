@@ -7,7 +7,9 @@ import { useState } from 'preact/hooks';
 import ACCOUNT from '../../../data/account.json' with { type: 'json' };
 import { api } from '../../api.ts';
 import { deleting } from './delete.ts';
-import { cx, Field, toast } from '../kit.tsx';
+import { cx } from '../kit/format.ts';
+import { Field } from '../kit/field.tsx';
+import { toast } from '../kit/toast.ts';
 import { useLoad } from '../kit/load.ts';
 import { leaveGuard, navigate, user } from '../session.ts';
 

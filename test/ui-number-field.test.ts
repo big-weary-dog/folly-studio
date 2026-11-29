@@ -1,11 +1,11 @@
-// A number as one field (public/js/ui/kit.tsx), without a browser: steps, drags, typed values and the decimals shown,
-// soft bounds, and an automated macro's value now.
+// A number as one field (public/js/ui/kit/range.ts), without a browser: steps, drags, typed values and the decimals
+// shown, soft bounds, and an automated macro's value now.
 import assert from 'node:assert/strict';
 
 import { describe, test } from 'vitest';
 
 import { laneNow } from '../public/js/ui/globals/look-globals.tsx';
-import { decimals, exact, onSpan, places, scrubTo, snap } from '../public/js/ui/kit.tsx';
+import { decimals, exact, onSpan, places, scrubTo, snap } from '../public/js/ui/kit/range.ts';
 import { fmt } from '../public/js/ui/params/bindings.ts';
 
 describe('a number as one field', () => {

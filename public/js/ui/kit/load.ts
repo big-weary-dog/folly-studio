@@ -1,7 +1,7 @@
 // What a page loads from the server and the work its buttons start: its data, why it failed, and busy while working.
 import { useEffect, useState } from 'preact/hooks';
 
-import { toast } from '../kit.tsx';
+import { toast } from './toast.ts';
 
 /** fn()'s answer (null until it comes), why it failed, reload() and set() for a change made here; fn runs again
  *  when `deps` change. */
@@ -17,7 +17,7 @@ export function useAction() {
   const [busy, setBusy] = useState(false);
   const run = async (work: () => Promise<unknown>) => {
     setBusy(true);
-    try { await work(); } catch (err) { toast((err as Error).message, { kind: 'error' }); } finally { setBusy(false); }
+    try { await work(); } catch (err) { toast.fail(err); } finally { setBusy(false); }
   };
   return { busy, run };
 }

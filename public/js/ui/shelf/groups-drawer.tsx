@@ -7,7 +7,8 @@ import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import type { RigGroup } from '../../../../shared/schemas/rig.ts';
 import { Drawer, useDrawer } from '../studio/drawer.tsx';
 import { groupChecked, groupPartial, toggleGroup } from './groups-model.ts';
-import { cx, Field } from '../kit.tsx';
+import { cx } from '../kit/format.ts';
+import { Field } from '../kit/field.tsx';
 import type { Studio } from '../studio/store.ts';
 
 /** "Plays on": the selected layer's groups, a button that opens them in the Groups drawer. */

@@ -8,7 +8,8 @@ import { prepareLook, type PreparedLook } from '../../../../core/globals.ts';
 import { modValue, paramMods } from '../../../../core/modulate.ts';
 import { layerEnvelope } from '../../../../core/timeline.ts';
 import { bindingText, fmt, makeBinding, type BindingForm, type Param } from './bindings.ts';
-import { cx, decimals } from '../kit.tsx';
+import { cx } from '../kit/format.ts';
+import { decimals } from '../kit/range.ts';
 
 type LookLike = NonNullable<Parameters<typeof prepareLook>[0]>;
 /** Where a binding plays: the look (its globals, lanes and tempo), show time now, the layer's clips; `self` the

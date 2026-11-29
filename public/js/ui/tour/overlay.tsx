@@ -3,7 +3,7 @@
 // the person is working.
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
-import { cx, humanize } from '../kit.tsx';
+import { cx, humanize } from '../kit/format.ts';
 import { type Box, byName, follow, moved, pick, visible } from './anchors.ts';
 import { close, ctx, next, open, PAUSE, step } from './engine.ts';
 import { PATH } from './path.ts';

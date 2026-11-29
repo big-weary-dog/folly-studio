@@ -5,7 +5,7 @@ import { isStageEnd } from '../../../../core/slots.ts';
 import type { Globals, Layer as Saved, Module, Palette, SubLayer } from '../../../../shared/schemas/look.ts';
 import type { LibraryEntry, ModuleEntry, PresetEntry, Rig, RigGroup, RigName } from '../../../../shared/schemas/rig.ts';
 import { flatModules, mapEvery } from '../../../../shared/tree.ts';
-import { randomId } from '../kit.tsx';
+import { randomId } from '../kit/format.ts';
 import { rig } from '../session.ts';
 
 /** A layer as the Studio holds it (SPEC "Modules"): a chain, never code and params; `enabled: false` when silent. */

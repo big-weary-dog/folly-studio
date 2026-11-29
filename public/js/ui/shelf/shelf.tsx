@@ -4,7 +4,8 @@ import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import type { Module } from '../../../../shared/schemas/look.ts';
 import type { LibraryEntry } from '../../../../shared/schemas/rig.ts';
-import { humanize, openDialog } from '../kit.tsx';
+import { humanize } from '../kit/format.ts';
+import { openDialog } from '../kit/dialog.tsx';
 import type { Extra } from '../../runtime.ts';
 import { isPreset, moduleFromLibrary, type Layer, withPresetGlobals } from '../studio/model.ts';
 import type { Preview } from '../studio/preview.ts';

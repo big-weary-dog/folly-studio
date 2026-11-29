@@ -5,7 +5,8 @@ import { useEffect, useId, useState } from 'preact/hooks';
 
 import { api } from '../../api.ts';
 import type { Listed } from '../../../../shared/schemas/api.ts';
-import { cx, openDialog, titleOf } from '../kit.tsx';
+import { cx, titleOf } from '../kit/format.ts';
+import { openDialog } from '../kit/dialog.tsx';
 import type { Studio } from '../studio/store.ts';
 import { optionText } from '../params/bindings.ts';
 import {

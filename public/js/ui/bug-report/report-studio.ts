@@ -4,7 +4,7 @@ import type { Look } from '../../../../shared/schemas/api.ts';
 import { api } from '../../api.ts';
 import type { ReportPage } from './bug-report.tsx';
 import { type Captured, parseCaptured } from './captured.ts';
-import { toast } from '../kit.tsx';
+import { toast } from '../kit/toast.ts';
 import type { Preview } from '../studio/preview.ts';
 import type { Studio } from '../studio/store.ts';
 import type { createTimeline } from '../timeline/state.ts';

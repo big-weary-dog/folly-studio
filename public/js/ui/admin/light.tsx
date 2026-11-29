@@ -8,7 +8,10 @@ import { useState } from 'preact/hooks';
 import { api } from '../../api.ts';
 import { LIGHT, LIGHT_LIMITS, type Light, lightByte, lightOf } from '../../../../core/light.ts';
 import { encode, shownLight } from '../../../../core/preview-light.ts';
-import { cx, download, Field, Pending, Scrub, toast } from '../kit.tsx';
+import { cx, download } from '../kit/format.ts';
+import { Field, Pending } from '../kit/field.tsx';
+import { Scrub } from '../kit/scrub.tsx';
+import { toast } from '../kit/toast.ts';
 import { useAction, useLoad } from '../kit/load.ts';
 import { useDraftGuard } from './draft-guard.ts';
 

@@ -14,7 +14,7 @@ import {
 } from './bindings.ts';
 import { BeatClock } from './beat-clock.tsx';
 import { Drawer, useDrawer } from '../studio/drawer.tsx';
-import { Field } from '../kit.tsx';
+import { Field } from '../kit/field.tsx';
 import { boundValue, type ModCtx, normNow, NowBar, Wave } from './mod-live.tsx';
 
 export { BoundChip, type ModCtx } from './mod-live.tsx';

@@ -6,7 +6,8 @@ import '../../../css/reports.css';
 import { useState } from 'preact/hooks';
 
 import { api } from '../../api.ts';
-import { cx, Pending, timeAgo } from '../kit.tsx';
+import { cx, timeAgo } from '../kit/format.ts';
+import { Pending } from '../kit/field.tsx';
 import { useLoad } from '../kit/load.ts';
 import type { ViewProps } from '../session.ts';
 

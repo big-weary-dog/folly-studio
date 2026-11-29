@@ -10,7 +10,9 @@ import type { Look, LookPatch, User, Version } from '../../../../shared/schemas/
 import type { LibraryEntry, ModuleEntry, Rig } from '../../../../shared/schemas/rig.ts';
 import { keepStandardTitles } from '../../../../shared/standard-modules.ts';
 import { replaceUrl, setTitle } from '../session.ts';
-import { pref, reducedMotion, toast, UNTITLED } from '../kit.tsx';
+import { pref } from '../kit/prefs.ts';
+import { reducedMotion, UNTITLED } from '../kit/format.ts';
+import { toast } from '../kit/toast.ts';
 import { changes, CONTENT, createSteps, type EditOptions, type Step } from '../history/steps.ts';
 import { createLayerStatus } from './layer-status.ts';
 import { flatModules, mapModule } from '../../../../shared/tree.ts';
@@ -224,7 +226,7 @@ export function createStudio(me: User | null) {
       let v: Version;
       try { ({ version: v } = await api.version(id, n)); }
       catch (err) {
-        if (live()) toast((err as Error).message, { kind: 'error' });
+        if (live()) toast.fail(err);
         return false;
       }
       if (!live() || rev !== since) return false;
@@ -281,15 +283,12 @@ export function createStudio(me: User | null) {
         if (history.list.peek()[step]?.look === steps[step]?.look) history.saved(step);
         return true;
       } catch (err) {
-        failed(err, 'Could not save: ');
+        toast.fail(err, 'Could not save: ');
         return false;
       } finally {
         saving.value = false;
       }
     },
-  };
-  const failed = (err: unknown, prefix = '') => {
-    toast(`${prefix}${(err as Error).message}`, { kind: 'error' });
   };
   const onNarrow = () => { narrow.value = phoneQuery().matches; };
   phoneQuery().addEventListener('change', onNarrow);

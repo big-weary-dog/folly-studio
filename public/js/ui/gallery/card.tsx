@@ -8,7 +8,9 @@ import type { Listed } from '../../../../shared/schemas/api.ts';
 import { user } from '../session.ts';
 import { Approve } from './approve.tsx';
 import { mayDelete } from './delete-look.ts';
-import { cx, jewelGradient, timeAgo, titleOf, toast } from '../kit.tsx';
+import { cx, timeAgo, titleOf } from '../kit/format.ts';
+import { jewelGradient } from './jewel.ts';
+import { toast } from '../kit/toast.ts';
 import { Hide, ReportLook } from './moderate.tsx';
 import { canReport } from '../bug-report/bug-report.tsx';
 import { PhoneDisclosure } from '../phone/disclosure.tsx';
@@ -32,7 +34,7 @@ function Share({ look, changed }: { look: Listed; changed: (patch: Partial<Liste
       changed({ shared: !!from.shared, reviewed: !!from.reviewed, hidden: !!from.hidden });
       toast(from.shared ? 'Shared to the gallery.' : 'Removed from the gallery.', { kind: 'ok' });
     } catch (err) {
-      toast((err as Error).message, { kind: 'error' });
+      toast.fail(err);
     } finally {
       setBusy(false);
     }

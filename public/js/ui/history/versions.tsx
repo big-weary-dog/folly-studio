@@ -5,7 +5,8 @@ import { useEffect, useState } from 'preact/hooks';
 
 import type { VersionListed } from '../../../../shared/schemas/api.ts';
 import { api } from '../../api.ts';
-import { cx, timeAgo, toast } from '../kit.tsx';
+import { cx, timeAgo } from '../kit/format.ts';
+import { toast } from '../kit/toast.ts';
 import type { Studio } from '../studio/store.ts';
 import { rename, saveNamed } from './named.tsx';
 
@@ -23,7 +24,7 @@ export function Versions({ st, open }: { st: Studio, open: boolean }) {
   useEffect(() => {
     if (!open || !id) return;
     let live = true;
-    api.versions(id).then((r) => { if (live) setList(r.versions); }, (err) => toast(err.message, { kind: 'error' }));
+    api.versions(id).then((r) => { if (live) setList(r.versions); }, (err) => toast.fail(err));
     return () => { live = false; };
   }, [open, id, saved, asked]);
   const named = async (v: VersionListed) => {

@@ -8,7 +8,8 @@ import { useState } from 'preact/hooks';
 import { piece, scrub } from '../../../../shared/scrub.ts';
 import { api, statusOf } from '../../api.ts';
 import type { User } from '../../../../shared/schemas/api.ts';
-import { openDialog, toast, toastHistory } from '../kit.tsx';
+import { openDialog } from '../kit/dialog.tsx';
+import { toast, toastHistory } from '../kit/toast.ts';
 import { user } from '../session.ts';
 import { ReportDialog } from './report-dialog.tsx';
 

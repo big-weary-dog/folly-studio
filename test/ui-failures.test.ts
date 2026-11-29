@@ -7,7 +7,8 @@ import { describe, test, vi } from 'vitest';
 
 Object.assign(globalThis, { matchMedia: () => ({ matches: false, addEventListener() {}, addListener() {} }) });
 const { api, onSignedOut, statusOf } = await import('../public/js/api.ts');
-const { lazy, toastHistory } = await import('../public/js/ui/kit.tsx');
+const { lazy } = await import('../public/js/ui/kit/lazy.ts');
+const { toastHistory } = await import('../public/js/ui/kit/toast.ts');
 const { leaveGuard } = await import('../public/js/ui/session.ts');
 
 describe('Lazy parts', () => {

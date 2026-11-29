@@ -8,11 +8,13 @@ import { ROLES, type Role } from '../../../../shared/policy.ts';
 import type { Account } from '../../../../shared/schemas/api.ts';
 import { api } from '../../api.ts';
 import { deleteAccountQuestion } from '../account/delete.ts';
-import { confirmDialog, cx, Pending, timeAgo, toast } from '../kit.tsx';
+import { confirmDialog } from '../kit/dialog.tsx';
+import { cx, plural, timeAgo } from '../kit/format.ts';
+import { Pending } from '../kit/field.tsx';
+import { toast } from '../kit/toast.ts';
 import { useAction, useLoad } from '../kit/load.ts';
 import { user } from '../session.ts';
 
-const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 const ROLE_NAMES: Record<Role, string> = { member: 'Member', curator: 'Curator', admin: 'Admin' };
 
 export function PeoplePage() {

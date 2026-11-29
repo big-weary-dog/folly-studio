@@ -2,7 +2,7 @@
 // Escape and a click away close them. Each opens under its button.
 import { useState } from 'preact/hooks';
 
-import { randomId } from '../kit.tsx';
+import { randomId } from '../kit/format.ts';
 
 type Toggle = { newState: string; currentTarget: HTMLElement };
 

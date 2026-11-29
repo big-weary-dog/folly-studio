@@ -116,7 +116,7 @@ what the Studio saves the API accepts.
   Auto (spec/rig "The 3D view"). On a phone the preview starts without
   Show unlit, the Playa view drops the scaffold lines, and Points draws at a pixel ratio of 1.
 - **Colours** (`ui/params/picks.tsx`, `ui/params/pick-model.ts`; spec/library "Palettes"): a colour param is one row like a number's: its pick in
-  a field the size of a number's (`kit.tsx` Scrub), its text over the colours it plays (the field opens the pick
+  a field the size of a number's (`kit/scrub.tsx` Scrub), its text over the colours it plays (the field opens the pick
   tile), ∿ to move its rotate (the same popover), ↺. The tile is TD's pick: a row per role (a box for the whole
   role, a cell per slot), a custom row (its colours, each a cell whose × removes it; below 4, a swatch that opens
   the browser's chooser and + to add the colour it shows, in place of the whole palette or rainbow as a slot is),

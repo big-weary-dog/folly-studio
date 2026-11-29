@@ -5,7 +5,7 @@ import { isBinding } from '../../../../core/modulate.ts';
 import { hexOfRgb } from '../../../../core/colour.ts';
 import { paramControls, type ParamControls, readText } from '../../../../core/params.ts';
 import { type Picture, readPicture } from '../../../../core/picture.ts';
-import { humanize } from '../kit.tsx';
+import { humanize } from '../kit/format.ts';
 
 export interface Param extends ParamControls { kind: 'number' | 'color' | 'toggle' | 'choice' | 'picture' | 'text';
   value: number | string | boolean | Picture;

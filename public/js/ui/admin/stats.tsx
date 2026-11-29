@@ -5,7 +5,9 @@ import '../../../css/pages.css';
 
 import { api } from '../../api.ts';
 import type { BakeMode, StatsDay } from '../../../../shared/schemas/api.ts';
-import { mb, Pending, timeAgo, toast } from '../kit.tsx';
+import { mb, timeAgo } from '../kit/format.ts';
+import { Pending } from '../kit/field.tsx';
+import { toast } from '../kit/toast.ts';
 import { useAction, useLoad } from '../kit/load.ts';
 import { usePhone } from '../phone/viewport.ts';
 

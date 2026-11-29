@@ -6,7 +6,7 @@ import { signal } from '@preact/signals';
 
 import { PLAYS } from '../../../../shared/plays.ts';
 import type { Module } from '../../../../shared/schemas/look.ts';
-import { humanize, UNTITLED } from '../kit.tsx';
+import { humanize, UNTITLED } from '../kit/format.ts';
 import type { Layer } from '../studio/model.ts';
 import type { Draft } from '../studio/store.ts';
 

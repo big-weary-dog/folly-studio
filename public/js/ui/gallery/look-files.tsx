@@ -4,7 +4,9 @@ import { useRef, useState } from 'preact/hooks';
 
 import type { Listed } from '../../../../shared/schemas/api.ts';
 import { api } from '../../api.ts';
-import { download, openDialog, toast, UNTITLED } from '../kit.tsx';
+import { download, UNTITLED } from '../kit/format.ts';
+import { openDialog } from '../kit/dialog.tsx';
+import { toast } from '../kit/toast.ts';
 import { fileText, fullLooks, importActions, importFiles, manyName } from './look-file.ts';
 import { usePhone } from '../phone/viewport.ts';
 
@@ -49,7 +51,7 @@ export function LookFiles({ looks, reload }: { looks: Listed[] | null; reload: (
       for (const f of failed) toast(`Not imported: ${f.name}: ${f.error}`, { kind: 'error', timeout: 9000 });
       if (counts.added || counts.updated) reload();
     } catch (err) {
-      toast(`Import stopped: ${(err as Error).message}`, { kind: 'error' });
+      toast.fail(err, 'Import stopped: ');
     } finally {
       setBusy('');
       if (pick.current) pick.current.value = '';

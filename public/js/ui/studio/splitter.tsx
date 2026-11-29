@@ -2,7 +2,7 @@
 // browser (`pref`) and set on the box's style as `prop`.
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 
-import { pref } from '../kit.tsx';
+import { pref } from '../kit/prefs.ts';
 
 type Props = {
   box: { current: HTMLElement | null }; pane: string; prop: string; keep: string; min: number; max: number;

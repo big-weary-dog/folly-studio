@@ -7,7 +7,8 @@ import { computed, effect, useSignalEffect } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
 
 import type { Layer } from '../studio/model.ts';
-import { cx, useLazy } from '../kit.tsx';
+import { cx } from '../kit/format.ts';
+import { useLazy } from '../kit/lazy.ts';
 import type { Preview } from '../studio/preview.ts';
 import type { Studio } from '../studio/store.ts';
 import { attachInput } from './input.ts';

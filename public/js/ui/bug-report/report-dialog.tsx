@@ -5,7 +5,7 @@ import '../../../css/reports.css';
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 
-import { DialogActions } from '../kit.tsx';
+import { DialogActions } from '../kit/dialog.tsx';
 
 type ReportDialogProps = {
   label: string; placeholder: string; close: () => void;
