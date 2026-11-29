@@ -171,9 +171,7 @@
 .macro-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 input.macro-name { width: var(--label-w); min-height: var(--hit, 28px); padding: 2px 6px; font: 12.5px var(--mono); }
 /* modulators: a card each, how it moves and its value now, then a chip per param it drives (look-mods.tsx) */
-.look-globals .globals-mods { grid-column: 1 / -1; }
-.mod-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); }
+.look-globals .globals-macros:has(.mod-card) { grid-column: 1 / -1; }
 .mod-card { display: flex; flex-direction: column; gap: 6px; padding: 6px 8px; background: var(--night-0);
   border: var(--came-s) solid var(--lead); border-left: 3px solid var(--violet); }
 .mod-card-head { display: flex; align-items: center; gap: 8px; min-width: 0; }

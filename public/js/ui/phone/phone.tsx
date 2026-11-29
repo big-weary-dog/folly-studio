@@ -34,7 +34,7 @@ export const openOnTap = (st: Studio) => (e: MouseEvent) => {
   if ((e.target as Element).closest('.layer-name')) drill.value = st.selectedId.peek();
 };
 
-/** Over a layer's settings: back, name, mute, and a menu for solo and the selected module's reset. */
+/** Over a layer's settings: back, name, mute, and a menu for solo. */
 export function SettingsHead({ st }: { st: Studio }) {
   const l = st.selected.value, menu = useMenuId();
   if (!l) return null;
@@ -52,13 +52,7 @@ export function SettingsHead({ st }: { st: Studio }) {
         <button type="button" class="phone-layer-menu" popovertarget={menu} aria-haspopup="menu"
           aria-label="Layer menu">•••</button>
         <div class="menu phone-layer-actions" id={menu} popover="auto" onBeforeToggle={(e) => placeMenu(e, 'right')}
-          onClick={closeOnPick}>{toggle(st.solo, 'Solo')}
-          <button class="btn small ghost" type="button" disabled={!st.module.value}
-            onClick={() => {
-              const m = st.module.peek();
-              if (m) st.editModule(l.id, m.id, () => ({ params: {} }));
-            }}>Reset all to defaults</button>
-        </div></div>
+          onClick={closeOnPick}>{toggle(st.solo, 'Solo')}</div></div>
     </div>);
 }
 

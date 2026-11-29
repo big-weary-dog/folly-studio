@@ -6,6 +6,7 @@ import { useMemo, useState } from 'preact/hooks';
 import { prepareLook } from '../../../../core/globals.ts';
 import { cx, pref } from '../kit.tsx';
 import { macroUses, moveText } from '../globals/mod-uses.ts';
+import { openCard } from '../globals/open-card.ts';
 import type { Studio } from '../studio/store.ts';
 import type { TimelineState } from './state.ts';
 
@@ -26,17 +27,6 @@ export function ModLanes({ st, tl }: { st: Studio; tl: TimelineState }) {
   }, [L.globals, L.automation, L.bpm, w, pps]);
   if (!mods.length) return null;
   const uses = macroUses(L), fold = () => { setOpen(!open); pref('studio.modLanes', open ? '0' : '1'); };
-  const look = (name: string) => {
-    st.showDock('look');
-    let tries = 20;
-    const find = () => {
-      const card = document.querySelector(`.mod-card[data-name="${name}"]`);
-      if (!card) { if (--tries) requestAnimationFrame(find); return; }
-      card.scrollIntoView({ block: 'nearest' });
-      card.querySelector<HTMLElement>('.macro-name')?.focus({ preventScroll: true });
-    };
-    requestAnimationFrame(find);
-  };
   return (
     <div class={cx('tl-mods', !open && 'folded')}>
       <div class="tl-auto-head"><button type="button" class="tl-corner tl-auto-corner tl-mods-fold" aria-expanded={open}
@@ -50,7 +40,7 @@ export function ModLanes({ st, tl }: { st: Studio; tl: TimelineState }) {
           ? ` +${names.length - 2}` : ''}` : 'drives nothing';
         return <div class="tl-row tl-auto-row tl-mod-row" data-name={name} key={name}>
           <button type="button" class="tl-name tl-mod-label" title={`${name}: ${moveText(m.mod!)}, ${said}. Open it on`
-            + ' the Look panel'} onClick={() => look(name)}><span class="tl-mod-name">{name}</span>
+            + ' the Look panel'} onClick={() => openCard(st, name)}><span class="tl-mod-name">{name}</span>
             <span class="tl-mod-said">{said}</span></button>
           <div class="tl-lane tl-mod-lane">
             <svg class="tl-auto-svg" width={w} height={H} viewBox={`0 0 ${w} ${H}`} role="img"

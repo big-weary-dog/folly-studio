@@ -60,7 +60,7 @@
 .beat-clock:hover { color: var(--sand); }
 .beat-clock[aria-pressed=true] { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 45%, transparent);
   background: color-mix(in srgb, var(--amber) 12%, var(--night-0)); }
-/* what a param can follow: modulators and faders with their value now, then the look's globals */
+/* what a param can follow: modulators and macros with their value now */
 .mod-list { display: flex; flex-direction: column; gap: 3px; }
 .mod-list-h { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
 .mod-pick { display: flex; align-items: center; gap: 8px; min-height: var(--hit, 28px); padding: 1px 8px;
@@ -72,10 +72,8 @@
 .mod-pick-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mod-now { flex: none; width: 56px; height: 4px; background: var(--lead); }
 .mod-now > i { display: block; height: 100%; background: var(--violet); }
-.mod-panel select.mod-fader { flex: 0 1 112px; min-height: var(--hit, 28px); padding: 2px 6px; font-size: 12px; }
-.mod-share { align-self: flex-start; }
-.mod-edit { display: flex; align-items: center; gap: 8px; }
-.mod-edit .mod-name { width: 12ch; min-height: var(--hit, 28px); padding: 2px 6px; font: 12px var(--mono); }
+.mod-panel select.mod-macro { flex: 0 1 112px; min-height: var(--hit, 28px); padding: 2px 6px; font-size: 12px; }
+.mod-share, .mod-card-link { align-self: flex-start; }
 @media (max-width: 899px) {
   .params { --param-w: 96px; }   /* a phone's buttons are wider */
   .param-mod, .param-info, .param-reset { font-size: 15px; }
@@ -95,7 +93,6 @@
   .pane-params .pick-btn .pick-strip { bottom: 2px; height: 2px; }
   .pane-params .layer-title-input { font-size: 13px; font-weight: 600; }
   .pane-params .field-control { gap: 2px; }
-  .params-foot { padding-top: 2px; }
 }
 /* with a mouse, a param's buttons wait in the dark until its row is hovered or focused; a lit ∿ or clock stays lit */
 @media (min-width: 900px) and (hover: hover) {
@@ -104,7 +101,6 @@
 }
 .param-reset.unused { visibility: hidden; }
 .field.param > .param-help { flex: 1 1 100%; margin: 0; }
-.params-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 4px; }
 .picture-thumb { flex: none; border-radius: 50%; background: var(--night-0); border: var(--came-s) solid var(--lead); }
 .picture-thumb.square { border-radius: 2px; }
 .picture-text { width: 100%; min-height: 16em; font: 12.5px/1.4 var(--mono); resize: vertical; }
