@@ -28,7 +28,7 @@ export function Looks({ scope }: ViewProps) {
   const [looks, setLooks] = useState<Listed[] | null>(null), [error, setError] = useState('');
   const [q, setQ] = useState(''), [loads, setLoads] = useState(0);
   const curator = can(user.value, 'curate'), [approvedOnly, setApprovedOnly] = useState(true);
-  const member = !!user.value && !user.value.guest;
+  const member = !!user.value;
   useEffect(() => {
     setTitle(gallery ? 'Gallery' : 'My looks');
     let alive = true;
@@ -53,7 +53,7 @@ export function Looks({ scope }: ViewProps) {
     : gallery ? <p>Nothing in the gallery yet. Open one of your looks in the Studio and switch on “Share to gallery”;
       it shows here once a curator approves it.</p>
     : <p>No saved looks yet. Pick one in the <a href="/gallery">Gallery</a>: change it, and Save makes it yours.
-      Or <a href="/studio?new">start a new one</a><span class="laptop-only">, or import some</span>.</p>;
+      Or <a href="/studio">start a new one</a><span class="laptop-only">, or import some</span>.</p>;
   return (
     <div class="page looks-page">
       <div class="section-head page-head">
@@ -70,13 +70,14 @@ export function Looks({ scope }: ViewProps) {
             aria-pressed={approvedOnly} onClick={() => setApprovedOnly((on) => !on)}>Approved</button>}
           <LookFiles looks={looks} gallery={gallery} approvedOnly={approvedOnly || !curator}
             reload={() => setLoads((n) => n + 1)} />
-          {!gallery && <a class="btn primary" href="/studio?new">New look</a>}
+          {!gallery && <a class="btn primary" href="/studio">New look</a>}
         </div>
       </div>
       <ul class="card-grid" aria-busy={!looks && !error}>
         {shown.map((look) => <Card key={look.id} look={look} gallery={gallery} remove={remove}
           changed={(patch) => changed(look, patch)} />)}</ul>
       <div class="empty" hidden={(!looks && !error) || shown.length > 0}>{empty}</div>
+      {gallery && <p class="auth-foot"><a href="/privacy">Privacy: what Studio keeps</a></p>}
     </div>);
 }
 

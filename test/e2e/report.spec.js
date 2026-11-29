@@ -1,7 +1,7 @@
 // npm run smoke, too: F8 bug reports (SPEC "Bug reports"). F8 in the Studio freezes the preview under the form and
 // files a report; Cancel thaws it; a phone files one from the menu; an admin finds them on the Reports page, and
 // "Open as captured" opens the draft paused at the captured time. Screenshots land in the test's output folder.
-import { expect, signupIn, test } from './studio.js';
+import { blankStudio, expect, signupIn, test } from './studio.js';
 
 test.use({ serverOptions: { admins: 'olive' } });
 
@@ -19,7 +19,7 @@ test('F8 freezes the Studio under the form and files a report; an admin replays 
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   await signupIn(page.request, studio.origin, 'olive');
-  await page.goto(`${studio.origin}/studio`);
+  await blankStudio(page, studio.origin);
   await expect(page.locator('.layer-list')).toBeVisible({ timeout: 30_000 });
   await expect.poll(() => time(page), { timeout: 30_000 }).toBeGreaterThan(0.5);
 
@@ -55,7 +55,7 @@ test('F8 freezes the Studio under the form and files a report; an admin replays 
   const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const mob = await phone.newPage();
   await signupIn(mob.request, studio.origin, 'mona');
-  await mob.goto(`${studio.origin}/studio`);
+  await blankStudio(mob, studio.origin);
   await expect.poll(() => time(mob), { timeout: 30_000 }).toBeGreaterThan(0.3);
   await mob.locator('#nav-toggle').click();
   await shot(mob, info, '0-user-menu-phone');

@@ -3,7 +3,7 @@
 // no box. A look with a module the Studio has no code for and one that throws as it plays (the page's library lacks
 // one module and has another throw): those two layers add nothing and say why on their cards; the rest keeps playing
 // through every loop, lit, every box still.
-import { expect, signIn, signup, test } from './studio.js';
+import { blankStudio, expect, signIn, signup, test } from './studio.js';
 
 test.use({ viewport: { width: 1366, height: 768 }, launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'],
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] } });
@@ -66,7 +66,7 @@ async function playWithTimeline(page) {
 test('the new look loops with the timeline open and nothing jumps', async ({ page, studio }) => {
   const { origin } = studio;
   await signIn(page.context(), origin, await signup(origin, 'wrap'));
-  await page.goto(`${origin}/studio`);
+  await blankStudio(page, origin);
   const bar = await page.evaluate(() => {
     const d = Object.assign(document.createElement('div'), { style: 'overflow: scroll; width: 100px' });
     document.body.append(d);

@@ -45,7 +45,6 @@ What the server itself records on a look, its bake, is bounded and never refused
 ```
 POST   /api/signup   { username, password }   → { user, flash, rig }  (sets cookie)
 POST   /api/login    { username, password }   → { user, flash, rig }
-POST   /api/guest    { name? }                → { user, flash, rig }  a guest (sets cookie): "Guests"
 POST   /api/logout                            → { ok: true }
 GET    /api/me                                → { user, flash, rig }  user null with no session
 PUT    /api/me/password { password, next }    → { ok: true }  a new password ("Your account")
@@ -141,31 +140,19 @@ Who has an account, what each role may do, and the Admin pages. `src/auth.ts` ho
 without it has not seen the tutorial. Signing up or in is limited per client address (100 a minute) and, for
 failures, per address and username (10 a minute): 429 with `Retry-After`. Password hashes run 3 at once with 30
 waiting; past that, 429 "busy". A route that needs a session is 401 without one; the app takes a 401 from anything
-but `/api/me`, `/api/login`, `/api/signup` and `/api/guest` as the session ending, and goes back to sign-in.
+but `/api/me`, `/api/login` and `/api/signup` as the session ending, and goes back to sign-in.
 
-**Guests.** The sign-in page's **Try it** lets anyone in as a guest in one click, with no name to type
-(`POST /api/guest {}`, a guest named Visitor; `{ name }` names one: 1–24 letters, digits, spaces and `_ . ' -`,
-trimmed; 10 a minute per client address, beside the sign-in limits). A guest
-is a session, not an account: nothing is written to the users, and `user = { id: 'guest-…', username: <name>, role:
-'member', guest: true }` whatever the name says (a guest named for an admin is no admin). The cookie lets them back in
-on that device for 7 days; at most 1,000 guest sessions live at once, the oldest dropped first (anyone can
-make one). A guest only reads: every mutating route but `/api/logout`, `/api/login`, `/api/signup`
-and `/api/guest` is 403 "Guests can't save", so they make no looks, bakes, reports or tour. The Studio keeps a
-guest's work in that browser
-(localStorage, the Studio's look as saved, written as it changes) and opens it again on `/studio`; Save asks them to
-log in or sign up, since saving is for accounts, and the work comes along: the first account to open a blank Studio
-in that browser gets it, unsaved, and the browser's copy goes once that account saves or discards it. Their name
-shows with a Guest tag; it is untrusted text, shown only as text.
-
-**Visitors.** Approved looks are open to anyone, with no session: the gallery's list, a look, its preview and its
-frames answer a visitor as they would a member, and any other look is 404 (spec/http.md). `/` and `/gallery` show a
-visitor the gallery, and a share link, `/studio/<id>`, opens its look in the Studio, under a header with Gallery,
-Try it and Log in. There the visitor is a guest without a session: their work is kept in that browser, and Save
-asks them to log in or sign up. Every other page, and anything else the server is asked, sends them to sign in.
+**Visitors.** Someone without an account is a visitor, with no session. Approved looks are open to anyone: the
+gallery's list, a look, its preview and its frames answer a visitor as they would a member, and any other look is 404
+(spec/http.md). `/` and `/gallery` show a visitor the gallery, and a share link, `/studio/<id>`, opens its look in the
+Studio, under a header with the brand, Gallery and Log in. The Studio keeps a visitor's work in that browser
+(localStorage, the Studio's look as saved, written as it changes); Save asks them to log in or sign up, since saving
+is for accounts, and the work comes along: the first account to open a blank Studio in that browser gets it,
+unsaved, and the browser's copy goes once that account saves or discards it. Every other page, and anything else the server is asked, sends them to sign in.
 
 ### Your account
 
-**Account** (`/account`, in the user menu; no guest has one) changes the password and deletes the account. There is
+**Account** (`/account`, in the user menu) changes the password and deletes the account. There is
 no email, so a forgotten password cannot be reset or recovered: Account and sign-up say so plainly.
 
 - **Changing the password** takes the current one and a new one (sign-up's rules). It ends the account's other
@@ -203,7 +190,7 @@ how many wait for review. Search and Approved apply together, and approving or h
 Anyone with an account may **Report this look** on a card someone else shared: a short note, sent as a report
 (SPEC "Bug reports") that names the look, for an admin to read.
 
-**The gallery is home** for everyone, guests and visitors too: `/`, the header's brand and signing in without a
+**The gallery is home** for everyone, visitors too: `/`, the header's brand and signing in without a
 `next` lead to it, showing approved looks. An empty My looks points to it, where a look is picked and saved as one's own.
 
 ### Admin
@@ -213,8 +200,7 @@ Phone Admin keeps quick operator tasks; see [spec/studio "Phones"](studio.md#pho
 Admins' header has one more item, **Admin** (`/admin`, which opens its first tab, a phone's Baking), where everyone else's has none.
 Its tabs are pages of their own: Light (`/admin/light`, SPEC "Light and output"), Baking (`/admin/baking`,
 spec/frames "The bake setting"), People (`/admin/people`, People below), Reports (`/admin/reports`, SPEC "Bug
-reports") and Stats (`/admin/stats`, Stats below). `/light` and `/reports` lead to their tab, query kept; `/models`, `/access`, `/admin/models` and
-`/admin/access` lead to Light. Anyone else who opens one sees an explanation that Admin pages require an admin
+reports") and Stats (`/admin/stats`, Stats below). Anyone else who opens one sees an explanation that Admin pages require an admin
 account, without the page's controls.
 The browser uses the same admin permission as the server; admin API calls remain refused (403).
 Leaving a Light draft asks before discarding it, including switching Admin tabs.
@@ -237,8 +223,8 @@ shared, and whether it is disabled; a search narrows it by name.
 
 ### Privacy
 
-**Privacy** (`/privacy`) is open to anyone, signed in or not, and linked from the sign-in page and the user menu
-(guests' too). It says, plainly and briefly, what Studio keeps and for how long:
+**Privacy** (`/privacy`) is open to anyone, signed in or not, and linked from the sign-in page, the gallery's foot
+and the user menu. It says, plainly and briefly, what Studio keeps and for how long:
 
 - **Accounts**: the username, a salted password hash, the role, when it was made and the tutorial's progress; no
   email or real name. Usernames show in the gallery.
@@ -250,10 +236,10 @@ shared, and whether it is disabled; a search narrows it by name.
   name. The state and log lines are scrubbed (spec/studio "Bug reports"); the note and screenshot are kept as sent, so the page
   asks people to leave secrets out of them. Admins read them, and they go after `GET /api/privacy`'s `reportDays`
   (`STUDIO_REPORTS_DAYS`).
-- **Cookies and storage**: one cookie, `studio_session`, the sign-in (30 days, a guest's 7), and nothing to track;
-  the browser keeps a guest's work, the tutorial's place and view settings in its own storage.
+- **Cookies and storage**: one cookie, `studio_session`, the sign-in (30 days), and nothing to track; the
+  browser keeps a visitor's work, the tutorial's place and view settings in its own storage.
 - **Deleting**: Account's Delete account removes the account, its sessions and every look it owns at once; a
-  guest's work goes with the browser's site data. Bug reports age out as above.
+  visitor's work goes with the browser's site data. Bug reports age out as above.
 
 The page has no controls; a signed-out visitor gets a link back to sign in.
 

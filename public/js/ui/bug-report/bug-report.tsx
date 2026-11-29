@@ -21,7 +21,7 @@ const REPORT_KEY = 'F8', ERRORS = 100;
 const pages = new Map<string, ReportPage>();
 const errors: Record<string, unknown>[] = [];
 let open = false, installed = false;
-export const canReport = (me: User | null) => !!me && !me.guest;
+export const canReport = (me: User | null) => !!me;
 let unavailableNotice: (() => void) | undefined;
 effect(() => {
   if (canReport(user.value)) { unavailableNotice?.(); unavailableNotice = undefined; }
