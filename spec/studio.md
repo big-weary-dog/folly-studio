@@ -87,7 +87,7 @@ what the Studio saves the API accepts.
   Check & bake… (spec/frames "Baked frames"): the .fseq it offers is the baked one, the whole look.
 - <a id="simple"></a>**Simple.** On a laptop the Studio is Simple until the user menu's **Advanced editing** is
   switched on: the 3D view, its camera, the layers (name, mute, solo, order), the selected module's settings, the
-  dock's Look tab (the palette, and the look's macros if it has any), Share, Export
+  dock's Look tab (the palette, and the look's macros if it has any), Export
   and Save. Advanced adds the Timeline tab, History, ∿ on every setting, modulators and + Macro, Plays on,
   a layer's blend and level, Composite and + Module and the 3D view's style buttons. The choice is
   kept per browser; unset, everyone starts Simple (a visitor has no menu, so stays Simple). A phone has its own light view (below) and no Advanced editing. Clips, automation, modulation and
@@ -97,15 +97,15 @@ what the Studio saves the API accepts.
   Look and More. The preview and transport occupy 240 px while using these panels; venue scenery stays.
   Time, Full detail and automation/modulation authoring are unavailable; the Timeline does not
   mount on phone. Existing clips, automation and bindings keep playing. Look keeps palette and existing performance
-  macros, Share, and description under Share details.
+  macros, and description under Share details.
   It omits macro/modulator authoring, bake/export and recent-look navigation.
   The separate brand header is omitted in Studio: Menu, the look title and Save share a row, with rename and
   History behind Look details. The module chain opens behind a module selector. Every module keeps its first
   visible control row in front; the remaining rows open under More settings. A paired petals/cells row stays together.
   Palette access stays in Look. Solo sits in the layer menu.
-  My looks and Gallery omit file import/export, layer counts, dates and introductions; Delete, Approve, Hide and Report
-  open from each card's Actions. Admin uses a page selector without Light and Reports, and opens on Stats: the bake
-  setting and the server's health and queue stay available. Light calibration/files, report investigation,
+  My looks and Gallery omit file import/export, dates and introductions; Share to gallery, Delete, Approve, Hide and
+  Report open from each card's Actions. Admin uses a page selector without Light and Reports, and opens on Stats: the
+  bake setting and the server's health and queue stay available. Light calibration/files, report investigation,
   stats history/request investigation stay on laptop; Light and Reports opened there say so.
   Login keeps mode choice, fields, rules, feedback and actions, with a compact brand and no pitch or rose artwork.
   Layers lists one row a layer (name, mute, status); tapping one opens its settings in

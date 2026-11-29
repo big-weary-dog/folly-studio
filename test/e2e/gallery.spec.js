@@ -1,5 +1,6 @@
-// npm run smoke, too: an admin deletes someone's look from the gallery (spec/http "Who may do what"): its card's
-// Delete asks, naming the look and its owner, and the card goes; the Studio's gallery notice has the same Delete.
+// npm run smoke, too: a look is shared from its My looks card, which tags it Waiting (spec/http "Moderation"); an
+// admin deletes someone's look from the gallery (spec/http "Who may do what"): its card's Delete asks, naming the look
+// and its owner, and the card goes; the Studio's gallery notice has the same Delete.
 // Screenshots land in GALLERY_SHOTS when set, else the test's output folder.
 import path from 'node:path';
 
@@ -27,7 +28,8 @@ for (const width of [390, 1366]) {
     await account(page.context(), studio.origin, `gallery-admin-${width}`);
 
     await page.goto(`${studio.origin}/gallery`);
-    await page.getByRole('button', { name: 'Approved', exact: true }).click();   // to see looks waiting for review
+    const waiting = page.getByRole('button', { name: /^Waiting \(\d+\)$/ });
+    await waiting.click();                                                         // to see looks waiting for review
     const card = page.locator('.card', { hasText: 'Ember drift' });
     if (width < 900) {
       await expect(card.getByRole('button', { name: 'Delete Ember drift' })).toBeHidden();
@@ -49,7 +51,23 @@ for (const width of [390, 1366]) {
     await notice.getByRole('button', { name: 'Delete Rose bloom' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
     await expect(page).toHaveURL(/\/gallery$/);
-    await page.getByRole('button', { name: 'Approved', exact: true }).click();
+    await waiting.click();
     await expect(page.locator('.card', { hasText: 'Rose bloom' })).toHaveCount(0);
+
+    await test.step('a look is shared from its My looks card, and stops', async () => {
+      await page.context().request.post(`${studio.origin}/api/looks`, { data: { title: 'Own sky', layers: [] } });
+      await page.goto(`${studio.origin}/looks`);
+      const own = page.locator('.card', { hasText: 'Own sky' });
+      await expect(own.locator('.tag')).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Export all' })).toHaveCount(width < 900 ? 0 : 1);
+      if (width < 900) await own.locator('summary').click();
+      await own.getByRole('button', { name: 'Share to gallery Own sky' }).click();
+      await expect(own.locator('.tag')).toHaveText('Waiting');
+      await shot('shared');
+      await own.getByRole('button', { name: 'Stop sharing Own sky' }).click();
+      await expect(own.locator('.tag')).toHaveCount(0);
+      await page.goto(`${studio.origin}/gallery`);
+      await expect(page.getByRole('button', { name: 'Export all' })).toHaveCount(0);
+    });
   });
 }

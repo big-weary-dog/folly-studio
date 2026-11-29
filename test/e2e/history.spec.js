@@ -96,7 +96,9 @@ for (const [name, device] of Object.entries(SIZES)) {
       await expect(drawer.locator('.hstep')).toHaveCount(1);
       await drawer.getByRole('button', { name: 'Restore version 1' }).click();
       const title = page.getByRole('textbox', { name: 'Look title', exact: true });
-      await expect(title).toHaveValue('Embers');
+      const details = () => (name === 'phone' ? page.locator('.phone-look-menu').click() : undefined);
+      const titleIs = async (v) => { await details(); await expect(title).toHaveValue(v); await details(); };
+      await titleIs('Embers');
       await expect(versions).toHaveCount(4);
       await expect(versions.first()).toContainText('Restored version 1');
       await expect(drawer.locator('.hstep.is-now .hstep-label')).toHaveText('Restored version 1');
@@ -106,9 +108,9 @@ for (const [name, device] of Object.entries(SIZES)) {
       expect(restored.look.summary).toBe('Earlier words');
       await shot('restored');
       await drawer.getByRole('button', { name: 'Undo' }).click();
-      await expect(title).toHaveValue('New embers');
+      await titleIs('New embers');
       await drawer.getByRole('button', { name: 'Redo' }).click();
-      await expect(title).toHaveValue('Embers');
+      await titleIs('Embers');
 
       await drawer.getByRole('button', { name: 'Save a named version…' }).click();
       const dialog = page.getByRole('dialog', { name: 'Save a named version' });

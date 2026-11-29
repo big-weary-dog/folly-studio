@@ -241,7 +241,7 @@ input.layer-rename { cursor: text; background: var(--night-1); border: 1px solid
   .pane-viewer { order: 2; flex: none; height: 52dvh; min-height: 240px; }
   .studio-tabs { order: 3; }
   .side, .pane-dock, .pane-look { order: 4; }
-  .splitter, .save-state, .bar-actions .share-toggle, .export-btn, .wide-only, .collapse-btn { display: none !important;
+  .splitter, .save-state, .export-btn, .wide-only, .collapse-btn { display: none !important;
   }
   .studio .narrow-only { display: inline-flex; }
   .studio .look-title { font-size: 17px; }
