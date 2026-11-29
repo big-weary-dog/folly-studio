@@ -18,7 +18,7 @@ for (const [name, device] of Object.entries(SIZES)) {
       await signupIn(request, studio.origin, `member-${name}`);
       const writes = [];
       page.on('request', (r) => { if (r.method() === 'PUT') writes.push(r.url()); });
-      for (const tab of ['light', 'baking']) {
+      for (const [tab, api, data] of [['light', 'light', { gamma: 1 }], ['stats', 'baking', { mode: 'off' }]]) {
         await page.goto(`${studio.origin}/admin/${tab}`);
         await expect(page.getByRole('heading', { name: 'Admin access required' })).toBeVisible();
         await expect(page.getByText('You need an admin account to view or change these settings.')).toBeVisible();
@@ -27,10 +27,10 @@ for (const [name, device] of Object.entries(SIZES)) {
         await page.screenshot({ fullPage: true, path: process.env.ADMIN_SHOTS
           ? path.join(process.env.ADMIN_SHOTS, `${device.viewport.width}-${tab}-member.png`)
           : info.outputPath(`${tab}-member.png`) });
-        expect((await request.put(`${studio.origin}/api/admin/${tab}`, {
-          data: tab === 'light' ? { gamma: 1 } : { mode: 'off' },
-        })).status()).toBe(403);
+        expect((await request.put(`${studio.origin}/api/admin/${api}`, { data })).status()).toBe(403);
       }
+      await page.goto(`${studio.origin}/admin/baking`);   // gone: it leads home, as any unknown page does
+      await expect(page.getByRole('heading', { name: 'Gallery' })).toBeVisible();
       expect(writes).toEqual([]);
     });
 
