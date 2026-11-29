@@ -2,7 +2,7 @@
 // add from the library, duplicate, delete (with undo), move (by the buttons, or a row's grip dragged), rename (a
 // double-click on its name, or F2).
 import type { JSX } from 'preact';
-import { useEffect, useId, useRef, useState } from 'preact/hooks';
+import { useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { useDragOrder } from './drag-order.ts';
 import { cx, loadFailed, Scrub, toast } from '../kit.tsx';
@@ -163,7 +163,7 @@ type Rename = { 'aria-keyshortcuts': string; 'data-layer-name': string; onDblCli
 export function LayerName({ st, l, show, class: cls }: { st: Studio; l: Layer; class: string;
   show: (rename: Rename) => JSX.Element }) {
   const [renaming, setRenaming] = useState(false), ref = useRef<HTMLInputElement>(null), kept = useRef(false);
-  useEffect(() => { if (renaming) ref.current?.select(); }, [renaming]);
+  useLayoutEffect(() => { if (renaming) { ref.current?.focus(); ref.current?.select(); } }, [renaming]);  // keys go in
   if (!renaming) {
     return show({ 'aria-keyshortcuts': 'F2', 'data-layer-name': l.id, onDblClick: () => setRenaming(true),
       onKeyDown: (e) => { if (e.key === 'F2') { e.preventDefault(); setRenaming(true); } } });
