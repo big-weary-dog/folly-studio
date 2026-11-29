@@ -51,6 +51,7 @@ for (const [name, device] of Object.entries(SIZES)) {
         await page.locator('.studio-tabs .tab[data-tab=look]').click();
         await page.getByText('Share details', { exact: true }).click();
         await page.getByRole('textbox', { name: 'Description', exact: true }).fill('Changed description');
+        await page.locator('.phone-look-menu').click();
         await page.getByRole('button', { name: 'History', exact: true }).click();
         await expect(steps).toHaveCount(3);
       } else {

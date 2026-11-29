@@ -3,9 +3,8 @@
 import '../../../css/phone.css';
 
 import { signal } from '@preact/signals';
-import { useId } from 'preact/hooks';
 
-import { closeOnPick, placeMenu } from '../studio/menu.ts';
+import { closeOnPick, placeMenu, useMenuId } from '../studio/menu.ts';
 import { cx, humanize, Switch } from '../kit.tsx';
 import type { Preview } from '../studio/preview.ts';
 import type { Studio, Tab } from '../studio/store.ts';
@@ -37,7 +36,7 @@ export const openOnTap = (st: Studio) => (e: MouseEvent) => {
 
 /** Over a layer's settings: back, name, mute, and a menu for solo and the selected module's reset. */
 export function SettingsHead({ st }: { st: Studio }) {
-  const l = st.selected.value, menu = useId();
+  const l = st.selected.value, menu = useMenuId();
   if (!l) return null;
   const toggle = (set: typeof st.muted, word: string) => <button type="button"
     class={cx('ms-btn', word.toLowerCase())} aria-pressed={set.value.has(l.id)} aria-label={`${word} ${l.title}`}

@@ -10,7 +10,7 @@ import { DrawerSlot } from './drawer.tsx';
 import { cx, Field, humanize, lazy, Switch, titleOf, UNTITLED, useLazy } from '../kit.tsx';
 import { HistoryButton } from '../history/button.tsx';
 import { LayersPane } from '../layers/layers.tsx';
-import { closeOnPick, placeMenu } from './menu.ts';
+import { closeOnPick, placeMenu, useMenuId } from './menu.ts';
 import { loadPalettes } from './model.ts';
 import type { Preview } from './preview.ts';
 import { PreviewPane } from './preview-view.tsx';
@@ -93,7 +93,7 @@ function Describe({ st, box }: { st: Studio; box?: boolean }) {
 }
 
 function Bar({ st, pv }: { st: Studio; pv: Preview }) {
-  const L = st.look.value, dirty = st.dirty.value, copy = st.copyOnSave.value, menu = useId();
+  const L = st.look.value, dirty = st.dirty.value, copy = st.copyOnSave.value, menu = useMenuId();
   const state = st.saving.value ? 'Saving…' : copy ? (dirty ? 'Edited' : 'Gallery look')
     : !L.id ? 'Not saved yet' : dirty ? 'Unsaved changes' : 'Saved';
   const title = (
@@ -124,7 +124,7 @@ function Bar({ st, pv }: { st: Studio; pv: Preview }) {
 }
 
 function ExportMenu({ st, pv }: { st: Studio; pv: Preview }) {
-  const menu = useId();
+  const menu = useMenuId();
   return (<>
     <button type="button" class="btn export-btn" popovertarget={menu} aria-haspopup="menu">Export</button>
     <div class="menu export-menu" id={menu} role="menu" popover="auto" onBeforeToggle={(e) => placeMenu(e, 'right')}
