@@ -1,11 +1,11 @@
-// npm run smoke, too: the Studio's side at a laptop's size. Layers and Settings split the column; each expands to
-// take it all (the other folds to its head) or collapses to its head, by its buttons or a click on its head; the
-// divider sizes the split; the view is kept per browser. Screenshots of each land in the test's output folder.
+// npm run smoke, too: the Studio's side at a laptop's size. Layers and Settings split the column; each folds to its
+// head by its title (the other takes the column); the divider sizes the split; the view is kept per browser.
+// Screenshots of each land in the test's output folder.
 import { blankStudio, expect, signupIn, test } from './studio.js';
 
 test.use({ viewport: { width: 1366, height: 768 } });
 
-test('layers and settings expand, collapse, resize and stay so', async ({ page, studio }, info) => {
+test('layers and settings fold, resize and stay so', async ({ page, studio }, info) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   const shot = (step) => page.screenshot({ path: info.outputPath(`${step}.png`), timeout: 60_000 });
@@ -19,27 +19,26 @@ test('layers and settings expand, collapse, resize and stay so', async ({ page, 
   await expect(params).toBeVisible();
   await shot('1-normal');
 
-  await page.getByRole('button', { name: 'Expand Layers to the whole column' }).click();
-  await expect(side).toHaveAttribute('data-side', 'layers');
-  await expect(params).toBeHidden();
+  const layers = page.getByRole('button', { name: 'Layers', exact: true });
   const settings = page.getByRole('button', { name: 'Settings', exact: true });
-  await expect(settings).toHaveAttribute('aria-expanded', 'false');
-  await shot('2-layers-expanded');
-
-  await page.getByRole('button', { name: 'Expand Settings to the whole column' }).click();
+  await layers.click();            // its title folds it: Settings takes the column
+  await expect(side).toHaveAttribute('data-side', 'params');
+  await expect(layers).toHaveAttribute('aria-expanded', 'false');
   await expect(list).toBeHidden();
   await expect(params).toBeVisible();
-  await shot('3-settings-expanded');
-
-  await page.getByRole('button', { name: 'Restore Layers and Settings' }).click();
+  await shot('2-layers-folded');
+  await layers.click();            // and unfolds it back to the split
   await expect(side).toHaveAttribute('data-side', 'split');
-  await settings.click();          // its title folds it
+
+  await settings.click();
+  await expect(settings).toHaveAttribute('aria-expanded', 'false');
   await expect(params).toBeHidden();
   await expect(list).toBeVisible();
-  await shot('4-settings-collapsed');
+  await shot('3-settings-folded');
   await page.reload();
   await expect(side).toHaveAttribute('data-side', 'layers');
-  await page.locator('.pane-params .pane-head').click({ position: { x: 150, y: 10 } });   // so does its bare head
+  await settings.click();
+  await expect(side).toHaveAttribute('data-side', 'split');
   await expect(params).toBeVisible();
 
   const bar = page.locator('.side-divider'), box = await bar.boundingBox();
@@ -49,13 +48,13 @@ test('layers and settings expand, collapse, resize and stay so', async ({ page, 
   await page.mouse.move(box.x + box.width / 2, box.y + 120, { steps: 4 });
   await page.mouse.up();
   expect((await page.locator('.pane-layers').boundingBox()).height).toBeGreaterThan(before + 80);
-  await shot('5-resized');
+  await shot('4-resized');
   for (const width of [1366, 1100]) {     // the heads fit the side: nothing pushed out of sight
     await page.setViewportSize({ width, height: 768 });
     for (const head of await page.locator('.side .pane-head').all()) {
       expect(await head.evaluate((h) => h.scrollWidth - h.clientWidth)).toBe(0);
     }
   }
-  await shot('6-at-1100');
+  await shot('5-at-1100');
   expect(errors).toEqual([]);
 });

@@ -79,8 +79,6 @@ body[data-view=studio] { --side-w: clamp(340px, 25vw, 480px); --drawer-w: 0px; o
   background: rgb(6 4 11 / .86); border: var(--came-s) solid var(--lead); box-shadow: 0 0 0 1px rgb(244 176 79 / .45); }
 .baked-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .flash-banner { color: var(--text); background: rgb(6 4 11 / .9); border: var(--came-s) solid var(--lead); }
-.flash-banner.off { top: auto; bottom: 10px; left: 10px; transform: none; flex-direction: row; gap: 10px;
-  padding: 4px 4px 4px 12px; font-size: 12.5px; text-align: left; }
 .baked-dot { color: var(--amber); }
 /* transport: a lancet to play, the time, an LED-string scrubber */
 .transport { display: flex; align-items: center; gap: 10px; padding: 6px 12px; flex: none; background: var(--night-1);
@@ -102,7 +100,6 @@ body[data-view=studio] { --side-w: clamp(340px, 25vw, 480px); --drawer-w: 0px; o
 .tp-time { font: 12.5px var(--mono); color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tp-scrub { flex: 1; min-width: 60px; }
 .tp-speed { min-height: var(--hit, 30px); padding: 2px 26px 2px 8px; font-size: 13px; }
-.tp-stats { font: 11.5px var(--mono); color: var(--text-3); white-space: nowrap; min-width: 92px; text-align: right; }
 .splitter { position: relative; cursor: row-resize; touch-action: none; }
 .splitter::after { content: ''; position: absolute; left: calc(50% - 16px); width: 32px; height: 5px;
   background: radial-gradient(circle, var(--text-3) 0 1.5px, #0000 2px) 0 50% / 11px 5px; }
@@ -124,7 +121,6 @@ body[data-view=studio] { --side-w: clamp(340px, 25vw, 480px); --drawer-w: 0px; o
 .dock-head .btn:not(.collapse-btn):not([hidden]) + .collapse-btn { margin-left: 0; }
 .view-btn:hover, .tp-btn:hover, .tree-toggle:hover, .tree-pin:hover, .ms-btn:hover {
   color: var(--text); }
-@media (max-width: 1200px) { .tp-stats { display: none; } }
 /* groups: each zone keeps its glass down the tree */
 .tree-wrap { padding: 6px 6px 16px; }
 .tree, .tree-children { list-style: none; margin: 0; padding: 0; }
@@ -215,7 +211,6 @@ input.layer-rename { cursor: text; background: var(--night-1); border: 1px solid
     animation: breathe 1.2s ease-in-out infinite; }
 }
 @keyframes breathe { 50% { opacity: .3; } }
-.bake-note { color: var(--text-3); font-size: 12.5px; }
 .bake-note.warn { color: #ffd99a; }
 .bake-report { --label-w: 76px; margin: 0; display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; }
 .bake-report dd { margin: 0; font-variant-numeric: tabular-nums; }
@@ -246,7 +241,7 @@ input.layer-rename { cursor: text; background: var(--night-1); border: 1px solid
   .pane-viewer { order: 2; flex: none; height: 52dvh; min-height: 240px; }
   .studio-tabs { order: 3; }
   .side, .pane-dock, .pane-look { order: 4; }
-  .splitter, .save-state, .bar-actions .share-toggle, .menu-wrap, .wide-only, .collapse-btn { display: none !important;
+  .splitter, .save-state, .bar-actions .share-toggle, .export-btn, .wide-only, .collapse-btn { display: none !important;
   }
   .studio .narrow-only { display: inline-flex; }
   .studio .look-title { font-size: 17px; }
@@ -272,13 +267,11 @@ input.layer-rename { cursor: text; background: var(--night-1); border: 1px solid
   .dock-head { padding: 0 12px; min-height: 36px; }
   .pane-layers .pane-head { position: sticky; top: 0; z-index: 2; }
   .pane-tools { gap: 4px; }
-  .view-bar, .tp-restart, .tp-stats { display: none; }
+  .view-bar, .tp-restart { display: none; }
   .studio .view-compact { display: flex; position: absolute; top: 8px; left: 8px; right: 8px; gap: 8px;
     pointer-events: none; }
   .view-compact > * { pointer-events: auto; }
   .view-select { min-width: 120px; background-color: rgb(6 4 11 / .8); }
-  .view-compact .unlit-btn { margin-left: auto; padding: 0 14px; font-size: 14px; }
-  .view-compact .venue-btn { padding: 0 14px; font-size: 14px; }
   .baked-badge { bottom: 8px; font-size: 12px; }
   .transport { gap: 8px; padding: 4px 8px; }
   .tp-play { width: 44px; height: 48px; }
@@ -301,6 +294,6 @@ input.layer-rename { cursor: text; background: var(--night-1); border: 1px solid
 
 /* Simple (spec/studio "Simple"): on a laptop, what Advanced editing adds stays out of sight. */
 .studio[data-detail=simple] :is(.history-btn, .param-mod, .plays-on, .sub-plays, .layer-bottom,
-  .chain-group, .chain-add, .unlit-btn, .venue-btn, .view-modes, .globals-mods,
+  .chain-group, .chain-add, .unlit-btn, .venue-btn, .leds-btn, .globals-mods,
   [data-tour=macro-add], .globals-macros:not(:has(.macro-list > li))) {
   display: none !important; }

@@ -16,7 +16,7 @@ import { PlaysOn } from '../shelf/groups-drawer.tsx';
 import { ParamsPanel } from '../params/params.tsx';
 import type { Preview } from '../studio/preview.ts';
 import type { Entry } from '../shelf/shelf.tsx';
-import { SideExpand, SideFold } from '../studio/side-panels.tsx';
+import { SideFold } from '../studio/side-panels.tsx';
 import type { Studio } from '../studio/store.ts';
 
 const MAX_MODULES = 8;
@@ -27,8 +27,7 @@ export function ChainPane({ st, pv }: Props) {
   const [choosing, setChoosing] = useState(false);
   return (
     <section class="pane pane-params" data-pane="params" aria-label="Layer settings">
-      <div class="pane-head"><h2 class="pane-title"><SideFold st={st} panel="params" /></h2>
-        <SideExpand st={st} panel="params" /></div>
+      <div class="pane-head"><h2 class="pane-title"><SideFold st={st} panel="params" /></h2></div>
       <div class="pane-body params-wrap">
         <PlaysOn st={st} />
         {narrow && <button class="btn phone-module-picker" type="button" aria-expanded={choosing}

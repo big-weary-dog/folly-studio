@@ -29,7 +29,7 @@
 //   the rig's LEDs, it must run above the app's 20 fps floor (PHONE_FPS). That is judged only where this runner kept
 //   up with the phone: its median frame not late and its page within PHONE_SLACK of the phone's reference time;
 //   otherwise the runner set the pace, and the fps is reported instead.
-// - points, playa (reported): the 3D view on SwiftShader, Playa at its phone tier (lite). Their fps are software
+// - points, playa (reported): the 3D view on SwiftShader, Playa on Auto (lite on a phone). Their fps are software
 //   GL's, not a phone GPU's, so they are printed, not judged; the Playa view must not fall back to Points.
 // - auto (asserted): the Playa view on Auto with every frame held 35 ms, as on a slow GPU: it must step down to low.
 // Every run: no page errors, and no main-thread task of 100 ms or more at its highest slowdown.
@@ -44,8 +44,8 @@ const SECONDS = Number(process.env.PERF_SECONDS) || 11;
 const RUNS = [
   { name: 'compute', gl: false, view: 'points', rates: RATES },
   { name: 'points', gl: true, view: 'points', rates: RATES },
-  { name: 'playa', gl: true, view: 'playa', quality: 'lite', rates: RATES },
-  { name: 'auto', gl: true, view: 'playa', quality: 'auto', slow: 35, rates: [1] },
+  { name: 'playa', gl: true, view: 'playa', rates: RATES },
+  { name: 'auto', gl: true, view: 'playa', slow: 35, rates: [1] },
 ];
 const MAX_TASK_MS = 100;
 const WARM_MS = 2000, SETTLE_MS = 6000;
@@ -89,10 +89,9 @@ async function demoLook() {
 // Before the page's scripts: count the pattern worker's frame replies and the frames the 3D view draws (its last pass,
 // a full-screen triangle onto the canvas; `slow` ms each, if set), record long tasks, and reach the worker to set the
 // phone's time a frame and to calibrate.
-function probe({ view, quality = 'auto', slow = 0 }) {
+function probe({ view, slow = 0 }) {
   const p = window.perfProbe = { frames: 0, times: [], ms: [], layers: {}, tasks: [], draws: 0, d0: 0, d1: 0 };
   localStorage.setItem('studio.render', view);
-  localStorage.setItem('studio.quality', quality);
   const GL = WebGL2RenderingContext.prototype, bind = GL.bindFramebuffer, drawArrays = GL.drawArrays;
   GL.bindFramebuffer = function (target, fb) { this.perfFb = fb; return bind.call(this, target, fb); };
   GL.drawArrays = function (mode, first, count) {
@@ -192,7 +191,7 @@ async function measure(browser, origin, cookie, lookId, run, rate) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3,
     isMobile: true, hasTouch: true });
   await signIn(context, origin, cookie);
-  await context.addInitScript(probe, { view: run.view, quality: run.quality, slow: run.slow });
+  await context.addInitScript(probe, { view: run.view, slow: run.slow });
   await context.route(/\/assets\/sandbox-worker-[\w-]+\.js$/, async (route) => {
     const response = await route.fetch();
     const headers = { ...response.headers() };
@@ -221,23 +220,21 @@ async function measure(browser, origin, cookie, lookId, run, rate) {
   });
   await page.waitForTimeout(SECONDS * 1000);
   const p = await page.evaluate(() => window.perfProbe);
-  const stats = await page.locator('.tp-stats').textContent();
   const heavy = await page.locator('.layer-name[title*="Heavy:"]').count();
-  const leds = await page.locator('.view-modes .leds-btn').first().getAttribute('aria-pressed');
+  const leds = await page.locator('.leds-btn').getAttribute('aria-pressed');
   const mode = leds === 'true' ? 'points' : 'playa';
-  const title = await page.locator('.view-modes .quality-btn').first().getAttribute('title');
+  const tier = await page.locator('.viewer').getAttribute('data-tier');     // Auto's tier now
   await context.close();
   // Frames per second, second by second over the window, and the median second's.
   const perSecond = Array.from({ length: SECONDS }, (_, s) => p.times
     .filter((t) => t >= start + s * 1000 && t < start + (s + 1) * 1000).length);
   const layerMs = Object.fromEntries(Object.entries(p.layers).map(([id, v]) => [id, median(v)]));
-  const tier = (/now (\w+)/.exec(title) || /quality: (\w+)/.exec(title))?.[1];   // Auto says what it is now
   const span = p.times.at(-1) - p.times[0];
   return { run, rate, mode, tier, fps: median(perSecond), perSecond, mean: ((p.frames - 1) * 1000) / span,
     ms: median(p.ms), ratio: full.ratio, perLed: full.perLed, phone, pageRef: slowed.page, layerMs,
     late: phone ? p.ms.filter((ms) => ms > phone.frame * 1.001).length / p.ms.length : 0,
     draws: p.draws > 1 ? ((p.draws - 1) * 1000) / (p.d1 - p.d0) : 0,
-    longest: Math.max(0, ...p.tasks), tasks: p.tasks.length, stats, heavy, errors };
+    longest: Math.max(0, ...p.tasks), tasks: p.tasks.length, heavy, errors };
 }
 
 test.use({ serverOptions: {
@@ -269,8 +266,8 @@ for (const run of RUNS) {
           + `the reference in ${r.pageRef.toFixed(1)} ms`;
         log(`${run.name}, ${rate}× CPU: ${r.fps} fps computed (median second of ${r.perSecond.join(' ')}; mean `
           + `${r.mean.toFixed(1)}), ${gl}; worker ${r.ms.toFixed(1)} ms a frame (layers ${layers} ms), longest task `
-          + `${r.longest.toFixed(0)} ms (${r.tasks} over 50 ms), heavy badges ${r.heavy}; the transport says `
-          + `"${r.stats}"; the look costs ${r.ratio.toFixed(2)}× the reference, ${r.perLed.toFixed(2)}× per LED`
+          + `${r.longest.toFixed(0)} ms (${r.tasks} over 50 ms), heavy badges ${r.heavy}; the look costs`
+          + ` ${r.ratio.toFixed(2)}× the reference, ${r.perLed.toFixed(2)}× per LED`
           + `${ph || ''}`);
         for (const e of r.errors) log(`page error: ${e}`);
       }

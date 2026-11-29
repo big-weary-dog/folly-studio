@@ -214,8 +214,8 @@ button.tl-mods-fold { gap: 4px; color: var(--sand); white-space: nowrap; cursor:
 .chain-acts { display: flex; gap: 4px; }
 /* a line under a row's name: what a shut composite holds, where a sub-layer of one source plays */
 .chain-top:has(> .chain-note) { flex-wrap: wrap; }
-.chain-note { order: 1; flex-basis: 100%; margin-top: -2px; padding-left: 40px; font-size: 11px; color: var(--text-2);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chain-note { order: 1; flex-basis: 100%; margin-top: -2px; padding-left: 40px; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; }
 /* a composite's name, renamed in place and in full: too long for the line, the controls wrap under it */
 .chain-row[data-kind=composite] > .chain-top { flex-wrap: wrap; }
 .chain-row[data-kind=composite] > .chain-top > .chain-kinds .kind-badge { padding: 0 4px; font-size: 12px; }

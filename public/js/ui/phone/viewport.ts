@@ -1,12 +1,17 @@
-// The shared phone breakpoint, including resizing a page between phone and laptop.
+// The phone breakpoint, the one place that reads it, including resizing a page between phone and laptop.
 import { useEffect, useState } from 'preact/hooks';
 
+let query: MediaQueryList | undefined;
+/** The phone layout's media query (≤ 899 px wide; spec/studio "Phones"), read on first use: a module that imports
+ * this loads without a browser. */
+export const phoneQuery = () => (query ??= matchMedia('(max-width: 899px)'));
+
 export function usePhone() {
-  const [phone, setPhone] = useState(() => matchMedia('(max-width: 899px)').matches);
+  const [phone, setPhone] = useState(() => phoneQuery().matches);
   useEffect(() => {
-    const query = matchMedia('(max-width: 899px)'), change = () => setPhone(query.matches);
-    query.addEventListener('change', change);
-    return () => query.removeEventListener('change', change);
+    const q = phoneQuery(), change = () => setPhone(q.matches);
+    q.addEventListener('change', change);
+    return () => q.removeEventListener('change', change);
   }, []);
   return phone;
 }
