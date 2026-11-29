@@ -6,9 +6,9 @@ Part of the [build contract](../SPEC.md).
 
 Frames are the deliverable; the server never runs look code itself, it only parses and measures
 bytes a box hands back. Anything a box says about itself is kept as `boxStats: { untrusted: true }`.
-In the Studio on laptop, Export → Check & bake… opens a dialog (`ui/studio/bake.tsx`) that
-bakes the saved look, shows the checks (flash, peak power, length), plays the baked frames and, for a curator,
-marks the look reviewed. A gallery card not yet reviewed gives a curator **Approve** (`ui/gallery/approve.tsx`): it bakes
+In the Studio on laptop, Export → Check & bake… (for those who may bake the look) opens a dialog
+(`ui/studio/bake.tsx`) that bakes the saved look, shows the checks (flash, peak brightness, length), offers its .fseq,
+plays the baked frames and, for a curator, marks the look reviewed. The baked file is the only .fseq the Studio gives. A gallery card not yet reviewed gives a curator **Approve** (`ui/gallery/approve.tsx`): it bakes
 the look unless it has a render-box bake (Baking…), then marks it reviewed if that passes; flashing asks the reason,
 as here; any other failure says why and points to Check & bake.
 
@@ -89,7 +89,7 @@ as here; any other failure says why and points to Check & bake.
   chunk's first frame against zeros), then the frames. Brotli picks the smallest layout per chunk
   (probed at quality 5) and compresses it at `STUDIO_FRAMES_BROTLI_QUALITY` (default 9; 11 is about 12 %
   smaller for about 13× the CPU: `tools/frames-bench.ts`), once, after a bake (or on first request for
-  a bake without them; the wire then says 202). Encoding, the gzip copies and compressed downloads run in one
+  a bake without them; the wire then says 202). Encoding and the gzip copies run in one
   worker thread at nice 10, one job at a time (`src/frames-worker.ts`). Frames that could not be encoded are
   500 for 5 minutes, then the next request tries again. The gzip copy, for clients that do
   not take br (browsers send br only over HTTPS), picks its own layout, so it has its own ETag.
@@ -101,9 +101,10 @@ as here; any other failure says why and points to Check & bake.
   ahead are fetched, a seek fetches its chunk, deltas are undone in place once per chunk, and
   frames are read without allocating. On a phone, a cellular link, Save-Data or below 4G the
   first press of Play only shows the download size; the second plays.
-- **Downloads.** `?compress=1` (zstd), `zstd` or `zlib`: FSEQ v2 with 80-frame blocks (zstd level 19, zlib 9), as
-  FPP's FSEQFile writes them, keeping the baked file's `uniqueId`, so the same bake downloads as the same bytes;
-  plain (no `compress`) is the stored file, gzip transfer-encoded.
+- **Download.** `GET /api/looks/:id/frames` is the stored file as the LEDs get it: its header as stored, and each
+  channel byte through the output transform with the light settings now (`src/fseq-light.ts`: what `ledChannels`
+  sends for that byte as an encoded value, spec/rig "Light and output"), so the file the lights play is the one the
+  checks judged. Gzip transfer-encoded when asked; its ETag names the bake and the light settings.
 
 ## Where bakes run
 

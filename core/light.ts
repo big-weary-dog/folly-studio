@@ -153,8 +153,8 @@ function curvesAt(light: PreparedLight, cap: number) {
 /** What value `v` (encoded, 0..1) sends, white before balance, at full output: the curve, for showing it. */
 export const lightByte = (v: number, light: Light) => ledByte(v, light.gamma, 1, light.floor);
 
-/** A frame of DMX as the LEDs get it: each value through the output transform (prepareLight), × `cap` (Export's
- * Brightness: linear, after the curve, so it never shifts a hue). */
+/** A frame of DMX as the LEDs get it: each value through the output transform (prepareLight), × `cap` (linear,
+ * after the curve, so it never shifts a hue). */
 export function ledChannels(scene: Scene, rgb: ArrayLike<number>, light: PreparedLight, out?: Uint8Array | null,
   cap = 1) {
   const size = scene.frameChannels;
@@ -204,7 +204,7 @@ export function shownLight(v: number, light: Light, balance = 1) {
 }
 
 /** A frame's light for the views, once, before either draws: each colour's shownLight × its calibrated white, the
- * calibration's saturation about the luminance, × `gain` (the flash guard's dim: linear, as Export's Brightness),
+ * calibration's saturation about the luminance, × `gain` (the flash guard's dim: linear, after the curve),
  * × `dim` on each LED that `mask` leaves out (0 there; null: none). */
 export function previewChannels(rgb: ArrayLike<number>, light: Light, out: Float32Array, gain = 1,
   mask: ArrayLike<number> | null = null, dim = 1) {

@@ -4,10 +4,8 @@
 // of its own and out again (Alt+↓), sub-layers reordered by their sources' grips (and Alt+↓), where one plays in its
 // source's settings; a sub-layer of two sources under a one-line head; the preview running them without an error.
 // Screenshots in the run's output folder, or COMPOSITE_SHOTS.
-import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { parseFseq } from '../../src/frames.ts';
 import { expect, signIn, signup, test } from './studio.js';
 import { libraryCode as code } from '../fixtures/patterns.js';
 
@@ -102,24 +100,6 @@ for (const width of [1366, 390]) {
       await shot('deletion-scope');
       await page.getByRole('button', { name: 'Undo', exact: true }).last().click();
       await expect(row(page, 'b2')).toHaveCount(1);
-      await page.getByRole('button', { name: 'Mute Twisted pair', exact: true }).click();
-      await page.getByRole('button', { name: 'Export', exact: true }).click();
-      await page.getByRole('menuitem', { name: 'Export .fseq…' }).click();
-      const warning = page.getByRole('dialog', { name: 'Export the current preview?' });
-      await expect(warning).toContainText('excludes “Twisted pair”');
-      await shot('export-warning');
-      await warning.getByRole('button', { name: 'Export preview', exact: true }).click();
-      const form = page.getByRole('dialog', { name: 'Export .fseq', exact: true });
-      await expect(form).toContainText('including Mute and Solo');
-      await expect(form).toContainText('frames at 30 fps');
-      await shot('export-scope');
-      await form.getByRole('spinbutton', { name: 'Duration', exact: true }).fill('1');
-      await form.getByRole('spinbutton', { name: 'Duration', exact: true }).press('Enter');
-      const download = page.waitForEvent('download');
-      await form.getByRole('button', { name: 'Render & download', exact: true }).click();
-      const exported = parseFseq(readFileSync(await (await download).path()));
-      expect(exported.frameCount).toBe(30);
-      expect(exported.stepMs).toBe(33);
     }
   });
 }

@@ -1,5 +1,6 @@
 // npm run smoke, too: the Studio on a laptop is Simple until chosen otherwise (spec/studio "Simple"): no Timeline
-// tab, no ∿, Export's menu only what shows, by keyboard too; the user menu's Advanced editing brings the rest back.
+// tab, no ∿, Export's menu the same in both (spec/studio "Export"), by keyboard too; the user menu's Advanced editing
+// brings the rest back.
 // An account plays the tutorial in Simple by its own controls.
 import { blankStudio, expect, signupIn, test } from './studio.js';
 
@@ -18,7 +19,7 @@ test('a new account\'s Studio is Simple until Advanced editing is on', async ({ 
   await expect(mods.first()).toBeHidden();
   await page.getByRole('button', { name: 'Export', exact: true }).click();
   const items = page.getByRole('menuitem');
-  await expect(items).toHaveText(['Check & bake…', 'Export look JSON']);
+  await expect(items).toHaveText(['Export look file', 'Check & bake…']);
   await expect(items.first()).toBeFocused();
   await page.keyboard.press('ArrowUp');
   await expect(items.last()).toBeFocused();
@@ -29,7 +30,7 @@ test('a new account\'s Studio is Simple until Advanced editing is on', async ({ 
   await expect(timeline).toBeVisible();
   await expect(mods.first()).toBeVisible();
   await page.getByRole('button', { name: 'Export', exact: true }).click();
-  await expect(items).toHaveText(['Export .fseq…', 'Check & bake…', 'Export look JSON']);
+  await expect(items).toHaveText(['Export look file', 'Check & bake…']);
   await page.reload();
   await expect(timeline).toBeVisible({ timeout: 60_000 });   // kept in this browser
   expect(errors).toEqual([]);

@@ -243,11 +243,8 @@ input.tree-box { width: 16px; height: 16px; margin: 0 4px 0 2px; flex: none; cur
 .library-item:hover { --tint: var(--amber); }
 .library-title { font-size: 15.5px; font-weight: 650; }
 .library-summary { color: var(--text-2); font-size: 13px; }
-.details-form, .export-fields { display: flex; flex-direction: column; gap: 14px; }
+.details-form { display: flex; flex-direction: column; gap: 14px; }
 .details-form textarea { resize: vertical; }
-.export-info { color: var(--text-3); font-size: 13px; }
-.export-progress { width: 100%; height: 8px; accent-color: var(--amber); }
-.export-status { font-size: 13.5px; color: var(--text-2); min-height: 1.4em; }
 @media (max-width: 899px) {
   .studio { display: flex; flex-direction: column; }
   .studio-bar { order: 0; gap: 8px; padding: 4px 8px 4px 12px; }
@@ -281,7 +278,7 @@ input.tree-box { width: 16px; height: 16px; margin: 0 4px 0 2px; flex: none; cur
   .dock-head { padding: 0 12px; min-height: 36px; }
   .pane-layers .pane-head { position: sticky; top: 0; z-index: 2; }
   .pane-tools { gap: 4px; }
-  .view-bar, .tp-restart, .tp-stats, .baked-extra { display: none; }
+  .view-bar, .tp-restart, .tp-stats { display: none; }
   .studio .view-compact { display: flex; position: absolute; top: 8px; left: 8px; right: 8px; gap: 8px;
     pointer-events: none; }
   .view-compact > * { pointer-events: auto; }
