@@ -64,7 +64,7 @@ what the Studio saves the API accepts.
   (keeping its value at the look's bpm); off, a plain number a second. Each change applies as it is made; Revert
   puts back what was there when it opened.
   "Share this LFO as a modulator…" makes the LFO a new modulator, named from where the layer plays and the param
-  (`roseSpeed`), and binds the param to it. With a modulator picked, the drawer links to its card on the Look panel, where it is
+  (`roseSpeed`), and binds the param to it. With a modulator picked, the drawer closes onto its card on the Look panel, where it is
   renamed and its ∿ (LFO, Macro: following a macro, Off) sets how it moves, for every setting that follows it.
   A changed setting's row has ↺, back to its default. A bound row shows a live
   chip: what moves it, its range, its value now and a bar. Renaming a macro carries its lane, its bindings, a

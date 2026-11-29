@@ -59,9 +59,9 @@ test('modulators on the Look tab and the timeline; the dock keeps one height', a
   await card.locator('.mod-tag').nth(1).click();                            // a chip opens the param's ∿
   await expect(page.locator('.layer.selected .layer-name')).toHaveText('Clouds');
   await expect(page.locator('.drawer:last-child .drawer-title')).toHaveText(/Modulate Speed/);
-  await page.getByRole('button', { name: 'Edit breath on the Look panel' }).click();   // and links back to the card
+  await page.getByRole('button', { name: 'Edit breath on the Look panel' }).click();   // and closes for the card
+  await expect(page.locator('.mod-drawer')).toHaveCount(0);
   await expect(card.locator('input.macro-name')).toBeFocused();
-  await page.keyboard.press('Escape');
 
   const rename = card.locator('input.macro-name');                          // renaming carries the bindings
   await rename.fill('sway');

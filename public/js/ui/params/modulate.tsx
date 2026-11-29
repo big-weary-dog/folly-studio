@@ -1,8 +1,8 @@
 // Modulation in place (SPEC "Param bindings", "Globals"): ∿ opens a drawer beside the 3D view, not a modal: every
 // change applies as you make it, so the view shows it, and Revert puts back what was there when it opened. A param
-// can follow a modulator (a macro that moves) or a macro, or share its own LFO as a new modulator; the modulator it
-// follows is edited on its card in the Look panel, which the drawer links to (an LFO, which may follow macros: one
-// level only). A speed keeps time with the beat by the clock on its field, not here; a binding to the clip
+// can follow a modulator (a macro that moves) or a macro, or share its own LFO as a new modulator; the modulator
+// it follows is edited on its card in the Look panel, which the drawer closes to show (an LFO, which may follow
+// macros: one level only). A speed keeps time with the beat by the clock on its field, not here; a binding to the clip
 // envelope or a tempo pulse from before still plays, and Off clears it.
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
@@ -32,6 +32,7 @@ export function ModButton({ p, value, now, ctx, put, label, title }: { p: Param;
     <Drawer d={d} title={label} class="mod-drawer" actions={<button type="button" class="btn small ghost"
       onClick={() => { put(at.start); restart(at.start); }}>Revert</button>}>
       <ModPanel key={at.n} p={p} start={at.start} now={now} ctx={ctx} put={put}
+        card={ctx.card ? (name) => { d.hide(); ctx.card!(name); } : undefined}
         automate={ctx.automate ? () => {
           const v = ctx.self ? p.min + normNow(ctx, ctx.self) * (p.max - p.min)
             : isBinding(value) ? boundValue(value, p, ctx, ctx.t(), p.kind === 'color') : now;
@@ -50,8 +51,9 @@ function follows(ctx: ModCtx) {
 }
 
 /** The popover's body: what moves the param, each kind's fields, applied as they change. */
-function ModPanel({ p, start, now, ctx, put, automate }: { p: Param; start: ParamValue | undefined; now: number;
-  ctx: ModCtx; put: (v: ParamValue | undefined) => void; automate?: () => void }) {
+function ModPanel({ p, start, now, ctx, put, automate, card }: { p: Param; start: ParamValue | undefined;
+  now: number; ctx: ModCtx; put: (v: ParamValue | undefined) => void; automate?: () => void;
+  card?: (name: string) => void }) {
   const bpm = ctx.look().bpm || 120, { modulators, macros } = follows(ctx);
   const names = [...modulators.map(([n]) => n), ...macros];
   const fresh = () => bindingForm(isBinding(start) ? start : {}, p, names, now, bpm);
@@ -116,8 +118,8 @@ function ModPanel({ p, start, now, ctx, put, automate }: { p: Param; start: Para
         glyph={m.mod?.mod === 'lfo' ? GLYPHS[m.mod.shape ?? 'sine'] : '♩'}
         text={`${n} · ${bindingText(m.mod!, { min: 0, max: 1 }).replace(/ · [^·]*$/, '').replace(/^\S+ /, '')}`}
         ctx={ctx} />)}</List>}
-      {picked && ctx.card && <button type="button" class="btn small ghost mod-card-link"
-        onClick={() => ctx.card!(f.name)}>Edit {f.name} on the Look panel</button>}
+      {picked && card && <button type="button" class="btn small ghost mod-card-link"
+        onClick={() => card(f.name)}>Edit {f.name} on the Look panel</button>}
       {macros.length > 0 && <List title="Macros">{macros.map((n) => <Pick f={f} n={n} set={set} glyph="◆"
         text={n} ctx={ctx} />)}</List>}
       {!names.length && <p class="mod-note">The look has no macros yet: add one in the Look panel.</p>}
