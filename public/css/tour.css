@@ -28,5 +28,5 @@
 .tour-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .tour-count { color: var(--text-3); font-size: 12px; }
 .tour-x { font-size: 20px; }
-.tour-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--text-3); font-size: 13px; }
+.tour-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .tour-actions { display: flex; justify-content: flex-end; gap: 8px; }
