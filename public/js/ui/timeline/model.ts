@@ -24,10 +24,8 @@ export function cleanBpm(v: unknown) {
   return Number.isFinite(n) && n >= 40 && n <= 240 ? ms(n) : null;
 }
 
-export function snapStep(mode: string, bpm?: number | null) {
-  if (mode === 'beat' && bpm) return 60 / bpm;
-  return mode === 'off' ? 0 : GRID;
-}
+/** The snap step (s): a beat when there is a tempo, else the grid. */
+export const snapStep = (bpm?: number | null) => (bpm ? 60 / bpm : GRID);
 
 export const snap = (t: number, step: number) => (step > 0 ? Math.round(t / step) * step : t);
 

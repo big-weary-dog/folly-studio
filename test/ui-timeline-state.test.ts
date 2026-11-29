@@ -1,5 +1,5 @@
 // The timeline on the Studio's state (public/js/ui/timeline/state.ts), without a browser: zoom, clips added and
-// removed, a drag shown before the look has it, snapping, and a look imported after this one.
+// removed, a drag shown before the look has it, snapping to the beat or the grid, and a look imported after this one.
 import assert from 'node:assert/strict';
 
 import { computed, signal } from '@preact/signals';
@@ -50,7 +50,7 @@ describe('the timeline on the Studio\'s state', () => {
     const st = fakeStudio([layer('a')], { bpm: 120 });
     const tl = createTimeline(st, {} as Preview);
     tl.addClipAt(st.selected.peek(), 10.1);
-    assert.deepEqual(st.look.peek().layers[0].clips, [clip(10, 12)], 'snapped to ¼ s, a 2 s bar at 120 bpm');
+    assert.deepEqual(st.look.peek().layers[0].clips, [clip(10, 12)], 'snapped to the beat, a 2 s bar at 120 bpm');
     assert.deepEqual(tl.selected.peek()?.clip, clip(10, 12));
     tl.removeSelected();
     assert.equal(st.look.peek().layers[0].clips, undefined);
@@ -70,18 +70,12 @@ describe('the timeline on the Studio\'s state', () => {
     assert.equal(tl.selected.peek(), null, 'another layer: no clip');
   });
 
-  test('without a tempo, beat snapping goes back to the grid', () => {
+  test('edits snap to the beat with a tempo, else to the grid', () => {
     const st = fakeStudio([layer('a')], { bpm: 100 });
     const tl = createTimeline(st, {} as Preview);
-    tl.setSnap('beat');
     assert.equal(tl.step(), 0.6);
     tl.setBpm(null);
-    assert.deepEqual([st.look.peek().bpm, tl.snap.peek(), tl.step()], [null, 'grid', 0.25]);
-    tl.setBpm(120);
-    tl.setSnap('beat');
-    assert.equal(tl.step(), 0.5);
-    tl.setSnap('off');
-    assert.equal(tl.step(), 0);
+    assert.deepEqual([st.look.peek().bpm, tl.step()], [null, 0.25]);
   });
 
   test('importing a look appends it after this one, and says why when it cannot', () => {

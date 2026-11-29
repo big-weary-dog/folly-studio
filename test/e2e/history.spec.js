@@ -1,7 +1,7 @@
 // npm run smoke, too: the History drawer at a laptop's and a phone's size. Steps: two edits are two steps, a click
-// jumps back (the later ones grey), Ctrl+Shift+Z and Ctrl+Z walk them. Versions: a look saved three times lists its
-// versions, previews one (the view says so, editing and saving wait), goes back to the work, restores one, saves a
-// named version and names a past one. Ctrl+S saves a focused field's typing.
+// jumps back (the later ones grey), Ctrl+Shift+Z and Ctrl+Z walk them. Versions, under the steps: a look saved three
+// times lists its versions, restores one in a click (Undo takes it back), saves a named version and names a past one.
+// Ctrl+S saves a focused field's typing.
 // With HISTORY_SHOTS set to a folder, each state's screenshot goes there.
 import path from 'node:path';
 
@@ -64,7 +64,6 @@ for (const [name, device] of Object.entries(SIZES)) {
       await steps.first().locator('.hstep-btn').click();
       await expect(drawer.locator('.hstep.is-ahead')).toHaveCount(2);
       await expect(page.locator('.save-state')).toHaveText('Saved');
-      await expect(drawer.getByRole('status')).toContainText('You went back 2 steps');
       await shot('jumped-back');
 
       await page.keyboard.press('Control+Shift+z');
@@ -74,7 +73,7 @@ for (const [name, device] of Object.entries(SIZES)) {
       expect(errors).toEqual([]);
     });
 
-    test('History: versions listed, one previewed, back to the work, one restored', async ({ page, studio }, info) => {
+    test('History: versions listed under the steps, one restored, undone', async ({ page, studio }, info) => {
       const errors = [];
       page.on('pageerror', (e) => errors.push(String(e)));
       const shot = shooter(page, device, info);
@@ -86,36 +85,28 @@ for (const [name, device] of Object.entries(SIZES)) {
       if (name === 'phone') await page.locator('.phone-look-menu > summary').click();
       await page.getByRole('button', { name: 'History', exact: true }).click();
       const drawer = page.locator('.history-drawer'), versions = drawer.locator('.version');
-      await drawer.getByRole('button', { name: 'Versions' }).click();
       await expect(versions).toHaveCount(3, { timeout: 30_000 });
       await expect(versions.first()).toContainText('v3');
       await expect(versions.first().locator('.version-strip i')).toHaveCount(4);
       await drawn(page);
       await shot('versions');
 
-      await versions.filter({ hasText: 'v1' }).getByRole('button', { name: 'Preview' }).click();
-      await expect(page.getByRole('textbox', { name: 'Look title', exact: true })).toHaveValue('Embers');
-      await expect(page.locator('.pane-viewer')).toHaveAttribute('data-previewing', /Previewing version 1/);
-      await expect(drawer.getByText('Your work', { exact: true })).toBeVisible();
-      await page.keyboard.press('Control+s');
-      await expect(page.getByText('You are previewing a version: restore it')).toBeVisible();
-      await shot('version-preview');
-
-      await drawer.getByRole('button', { name: 'Back to my work' }).click();
-      await expect(page.getByRole('textbox', { name: 'Look title', exact: true })).toHaveValue('New embers');
-      await expect(page.locator('.pane-viewer')).not.toHaveAttribute('data-previewing', /./);
-      await expect(page.locator('.save-state')).toHaveText('Saved');
-
-      await versions.filter({ hasText: 'v1' }).getByRole('button', { name: 'Preview' }).click();
-      await drawer.getByRole('button', { name: 'Restore this version' }).click();
-      await expect(page.getByRole('textbox', { name: 'Look title', exact: true })).toHaveValue('Embers');
+      await expect(drawer.locator('.hstep')).toHaveCount(1);
+      await drawer.getByRole('button', { name: 'Restore version 1' }).click();
+      const title = page.getByRole('textbox', { name: 'Look title', exact: true });
+      await expect(title).toHaveValue('Embers');
       await expect(versions).toHaveCount(4);
       await expect(versions.first()).toContainText('Restored version 1');
+      await expect(drawer.locator('.hstep.is-now .hstep-label')).toHaveText('Restored version 1');
       await expect(page.locator('.save-state')).toHaveText('Saved');
       const restored = await (await page.request.get(`${studio.origin}/api/looks/${id}`)).json();
       expect(restored.look.title).toBe('Embers');
       expect(restored.look.summary).toBe('Earlier words');
-      await expect(page.locator('.pane-viewer')).not.toHaveAttribute('data-previewing', /./);
+      await shot('restored');
+      await drawer.getByRole('button', { name: 'Undo' }).click();
+      await expect(title).toHaveValue('New embers');
+      await drawer.getByRole('button', { name: 'Redo' }).click();
+      await expect(title).toHaveValue('Embers');
 
       await drawer.getByRole('button', { name: 'Save a named version…' }).click();
       const dialog = page.getByRole('dialog', { name: 'Save a named version' });
