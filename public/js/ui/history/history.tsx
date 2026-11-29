@@ -5,7 +5,7 @@ import '../../../css/history.css';
 import { Drawer, type DrawerHandle } from '../studio/drawer.tsx';
 import type { Studio } from '../studio/store.ts';
 import { StepsList } from './steps-list.tsx';
-import { Versions } from './versions.tsx';
+import { hasVersions, Versions } from './versions.tsx';
 
 export function HistoryDrawer({ d, st }: { d: DrawerHandle, st: Studio }) {
   const at = st.history.at.value, last = st.history.list.value.length - 1;
@@ -15,6 +15,6 @@ export function HistoryDrawer({ d, st }: { d: DrawerHandle, st: Studio }) {
     <button type="button" class="icon-btn" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled={at >= last}
       onClick={() => st.redo()}>↷</button></>}>
     <StepsList st={st} />
-    <Versions st={st} open={d.open} />
+    {hasVersions(st) && <Versions st={st} open={d.open} />}
   </Drawer>;
 }

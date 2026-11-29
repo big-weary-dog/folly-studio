@@ -13,6 +13,7 @@ Object.assign(globalThis, { matchMedia: () => ({ matches: false, addEventListene
 const { api } = await import('../public/js/api.ts');
 const { createStudio } = await import('../public/js/ui/studio/store.ts');
 const { createSteps, named } = await import('../public/js/ui/history/steps.ts');
+const { hasVersions } = await import('../public/js/ui/history/versions.tsx');
 
 const RIG = JSON.parse(readFileSync(new URL('../public/data/rig.json', import.meta.url), 'utf8')) as Rig;
 const mod = (code = 'function pixel() { return [1, 0, 0]; }', params = {}) =>
@@ -117,6 +118,14 @@ describe('steps', () => {
     st.undoStep(earlier);
     assert.equal(st.look.peek().title, 'Later edit');
     assert.equal(st.look.peek().layers[0].level, 0.7);
+  });
+
+  test('only a saved look of the visitor’s own lists versions', () => {
+    const me = { id: 'u', username: 'u', role: 'member' } as const, mine = studio();
+    const theirs = createStudio({ ...me, id: 'v' }), fresh = createStudio(me);
+    theirs.setup(RIG, [], LOOK);
+    fresh.setup(RIG, [], null);
+    assert.deepEqual([hasVersions(mine), hasVersions(theirs), hasVersions(fresh)], [true, false, false]);
   });
 
   test('restoring a version is one step, its words too, and Undo takes it back', async () => {

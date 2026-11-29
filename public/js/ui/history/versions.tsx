@@ -13,6 +13,9 @@ import { rename, saveNamed } from './named.tsx';
 export const nameOf = (v: VersionListed) => v.name
   ?? (v.how === 'restore' ? `Restored version ${v.from ?? ''}` : v.how === 'import' ? 'Imported' : 'Saved');
 
+/** Whether the look has versions to list: saved, and the visitor's own (anyone else's would be refused). */
+export const hasVersions = (st: Studio) => !!st.look.value.id && !st.copyOnSave.value;
+
 export function Versions({ st, open }: { st: Studio, open: boolean }) {
   const id = st.look.value.id, saved = st.server.value?.version;
   const [list, setList] = useState<VersionListed[] | null>(null), [busy, setBusy] = useState(0);
@@ -31,7 +34,6 @@ export function Versions({ st, open }: { st: Studio, open: boolean }) {
     setBusy(v.n);
     try { await st.restore(v.n); } finally { setBusy((b) => (b === v.n ? 0 : b)); }
   };
-  if (st.copyOnSave.value || !id) return null;
   return <>
     <div class="version-top"><p class="pane-hint">Saved versions</p>
       <button type="button" class="btn small" disabled={st.saving.value} onClick={async () => {
