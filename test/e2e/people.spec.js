@@ -1,11 +1,10 @@
 // npm run smoke, too: Admin → People (spec/http "People") on a laptop and a phone: an account made a curator,
-// disabled and enabled, then deleted after a confirm. Screenshots land in the test's output folder.
-import { SIZES } from './sizes.js';
-import { expect, test } from './studio.js';
+// disabled and enabled, then deleted after a confirm.
+import { expect, SIZES, shot, test } from './studio.js';
 
 test.use({ serverOptions: { admins: 'people-admin' } });
 
-const shot = (page, info, step) => page.screenshot({ path: info.outputPath(`${step}.png`), fullPage: true });
+const snap = (page, info, step) => shot(page, info)(step, { fullPage: true });
 
 /** Signs `username` up through the API, so People has someone to list. */
 const signup = (request, origin, username) => request.post(`${origin}/api/signup`,
@@ -34,7 +33,7 @@ test('People changes a role, disables and deletes an account', async ({ browser,
   await expect(row.getByLabel('Role')).toHaveValue('curator');
   await row.getByRole('button', { name: 'Disable' }).click();
   await expect(row.getByText('Disabled', { exact: true })).toBeVisible();
-  await shot(page, info, '1-people-laptop');
+  await snap(page, info, '1-people-laptop');
   await row.getByRole('button', { name: 'Enable' }).click();
   await expect(row.getByText('Disabled', { exact: true })).toHaveCount(0);
   await row.getByRole('button', { name: 'Delete…' }).click();
@@ -49,5 +48,5 @@ test('People changes a role, disables and deletes an account', async ({ browser,
 test('People on a phone', async ({ browser, studio }, info) => {
   const page = await people(browser, studio.origin, SIZES.phone);
   await expect(page.getByLabel('Admin page')).toHaveValue('people');
-  await shot(page, info, '2-people-phone');
+  await snap(page, info, '2-people-phone');
 });

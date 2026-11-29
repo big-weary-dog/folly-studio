@@ -1,9 +1,8 @@
 // npm run smoke, too: the Account page (spec/http "Your account"), from the user menu on a laptop and a phone: a new
-// password, then the account deleted with its looks, back on sign-in. Screenshots land in the test's output folder.
-import { SIZES } from './sizes.js';
-import { expect, test } from './studio.js';
+// password, then the account deleted with its looks, back on sign-in.
+import { expect, SIZES, shot, test } from './studio.js';
 
-const shot = (page, info, step) => page.screenshot({ path: info.outputPath(`${step}.png`), fullPage: true });
+const snap = (page, info, step) => shot(page, info)(step, { fullPage: true });
 
 /** Signs `name` up on a fresh page of `options`' size, with two looks, one shared; opens Account from the menu. */
 async function account(browser, origin, name, options) {
@@ -28,7 +27,7 @@ async function account(browser, origin, name, options) {
 
 test('Account changes the password, and deletes the account with the password', async ({ browser, studio }, info) => {
   const page = await account(browser, studio.origin, 'acct-laptop', SIZES.laptop);
-  await shot(page, info, '1-account-laptop');
+  await snap(page, info, '1-account-laptop');
   const pass = page.locator('form', { has: page.getByRole('heading', { name: 'Change password' }) });
   await pass.getByLabel('Current password').fill('wrong one');
   await pass.getByLabel('New password').fill('battery staple');
@@ -40,15 +39,15 @@ test('Account changes the password, and deletes the account with the password', 
 
   const del = page.locator('form', { has: page.getByRole('heading', { name: 'Delete account' }) });
   await del.getByLabel('Your password').fill('battery staple');
-  await shot(page, info, '2-delete-laptop');
+  await snap(page, info, '2-delete-laptop');
   await del.getByRole('button', { name: 'Delete account' }).click();
   await expect(page).toHaveURL(/\/login$/);
   await page.getByRole('button', { name: 'Sign up' }).click();
   await expect(page.getByText('a forgotten password cannot be reset')).toBeVisible();
-  await shot(page, info, '3-signup-laptop');
+  await snap(page, info, '3-signup-laptop');
 });
 
 test('Account on a phone', async ({ browser, studio }, info) => {
   const page = await account(browser, studio.origin, 'acct-phone', SIZES.phone);
-  await shot(page, info, '4-account-phone');
+  await snap(page, info, '4-account-phone');
 });

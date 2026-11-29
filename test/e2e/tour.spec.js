@@ -1,19 +1,14 @@
 // npm run smoke, too: the tutorial (spec/studio "Tutorial"), Getting around on Rose and arches played by its steps' own
 // controls at a laptop's size and a shorter window. Each step's control is ringed inside the window (scrolled into view
 // in whatever panel scrolls), its goal is not already met when it opens, and the card keeps off the preview. A new
-// account's first visit starts it at step 1 and marks it seen; on a phone nothing opens and nothing is marked. With
-// TOUR_SHOTS set to a folder, each step's screenshot (at 1366 × 768) goes there.
-import path from 'node:path';
-
-import { SIZES } from './sizes.js';
-import { blankStudio, expect, signIn, signup, test } from './studio.js';
+// account's first visit starts it at step 1 and marks it seen; on a phone nothing opens and nothing is marked. Each
+// step's screenshot is taken at 1366 × 768.
+import { blankStudio, expect, SIZES, shot, signupIn, test } from './studio.js';
 
 test.use({ tourWelcome: true });
 
-/** A new account's cookie on the page's context. */
-async function signedIn(page, { origin }, name) {
-  await signIn(page.context(), origin, await signup(origin, name));
-}
+/** A new account, signed in on the page's context. */
+const signedIn = (page, { origin }, name) => signupIn(page.request, origin, name);
 
 /** How far (px) the ring is from round the step's control (the last of `names` on screen, as the tour picks it), or
  * 999 when that control is not wholly inside the window and every panel that clips it. */
@@ -49,7 +44,7 @@ const cardOnPreview = (page) => page.evaluate(() => {
 
 /** The open step's card and what a path's test does with it. */
 function steps(page, info, { shots = true } = {}) {
-  const card = page.locator('.tour-card');
+  const card = page.locator('.tour-card'), snap = shot(page, info);
   let now = '';
   const t = {
     card,
@@ -58,7 +53,8 @@ function steps(page, info, { shots = true } = {}) {
     open: async (s) => {
       await t.title(s);
       now = s;
-      await page.waitForTimeout(400);   // the step's first check has run
+      // The ring has landed on the step's control, so the Studio is set up and the step's first check has run.
+      await expect(page.locator('.tour-ring:not(.slide)')).toBeVisible();
       await expect(card, `"${s}" is not done before anything changes`).not.toHaveClass(/done/);
     },
     // Under SwiftShader load, even one geometry read can take over 3 s; keep the same alignment and clipping checks.
@@ -72,8 +68,7 @@ function steps(page, info, { shots = true } = {}) {
       || el.querySelector('h2')?.textContent !== s, now), { message: `"${now}" is done` }).toBe(true),
     next: () => card.getByRole('button', { name: /^(Next|Finish)$/ }).click(),
     at: (name) => page.locator(`[data-tour~="${name}"]`),
-    shot: (name) => (shots ? page.screenshot({ timeout: 60_000, path: process.env.TOUR_SHOTS
-      ? path.join(process.env.TOUR_SHOTS, `${name}.png`) : info.outputPath(`${name}.png`) }) : undefined),
+    shot: (name) => (shots ? snap(name) : undefined),
   };
   return t;
 }
@@ -94,9 +89,8 @@ for (const height of [768, 660]) {
     test.use({ viewport: { width: 1366, height } });
     const shots = height === 768;
 
-    test('Getting around: starts by itself, each step by its control', async ({ page, studio }, info) => {
-      const errors = [];
-      page.on('pageerror', (e) => errors.push(String(e)));
+    test('Getting around: starts by itself, each step by its control', async ({ page, studio, errors }, info) => {
+      const seen = errors(page);
       const s = steps(page, info, { shots }), { ring, open, at, shot, offPreview } = s;
       await signedIn(page, studio, `first-look-${height}`);
       await page.goto(`${studio.origin}/`);
@@ -151,7 +145,7 @@ for (const height of [768, 660]) {
       await expect(page.locator('#tour')).toHaveCount(0);
       const me = await page.evaluate(() => fetch('/api/me').then((r) => r.json()));
       expect(me.user.tour).toEqual({ seen: true });
-      expect(errors).toEqual([]);
+      expect(seen).toEqual([]);
     });
 
   });
@@ -199,7 +193,7 @@ test.describe('phone, 390 × 844', () => {
     await expect(page.locator('.studio')).toBeVisible({ timeout: 30_000 });
     await page.waitForLoadState('networkidle');   // the tutorial, had it opened, has loaded its chunk
     await expect(page.locator('#tour')).toHaveCount(0);
-    await page.screenshot({ path: info.outputPath('closed.png') });
+    await shot(page, info)('closed');
     const me = await page.evaluate(() => fetch('/api/me').then((r) => r.json()));
     expect(me.user.tour).toBeUndefined();
   });

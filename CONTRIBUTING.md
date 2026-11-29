@@ -123,8 +123,13 @@ was run. three is not a devDependency on purpose: it would add 31 MB to every `n
 the relay's own install and minutes of Mirage on software GL, and so runs by hand, not in `check`. It refuses to start
 while anything sends sACN to port 5568 (a player left running would play over its frames), and names what does.
 
+`smoke` runs every spec but the perf checks' and Mirage's. The specs share `test/e2e/studio.js`: the laptop and
+phone sizes, an `errors` fixture that collects a page's errors, and helpers that sign up, call the API, open a look
+and take screenshots; a preview waited on is polled (`drawn.js`, `expect.poll`), never a fixed wait.
+
 Each run writes its screenshots and traces to a folder of its own (`STUDIO_PW_OUT`, else a new
-`folly-studio-playwright-<pid>-*` in the temp folder), so runs side by side never share files. The helpers a check
+`folly-studio-playwright-<pid>-*` in the temp folder), so runs side by side never share files. With `STUDIO_SHOTS`
+set to a folder, the screenshots go there instead, in a folder per test. The helpers a check
 starts (`e2e`'s static server, relay and player) stay in the run's process group, so Ctrl-C reaches them, and are
 stopped in `afterAll`; each carries its worker's pid in its environment, and before and after every run
 `test/e2e/procs.mjs` kills those whose worker has gone and removes the folders of runs that have ended.
@@ -211,7 +216,7 @@ Everything installation-specific is one file, the rig `STUDIO_RIG` picks (SPEC "
 | `tools/` | `build_rig.py` (+ `pixel_rows.py`: the LEDs and their channels; `cog_rig.py`: City of Gods; `rig_render.py`: what Mirage draws), `check_channels.py` (the rigs against lighting's xLights and Falcon), `build_power.py` (the rose's expansion), `data/` (Studio's own show data: CONTRIBUTING "Show data"), `build_palettes.py` (data), `sacn-play.ts`, `budgets.ts` (the checks oxlint lacks, with line budgets in `budgets.json`; oxlint's rules are `.oxlintrc.jsonc` at the root), `backup.ts`, `seed-dev.ts` (a dev studio's data from the public one's), `rewrite-looks.ts` (stored looks in the current shape, once), `frames-bench.ts` (brotli quality against encode time, and each look's render time), `output-bytes.ts` (each look of `bench-looks.ts`, its LED bytes hashed into `test/fixtures/output-bytes.json`, which `test/output-bytes-<rig>.test.ts` hold the engine to: re-record only for intentional pattern, rig or output-default changes), `composite-bench.ts` (a chain's cost per frame flat, as composites and with attached modules, both rigs), `bake-bench.ts` (a bake's time in the real render box: `npm run bake-bench`), `reports.ts` (F8 bug reports on this machine: `list`, `get <id>`) |
 | `SPEC.md`, `spec/` | The contract: its ground rules and index; an area file each (`test/spec-*.test.ts` hold the routes, the core's exports and every doc link and section reference to them) |
 | `README.md`, `docs/` | What it is; `docs/DESIGN.md`, why it is built so, its limits and roadmap (its screenshots in `docs/screenshots/`); `docs/HOSTING.md`, hosting at home; `docs/LIGHT.md`, calibrating the light |
-| `test/` | Vitest suites (`vitest.config.js`; `skip-reporter.js` lists skips and why); `fixtures/`, the shared harness (`app.js`: a server on port 0, a JSON client, a signed-up account; `server.js`: its fixture folders; `box.js`: stand-in render boxes; `quiet.js`: a silent log; `patterns.js`: the library's index and code; `build.js`: a fresh build of the app for the tests that serve it); `e2e/`: the Playwright Test browser checks (`smoke`, `perf`, `e2e`; `studio.js`: the server fixture and signing up and in; `sizes.js`: the laptop and phone) |
+| `test/` | Vitest suites (`vitest.config.js`; `skip-reporter.js` lists skips and why); `fixtures/`, the shared harness (`app.js`: a server on port 0, a JSON client, a signed-up account; `server.js`: its fixture folders; `box.js`: stand-in render boxes; `quiet.js`: a silent log; `patterns.js`: the library's index and code; `build.js`: a fresh build of the app for the tests that serve it); `e2e/`: the Playwright Test browser checks (`smoke`, `perf`, `e2e`; `studio.js`: the server fixture, the laptop and phone, and signing up, opening a look and taking screenshots) |
 | `dist/` | What `npm run build` makes; not committed |
 
 Browser code imports only from `public/`, `core/` and packages; the core, which the browser runs too, only from
