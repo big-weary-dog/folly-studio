@@ -127,9 +127,11 @@ export async function openLook(page, studio, user, body) {
 }
 
 /** A screenshot taker for `page`: `(name, options, of = page)` saves `<prefix><name>.png` of the page or a locator in
- * STUDIO_SHOTS/<spec> when that is set, else in the test's output folder; `options` are screenshot()'s. */
+ * the test's output folder, or in a folder of the same name (one per test) under STUDIO_SHOTS when that is set;
+ * `options` are screenshot()'s. */
 export function shot(page, info, prefix = '') {
-  const dir = process.env.STUDIO_SHOTS && path.join(process.env.STUDIO_SHOTS, path.basename(info.file, '.spec.js'));
+  const dir = process.env.STUDIO_SHOTS
+    && path.join(process.env.STUDIO_SHOTS, path.relative(info.project.outputDir, info.outputDir));
   return async (name, options = {}, of = page) => {
     const file = `${prefix}${name}.png`;
     if (dir) await mkdir(dir, { recursive: true });
