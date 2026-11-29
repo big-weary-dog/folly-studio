@@ -40,6 +40,8 @@ for (const width of [360, 390, 430]) {
     await page.locator('#nav-toggle').click();
     await expect(page.getByRole('textbox', { name: 'Look title', exact: true })).toBeHidden();
     await page.locator('.phone-look-menu').click();
+    const right = () => page.locator('.phone-look-details').evaluate((el) => el.getBoundingClientRect().right);
+    await expect.poll(right).toBeLessThanOrEqual(width);     // on screen, at 360 px too
     await page.getByRole('textbox', { name: 'Look title', exact: true }).fill('Phone performance renamed');
     await expect(page.getByRole('button', { name: 'History', exact: true })).toBeVisible();
     await page.locator('.phone-look-menu').click();

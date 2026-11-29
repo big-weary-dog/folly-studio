@@ -126,8 +126,8 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline-offs
 .dialog-text { color: var(--text-2); }
 .dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 6px; }
 /* A menu is a popover (js/ui/studio/menu.ts) placed under its button. */
-.menu { position: fixed; inset: auto; margin: 0; min-width: 210px; padding: 4px; flex-direction: column; color: inherit;
-  box-shadow: var(--bevel), var(--shadow); }
+.menu { position: fixed; inset: auto; margin: 0; min-width: 210px; max-width: calc(100vw - 16px); padding: 4px;
+  flex-direction: column; color: inherit; box-shadow: var(--bevel), var(--shadow); }
 .menu:popover-open { display: flex; }
 .menu [role=menuitem] { padding: 9px 12px; text-align: left; font-size: 14px; color: inherit; background: none;
   border: 0; cursor: pointer; }

@@ -54,8 +54,7 @@ for (const [name, device] of Object.entries(SIZES)) {
 
       await test.step('the Studio, in the Playa view, with the sandbox running', async () => {
         await expect(page.locator('.leds-btn')).toHaveAttribute('aria-pressed', 'false', { timeout: 30_000 });
-        await expect(page.locator('.viewer-msg:not(.flash-banner)')).toHaveAttribute('hidden', '',
-          { timeout: 30_000 });
+        await expect(page.locator('.viewer-msg').first()).toHaveAttribute('hidden', '', { timeout: 30_000 });
         // Frames come, so the worker compiles patterns. At the app's origin it reaches nothing: code that escapes the
         // compiler's scope finds no storage, network or other contexts, and its CSP refuses import().
         const worker = page.workers().find((w) => /\/assets\/sandbox-worker-[\w-]+\.js$/.test(w.url()));

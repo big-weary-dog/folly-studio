@@ -54,8 +54,7 @@ async function watchBoxes(page) {
 
 /** Opens the Timeline dock and plays. */
 async function playWithTimeline(page) {
-  await expect(page.locator('.viewer-msg:not(.flash-banner)'), 'the engine ready')
-    .toHaveAttribute('hidden', '', { timeout: 30_000 });
+  await expect(page.locator('.viewer-msg').first()).toHaveAttribute('hidden', '', { timeout: 30_000 });   // ready
   await page.locator('.dock-tab', { hasText: 'Timeline' }).click();
   await expect(page.locator('.tl-rows:visible').first()).toBeVisible();
   const play = page.locator('.tp-play').first();
