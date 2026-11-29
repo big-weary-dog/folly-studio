@@ -222,7 +222,7 @@ async function measure(browser, origin, cookie, lookId, run, rate) {
   await page.waitForTimeout(SECONDS * 1000);
   const p = await page.evaluate(() => window.perfProbe);
   const stats = await page.locator('.tp-stats').textContent();
-  const heavy = await page.locator('.layer-heavy:not([hidden])').count();
+  const heavy = await page.locator('.layer-name[title*="Heavy:"]').count();
   const leds = await page.locator('.view-modes .leds-btn').first().getAttribute('aria-pressed');
   const mode = leds === 'true' ? 'points' : 'playa';
   const title = await page.locator('.view-modes .quality-btn').first().getAttribute('title');

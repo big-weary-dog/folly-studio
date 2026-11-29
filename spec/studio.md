@@ -9,10 +9,8 @@ what the Studio saves the API accepts.
   settings; a drawer as Modulate's): a tree that ticks a group with every group under it and stores the outermost
   ticked ones; a parent with some of its subgroups ticked shows partly ticked, and one with all of them ticked is
   ticked itself. While it is open the 3D view shows where the layer plays (and the group pointed at) as it is, and
-  every other LED at a fixed 2 %, the unlit rig still faint. Add a layer picks the new layer's groups the same way, in
-  the same tree beside its list (on a phone, behind its "Plays on" button): it starts on the rig's root, the audition
-  plays on the groups ticked, the view focuses them, and the layer (each of a preset's layers) is added on them;
-  closing the picker forgets them.
+  every other LED at a fixed 2 %, the unlit rig still faint. A new layer (each of a preset's layers) plays where the
+  selected layer plays, or on the whole rig when none is selected; its own drawer changes that after.
 - **Timeline** (`ui/timeline/`): docked under the 3D view beside Look on a wide screen (drag, trim, fade, zoom,
   snap to ¼ s or beats), unavailable on phone. Its edits (`ui/timeline/model.ts`,
   pure) keep SPEC "Timeline". Under the layers, a lane per modulator (`ui/timeline/mods.tsx`): its
@@ -40,10 +38,17 @@ what the Studio saves the API accepts.
 - **Composition** (`ui/chain/chain.tsx`, `ui/params/params.tsx`, `ui/shelf/shelf.tsx`, `ui/globals/look-globals.tsx`): the selected layer's
   module chain (a line a module: kind badge, the library's name, a source's blend or a filter's
   input, enable, delete; wide, the selected one's settings open under it,
-  a click on it closing or opening them, ▾ ▸), the pickers (Add a module: tabs Sources, Warps, Filters; Add a layer: Sources,
-  one source, and Presets; only the library's modules, never a blank one, beside the groups the new layer plays on;
-  one-line rows by category with a filter, the tab remembered for the session, each row auditioned in the 3D view;
-  module auditions use the same chain insertion as Add), the
+  a click on it closing or opening them, ▾ ▸; only the selected module's reaches show), the pickers (Add a module: tabs
+  Sources, Warps, Filters; Add a layer: Sources, one source, and Presets; only the library's modules, never a blank one;
+  one-line rows by category with a filter, the tab remembered for the session; module auditions use the same chain
+  insertion as Add). A row auditions in the 3D view while pointed at or focused; on touch the first tap auditions it
+  and the second picks it. A library module's kind badge opens Replace a module on its kind's tab: the pick takes
+  its place, keeping its id, blend, input, attachment, enable and params (the new one reads those it declares by
+  the same names). A layer's row
+  holds its grip, M, S, its name (its state, and a heavy layer's cost, in its title; a double-click renames it), its
+  blend and level, and where it plays. Layers, modules and sub-layers share one Blend list (Over, Add, Max, Multiply;
+  Under too for a module or sub-layer), where a module or sub-layer left unset reads as its default, Over for the
+  first and Add after. The
   params on the selected module (each number param can be modulated), and a Look panel of globals, the palette
   (its theme line under the menu; each swatch titled by its slot, `body2 · #fd7f40`), its modulators and its faders
   (macros without a mod; `ui/globals/look-mods.tsx`), with + Macro on laptop. A modulator is a card:

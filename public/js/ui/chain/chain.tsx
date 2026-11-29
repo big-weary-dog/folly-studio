@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import type { Module } from '../../../../shared/schemas/look.ts';
 import { standardTitle } from '../../../../shared/standard-modules.ts';
-import { flatModules } from '../../../../core/tree.ts';
+import { flatModules, mapEvery } from '../../../../core/tree.ts';
 import { Field, loadFailed, toast } from '../kit.tsx';
 import { moduleFromLibrary } from '../studio/model.ts';
 import { ChainList, isLone, SubWhere, type TreeCtx } from './tree.tsx';
@@ -23,20 +23,13 @@ const MAX_MODULES = 8;
 type Props = { st: Studio; pv: Preview };
 
 export function ChainPane({ st, pv }: Props) {
-  const l = st.selected.value, narrow = st.narrow.value;
+  const narrow = st.narrow.value;
   const [choosing, setChoosing] = useState(false);
   return (
     <section class="pane pane-params" data-pane="params" aria-label="Layer settings">
       <div class="pane-head"><h2 class="pane-title"><SideFold st={st} panel="params" /></h2>
         <SideExpand st={st} panel="params" /></div>
       <div class="pane-body params-wrap">
-        <Field label="Layer name">{(id) => <input type="text" id={id} class="layer-title-input" maxlength={80}
-          spellcheck={false} value={l?.title ?? ''} disabled={!l} onInput={(e) => {
-            const title = e.currentTarget.value;
-            if (l) st.editLayer(l.id, () => ({ title }));
-          }} onBlur={() => {
-            if (l && !st.selected.peek()?.title.trim()) st.editLayer(l.id, () => ({ title: 'Layer' }));
-          }} />}</Field>
         <PlaysOn st={st} />
         {narrow && <button class="btn phone-module-picker" type="button" aria-expanded={choosing}
           onClick={() => setChoosing(!choosing)}><span>Module: {st.module.value
@@ -59,6 +52,10 @@ function ModuleSettings({ st }: { st: Studio }) {
     <ParamsPanel st={st} />
   </>;
 }
+
+/** mods with module `id` made the library's `m`, keeping its id, blend, input, attachment, enable and params. */
+const swap = (mods: Module[], id: string, m: Module) => mapEvery(mods, (x) => (x.id !== id ? x
+  : { ...x, title: m.title, ref: m.ref, code: m.code }));
 
 const KEEP_ONE = 'A layer keeps at least one module and a composite one source (four at most), a composite cannot '
   + 'go inside itself, and only a warp or filter attaches to a module.';
@@ -128,11 +125,13 @@ function Chain({ st, pv }: Props) {
     land(id, key);
     requestAnimationFrame(() => (rowOf(id)?.querySelector('.chain-name') as HTMLElement)?.focus());
   };
-  const shelf = (onPick: (e: Entry) => void, comp?: string) => import('../shelf/shelf.tsx')
-    .then(({ openShelf }) => openShelf({
-      mode: 'module', library: st.data.library, onPick, sourcesOnly: !!comp,
-      audition: { pv, layer: l || undefined, insert: comp ? (list, m) => addSub(list, comp, m) : insert } }))
-    .catch(loadFailed);
+  /** The module shelf: Add a module, + Source in composite `comp` (sources only), or replacing module `was`. */
+  const shelf = (onPick: (e: Entry) => void, { comp, was }: { comp?: string; was?: Module } = {}) =>
+    import('../shelf/shelf.tsx').then(({ openShelf }) => openShelf({
+      mode: 'module', library: st.data.library, onPick, only: comp ? 'source' : was?.kind, replacing: !!was,
+      audition: { pv, layer: l || undefined, insert: was ? (list, m) => swap(list, was.id, m)
+        : comp ? (list, m) => addSub(list, comp, m) : insert } }))
+      .catch(loadFailed);
   // Clicking the selected row toggles its settings until another module is picked.
   const [shut, setShut] = useState<{ layer: string; picked: object } | null>(null);
   const open = !st.narrow.value && !(shut && shut.layer === l?.id && shut.picked === st.picked.value);
@@ -153,6 +152,11 @@ function Chain({ st, pv }: Props) {
   };
   const ctx: TreeCtx = { st, layerId: l?.id ?? '', mods, drag, sel, settingsOpen: open,
     settings: () => <ModuleSettings st={st} />, click, remove, nudge,
+    replace: (was) => void shelf((entry) => {
+      if (entry.kind !== was.kind) return;
+      setMods((list) => swap(list, was.id, moduleFromLibrary(entry)));
+      st.pickModule(was.id);
+    }, { was }),
     isOpen: (id) => !closed.has(id),
     toggle: (id) => {
       const next = new Set(closed);
@@ -167,7 +171,7 @@ function Chain({ st, pv }: Props) {
       const m = moduleFromLibrary(entry);
       setMods((list) => addSub(list, comp, m));
       st.pickModule(m.id);
-    }, comp),
+    }, { comp }),
   };
   const group = () => sel && setMods((list) => groupModule(list, sel.id));
   const single = sel?.kind === 'composite' && sel.layers?.length === 1;
@@ -176,13 +180,11 @@ function Chain({ st, pv }: Props) {
       <div class="chain-head"><h3 class="chain-title">Chain</h3>
         <span class="chain-acts">
           <button type="button" class="btn small chain-group wide-only" disabled={!sel || !!sel.on}
-            title={single ? 'Put the composite\'s modules back in its place'
-              : 'Put the selected module in a composite: '
-              + 'sub-layers composited into one source, which the modules below it work on'}
+            title={single ? 'Put the composite\'s modules back in its place' : 'Put the selected module in a composite'}
             onClick={() => (single ? setMods((list) => ungroup(list, sel.id)) : group())}>
             {single ? 'Ungroup' : '⧉ Composite'}</button>
           <button type="button" class="btn small chain-add wide-only" data-tour="chain-add"
-            title="Add a warp, source or filter from the library, after the selected module"
+            title="Add a module after the selected one"
             disabled={!l} onClick={() => shelf(add)}>+ Module</button></span></div>
       <p class="pane-hint" hidden={!!l}>Select a layer to see its modules.</p>
       {l && <div data-tour="chain"><ChainList ctx={ctx} mods={mods} box={null} depth={0} /></div>}
