@@ -59,9 +59,7 @@ export function Auth({ query }: ViewProps) {
           watch it come to life, tune it, and send it to the playa.</p>
         <div class="auth-try">
           <button class={cx('btn primary wide', busy && 'busy')} type="button" disabled={busy} onClick={tryIt}>
-            Try it</button>
-          <p class="field-hint">No account needed: play the looks and change them; your work stays in this browser.
-            Saving needs an account.</p></div>
+            Try it</button></div>
         <form class="auth-form" novalidate aria-describedby={errId} onSubmit={submit}>
           <div class="seg" role="group" aria-label="Log in or sign up">
             {tab('login', 'Log in')}{tab('signup', 'Sign up')}</div>
@@ -70,8 +68,7 @@ export function Auth({ query }: ViewProps) {
             minlength={ACCOUNT.usernameMin} maxlength={ACCOUNT.usernameMax} />}
           </Field>
           <Field label="Password" stack hint={signup && <p class="field-hint">
-            At least {ACCOUNT.passwordMin} characters. There is no email, so a forgotten password cannot be reset.
-            Usernames are public in the gallery.</p>}>
+            There is no email, so a forgotten password cannot be reset. Usernames are public in the gallery.</p>}>
             {(id) => <input id={id} ref={pass} name="password" type="password" required
               minlength={signup ? ACCOUNT.passwordMin : undefined}
               autocomplete={signup ? 'new-password' : 'current-password'} />}</Field>

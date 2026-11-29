@@ -10,6 +10,7 @@ import { can } from '../../../shared/policy.ts';
 import type { User } from '../../../shared/schemas/api.ts';
 import { confirmDialog, cx, toast, Toasts } from './kit.tsx';
 import { canReport, fileBugReport } from './bug-report/bug-report.tsx';
+import { usePhone } from './phone/viewport.ts';
 import { Rose } from './rose.tsx';
 import { openTour, welcomeOnce } from './tour/view.ts';
 import { advanced, HOME, here, leaveGuard, navigate, router, setAdvanced, setTitle, signedIn, user,
@@ -25,7 +26,7 @@ const pages = () => import('./gallery/pages.tsx');
 /** An admin page, under the Admin tabs. */
 const adminTab = (tab: string, load: Route['load']) => () => Promise.all([import('./admin/admin.tsx'), load()])
   .then(([m, Page]) => m.withTabs(Page, tab));
-// /admin opens its first tab; the admin pages' old URLs lead to theirs.
+// /admin opens its first tab (a phone's, Baking); the admin pages' old URLs lead to theirs.
 const MOVED: Record<string, string> = { '/admin': '/admin/light', '/admin/models': '/admin/light',
   '/admin/access': '/admin/light', '/models': '/admin/light', '/access': '/admin/light', '/light': '/admin/light',
   '/reports': '/admin/reports' };
@@ -61,11 +62,11 @@ const ROUTES: Route[] = [
 export const safeNext = (next: string | null) => (next && next.startsWith('/') && !next.startsWith('//')
   && !next.startsWith('/login') ? next : HOME);
 
-/** Where a path leads: a redirect, or a route and its params. */
-export function resolve(path: string, search: string, signedIn: boolean):
+/** Where a path leads, on a `phone` or not: a redirect, or a route and its params. */
+export function resolve(path: string, search: string, signedIn: boolean, phone = false):
   { redirect: string } | { route: Route; params: Record<string, string> } {
   if (path === '/' || path === '') return { redirect: HOME };
-  const moved = MOVED[path.replace(/\/$/, '')];
+  const to = path.replace(/\/$/, ''), moved = phone && to === '/admin' ? '/admin/baking' : MOVED[to];
   if (moved) return { redirect: moved + search };
   for (const route of ROUTES) {
     const m = route.re.exec(path);
@@ -85,7 +86,7 @@ const current = signal<{ route: Route; props: ViewProps; View: ComponentType<Vie
 let renders = 0;
 
 async function show() {
-  const found = resolve(location.pathname, location.search, !!user.value);
+  const found = resolve(location.pathname, location.search, !!user.value, matchMedia('(max-width: 899px)').matches);
   if ('redirect' in found) { history.replaceState(null, '', found.redirect); return show(); }
   const { route, params } = found;
   const token = ++renders;
@@ -155,7 +156,7 @@ function VisitorWayIn({ where }: { where: 'visitor-box' | 'visitor-menu' }) {
 }
 
 function Header({ me, nav }: { me: User | null; nav?: string }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false), phone = usePhone();
   useLayoutEffect(() => {
     if (!open) return undefined;
     const outside = (e: MouseEvent) => { if (!(e.target as Element).closest?.('.app-header')) setOpen(false); };
@@ -186,8 +187,7 @@ function Header({ me, nav }: { me: User | null; nav?: string }) {
         </nav>
         {!me && <VisitorWayIn where="visitor-menu" />}
         {me && <div class="user-box">
-          <span class="user-name">{me.username}</span>
-          <button class="user-menu-btn" id="user-menu-btn" type="button" popovertarget="user-menu"
+          <button class="user-menu-btn" id="user-menu-btn" type="button" popovertarget="user-menu" disabled={phone}
             aria-haspopup="menu" data-tour="user-menu"><span class="user-name">{me.username}</span></button>
           {me.role === 'admin' ? <span class="tag tag-sapphire">Admin</span>
             : me.role === 'curator' ? <span class="tag tag-amber">Curator</span>

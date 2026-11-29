@@ -10,6 +10,8 @@ import { usePhone } from '../phone/viewport.ts';
 
 const TABS = [['light', 'Light'], ['baking', 'Baking'], ['people', 'People'], ['reports', 'Reports'],
   ['stats', 'Stats']];
+/** A phone's: Light and Reports are a laptop's work (their pages there say so). */
+const PHONE_TABS = TABS.filter(([id]) => id !== 'light' && id !== 'reports');
 
 /** The page under the Admin tabs, `tab` lit. */
 export const withTabs = (Page: ComponentType<ViewProps>, tab: string) => (props: ViewProps) => {
@@ -22,7 +24,7 @@ export const withTabs = (Page: ComponentType<ViewProps>, tab: string) => (props:
   return <>
   {phone ? <label class="admin-picker">Admin
     <select aria-label="Admin page" value={tab} onChange={(e) => navigate(`/admin/${e.currentTarget.value}`)}>
-      {TABS.map(([id, text]) => <option value={id}>{text}</option>)}
+      {PHONE_TABS.map(([id, text]) => <option value={id}>{text}</option>)}
     </select>
   </label> : <nav class="seg admin-tabs" aria-label="Admin">
     {TABS.map(([id, text]) => <a class="seg-btn" data-tab={id} href={`/admin/${id}`}

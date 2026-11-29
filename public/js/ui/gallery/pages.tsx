@@ -16,6 +16,7 @@ import { cx, jewelGradient, timeAgo } from '../kit.tsx';
 import { approvedOnly as kept } from './look-file.ts';
 import { LookFiles } from './look-files.tsx';
 import { Hide, ReportLook } from './moderate.tsx';
+import { canReport } from '../bug-report/bug-report.tsx';
 import { PhoneDisclosure } from '../phone/disclosure.tsx';
 
 
@@ -27,6 +28,7 @@ export function Looks({ scope }: ViewProps) {
   const [looks, setLooks] = useState<Listed[] | null>(null), [error, setError] = useState('');
   const [q, setQ] = useState(''), [loads, setLoads] = useState(0);
   const curator = can(user.value, 'curate'), [approvedOnly, setApprovedOnly] = useState(true);
+  const member = !!user.value && !user.value.guest;
   useEffect(() => {
     setTitle(gallery ? 'Gallery' : 'My looks');
     let alive = true;
@@ -47,6 +49,7 @@ export function Looks({ scope }: ViewProps) {
     || `${l.title} ${l.summary || ''} ${l.ownerName || ''}`.toLowerCase().includes(words)));
   const empty = error ? <p class="form-error">{error}</p> : looks?.length
     ? <p>{gallery && approvedOnly ? 'No approved looks match.' : 'No looks match that search.'}</p>
+    : gallery && !member ? <p>Nothing here yet.</p>
     : gallery ? <p>Nothing in the gallery yet. Open one of your looks in the Studio and switch on “Share to gallery”;
       it shows here once a curator approves it.</p>
     : <p>No saved looks yet. Pick one in the <a href="/gallery">Gallery</a>: change it, and Save makes it yours.
@@ -55,9 +58,8 @@ export function Looks({ scope }: ViewProps) {
     <div class="page looks-page">
       <div class="section-head page-head">
         <div><h1 class="page-title">{gallery ? 'Gallery' : 'My looks'}</h1>
-          <p class="lede">{gallery ? 'Looks people have shared. Open one to watch it; edit it and Save makes it your '
-            + 'own copy.' : 'Everything you have saved. Share one to put it in the gallery once a curator approves '
-            + 'it.'}</p>
+          <p class="lede">{gallery ? 'Looks people have shared. Open one to watch it.'
+            : 'Everything you have saved. Share one to put it in the gallery once a curator approves it.'}</p>
           {waiting > 0 && <p class="pane-hint">{`${waiting} shared look${waiting === 1 ? ' waits' : 's wait'} for `
             + `review${approvedOnly ? ': switch Approved off to see them' : ''}.`}</p>}</div>
         <div class="head-actions">
@@ -82,17 +84,18 @@ function Card({ look, gallery, remove, changed }: {
   look: Listed; gallery: boolean; remove: (l: Listed) => void; changed: (patch: Partial<Listed>) => void;
 }) {
   const reviewed = look.reviewed, moderate = gallery && can(user.value, 'review', look);
-  const reportable = gallery && look.owner !== user.value?.id, deletable = mayDelete(user.value, look, gallery);
+  const reportable = gallery && canReport(user.value) && look.owner !== user.value?.id;
+  const deletable = mayDelete(user.value, look, gallery);
   const n = look.layerCount ?? 0, href = studioHref(look.id);
   return (
     <li class="card">
-      <div class={cx('card-art', look.preview && 'has-preview')} aria-hidden="true"
+      <a class={cx('card-art', look.preview && 'has-preview')} href={href} tabIndex={-1} aria-hidden="true"
         style={{ '--art': jewelGradient(look.id + look.title) }}>
         {look.preview && <picture>
           <source media="(prefers-reduced-motion: reduce)" srcset={`${previewHref(look)}-still.webp`} />
           <img src={`${previewHref(look)}.webp`} alt="" loading="lazy" decoding="async" />
         </picture>}
-      </div>
+      </a>
       <div class="card-body">
         <h2 class="card-title"><a href={href}>{look.title || 'Untitled look'}</a></h2>
         {look.summary && <p class="card-summary">{look.summary}</p>}
@@ -107,14 +110,12 @@ function Card({ look, gallery, remove, changed }: {
           {look.hidden && (!gallery || moderate) && <span class="tag tag-amber">Hidden</span>}
         </div>
       </div>
-      <div class="card-actions"><a class="btn small" href={href}>Open</a>
-        {(moderate || reportable || deletable) && <PhoneDisclosure label="Actions">
+      {(moderate || reportable || deletable) && <div class="card-actions"><PhoneDisclosure label="Actions">
         {moderate && !reviewed && <Approve look={look} approved={() => changed({ reviewed: true })} />}
         {moderate && <Hide look={look} changed={(hidden) => changed({ hidden })} />}
         {reportable && <ReportLook look={look} />}
         {deletable && <button class="btn small ghost danger-text" type="button"
           aria-label={`Delete ${look.title}`} onClick={() => remove(look)}>Delete</button>}
-        </PhoneDisclosure>}
-      </div>
+        </PhoneDisclosure></div>}
     </li>);
 }

@@ -114,7 +114,7 @@ for (const width of [390, 1366]) {
     if (width < 600) return;
 
     // Check & bake on someone else's look, with edits here: it bakes and reviews the look as shared, never a copy.
-    await card('Breathe').getByRole('link', { name: 'Open' }).click();
+    await card('Breathe').getByRole('link', { name: 'Breathe' }).click();
     await page.getByRole('textbox', { name: 'Look title' }).selectText();
     await page.keyboard.type('Breathe, edited');
     await page.getByRole('button', { name: 'Export' }).click();
