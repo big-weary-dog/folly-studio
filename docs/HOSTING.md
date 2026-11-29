@@ -380,8 +380,11 @@ Looks stored by an older Studio still hold their modules' code, old globals and 
 `upgrade()`; the server reads them as they play now. `tools/rewrite-looks.ts` writes each look and version in the
 current shape once: the old globals gone (energy a macro where it plays), params through `upgrade()`, and the hash of
 the code each was saved with kept before the code is dropped, and a layer's `soften` a trailing `blur` module (the core
-reads no `soften`, so until the rewrite such a layer plays sharp: run it before starting a server of this code). What
-plays does not change, so a current bake stays current. Only you run it, once per data folder. First see what it would change (it writes nothing):
+reads no `soften`, so until the rewrite such a layer plays sharp: run it before starting a server of this code), and a
+`mask` by region a `petal-mask` of the same panes (mask has no region mode, so until then it masks nothing). Where
+petals and cells cannot say a region rule (spiral, wedges in some sizes, checker, random) it takes the nearest picks,
+and the dry run names each such look and what it picked. Bar those masks, what plays does not change, so a current
+bake stays current; a look whose mask changed is baked and reviewed again. Only you run it, once per data folder. First see what it would change (it writes nothing):
 `node tools/rewrite-looks.ts --data ~/folly-data`; then stop the server and add `--apply`, which keeps the old file as
 `looks.pre-rewrite-<time>.json`. Running it again changes nothing.
 

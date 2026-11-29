@@ -2,7 +2,7 @@
 // so any warp works over any source: the place fields from the point in the pixel's frame, the LED fields from the
 // layer's LED nearest it (a grid per pixel set, built at prepare for a chain that moves pixels). Looking that LED up
 // is the dear part, so a move only marks the LED fields due; settle() looks it up when something reads them (a module
-// whose code names one, slide(), toward() and region()): a stack of warps pays for one lookup, a bars or a cloud none.
+// whose code names one, slide() and toward()): a stack of warps pays for one lookup, a bars or a cloud none.
 import type { Scene } from './scene.ts';
 
 /** What the contract reads and writes on a pixel (render.ts makePixel). */
@@ -149,8 +149,8 @@ export function settle(q: Q) {
 }
 
 /** Whether module code may read a pixel's LED fields (or attr/is, which read its k): it names one as `.field` or a
- *  string, destructures an object, reads a computed key, or runs another pattern (use). toward() and region() settle
- *  what they read themselves, as slide() does. */
+ *  string, destructures an object, reads a computed key, or runs another pattern (use). toward() settles
+ *  what it reads itself, as slide() does. */
 export const readsLed = (code: string | undefined) => code === undefined
   || /[.'"`](u|i|n|zone|zi|fixture|ring|sector|k|seed|attr|is|part|partUp)\b/.test(code)
   || /\{[^{}]*\}\s*=[^=>]|\(\s*\{|\w\s*\[\s*[A-Za-z_$]|\buse\s*\(/.test(code);

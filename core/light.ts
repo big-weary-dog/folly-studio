@@ -5,7 +5,7 @@
 // else reads `gamma`.
 import type { Scene } from './scene.ts';
 import { tagMask } from './scene.ts';
-import { isNum } from './stdlib.ts';
+import { isNum, luma } from './stdlib.ts';
 
 /** The light settings' defaults: each used wherever the stored settings (<STUDIO_DATA>/light.json) leave it
  * out. `controller` records the Falcon's own settings (its port brightness is the electrical
@@ -212,13 +212,10 @@ export function previewChannels(rgb: ArrayLike<number>, light: Light, out: Float
   for (let k = 0, n = out.length / 3; k < n; k++) {
     const g = mask && !mask[k] ? gain * dim : gain, c = 3 * k;
     if (!(g > 0)) { out[c] = out[c + 1] = out[c + 2] = 0; continue; }
-    let r = shownLight(rgb[c], light, b0) * w0, gr = shownLight(rgb[c + 1], light, b1) * w1;
-    let bl = shownLight(rgb[c + 2], light, b2) * w2;
-    if (s !== 1) {
-      const y = 0.2126 * r + 0.7152 * gr + 0.0722 * bl;
-      r = Math.max(0, y + s * (r - y)); gr = Math.max(0, y + s * (gr - y)); bl = Math.max(0, y + s * (bl - y));
-    }
-    out[c] = r * g; out[c + 1] = gr * g; out[c + 2] = bl * g;
+    out[c] = shownLight(rgb[c], light, b0) * w0; out[c + 1] = shownLight(rgb[c + 1], light, b1) * w1;
+    out[c + 2] = shownLight(rgb[c + 2], light, b2) * w2;
+    const y = s !== 1 ? luma(out, c) : 0;
+    for (let i = c; i < c + 3; i++) out[i] = (s !== 1 ? Math.max(0, y + s * (out[i] - y)) : out[i]) * g;
   }
   return out;
 }
