@@ -2,7 +2,6 @@
 // small plain data (kept only as `boxStats`, labelled untrusted), its frames checked by src/frames.ts.
 // `ok` and `analysis` come from our own checks. Nothing here runs look code.
 
-import { createHash } from 'node:crypto';
 import { constants as FS, promises as fs } from 'node:fs';
 import path from 'node:path';
 
@@ -12,19 +11,22 @@ import type { Bake, FlashSettings } from '../shared/schemas/api.ts';
 import type { Rig } from '../shared/schemas/rig.ts';
 import { stamp } from './clock.ts';
 import { type Config, configOf } from './config.ts';
-import { analyzeFrames, DEFAULT_MAX_BYTES, flickerReason, flickerWarning, FseqError, parseFseq } from './frames.ts';
+import {
+  analyzeFrames, CONTROL, DEFAULT_MAX_BYTES, flickerReason, flickerWarning, FseqError, parseFseq,
+} from './frames.ts';
 import { inflateBlock } from './fseq-codec.ts';
+import { sha256 } from './hash.ts';
 
-// oxlint-disable-next-line no-control-regex -- control characters are what it strips from a box's strings
-export const CONTROL = /[\u0000-\u001f\u007f]/g;
 const BAD_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
-/** An error whose `reason` is safe to show to people. */
+/** An error whose `reason` is safe to show to people; `status`, its HTTP status (503 when unset). */
 export class BakeError extends Error {
   name = 'BakeError'; reason: string; status?: number; boxStats?: Bake['boxStats'];
-  constructor(reason: string, detail?: string) {
+  constructor(reason: string, { detail, status, boxStats }: { detail?: string, status?: number,
+    boxStats?: Bake['boxStats'] } = {}) {
     super(detail ? `${reason} (${detail})` : reason);
     this.reason = reason;
+    Object.assign(this, { status, boxStats });
   }
 }
 
@@ -43,7 +45,7 @@ export async function readUntrusted(file: string, { maxBytes, within }: { maxByt
   } catch (err) {
     const { code } = err as NodeJS.ErrnoException;
     const why: Record<string, string> = { ENOENT: 'is missing', ELOOP: 'is a symlink' };
-    throw new BakeError(`${name} ${why[code!] || 'cannot be opened'}`, code);
+    throw new BakeError(`${name} ${why[code!] || 'cannot be opened'}`, { detail: code });
   }
   try {
     const st = await fh.stat();
@@ -97,10 +99,10 @@ export function flashSettings(c: Config = configOf()): FlashSettings {
  * fails `ok` (unless the check is off: then it is only a warning); flashing on small regions only sets `warning`.
  * `light`: the light settings the LEDs' light is measured by (the stored ones; LIGHT by default).
  */
-export function checkFrames(bytes: Uint8Array, { source, rig, maxBytes = DEFAULT_MAX_BYTES, boxStats,
-  flash = flashSettings(), light, seconds }: { source: Bake['source'], rig: Rig, maxBytes?: number, seconds?: number,
-  boxStats?: Bake['boxStats'], flash?: FlashSettings, light?: Light }) {
-  const bake: Bake = { source, status: 'done', ok: false, checkedAt: stamp() };
+export function checkFrames(bytes: Uint8Array, { rig, maxBytes = DEFAULT_MAX_BYTES, boxStats, flash = flashSettings(),
+  light, seconds }: { rig: Rig, maxBytes?: number, seconds?: number, boxStats?: Bake['boxStats'],
+  flash?: FlashSettings, light?: Light }) {
+  const bake: Bake = { source: 'render-box', status: 'done', ok: false, checkedAt: stamp() };
   if (boxStats) bake.boxStats = boxStats;
   let analysis;
   try {
@@ -128,7 +130,7 @@ export function checkFrames(bytes: Uint8Array, { source, rig, maxBytes = DEFAULT
   if (Array.isArray(reported?.layers) && reported.layers.some((l) => Number(l?.errorFrames) > 0)) {
     return { bake: { ...bake, status: 'failed' as const, reason: 'A layer failed while rendering frames.' } };
   }
-  bake.frames = { bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') };
+  bake.frames = { bytes: bytes.length, sha256: sha256(bytes) };
   bake.ok = analysis.flicker.ok || !flash.check;
   if (!analysis.flicker.ok) bake[bake.ok ? 'warning' : 'reason'] = flickerReason(analysis);
   const warning = [bake.warning, flickerWarning(analysis)].filter(Boolean).join(' ');
@@ -137,6 +139,6 @@ export function checkFrames(bytes: Uint8Array, { source, rig, maxBytes = DEFAULT
 }
 
 /** A bake record for a box that left no usable frames. */
-export function failedBake(source: Bake['source'], reason: string, extra: Partial<Bake> = {}): Bake {
-  return { source, status: 'failed', ok: false, checkedAt: stamp(), reason, ...extra };
+export function failedBake(reason: string, extra: Partial<Bake> = {}): Bake {
+  return { source: 'render-box', status: 'failed', ok: false, checkedAt: stamp(), reason, ...extra };
 }

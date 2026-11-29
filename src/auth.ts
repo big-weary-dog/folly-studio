@@ -3,13 +3,14 @@
 // is made again at the current cost on its next successful login. Sessions: 32 random bytes in the `studio_session`
 // cookie for 30 days; the store only sees sha256(token), the session's id. At most HASH_SLOTS hashes run at once
 // (each takes 128 MiB) and HASH_QUEUE wait: past that, signup and login answer 429 rather than exhaust memory.
-import { createHash, randomBytes, scrypt as scryptCb, type ScryptOptions, timingSafeEqual } from 'node:crypto';
+import { randomBytes, scrypt as scryptCb, type ScryptOptions, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 
 import type { FastifyRequest } from 'fastify';
 
 import { type Action, can, ROLES, type Role } from '../shared/policy.ts';
 import type { User } from '../shared/schemas/api.ts';
+import { sha256 } from './hash.ts';
 import { HttpError } from './http.ts';
 import type { Store, StoredUser as Stored } from './store.ts';
 
@@ -57,8 +58,6 @@ export const weaker = (stored: string, cost: Cost) => {
   const was = costOf(stored);
   return !!was && (was.N < cost.N || was.r < cost.r || was.p < cost.p);
 };
-
-export const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');
 
 const names = (list: string | string[]) => new Set((typeof list === 'string' ? list.split(',') : list)
   .map((s) => String(s).trim().toLowerCase()).filter(Boolean));

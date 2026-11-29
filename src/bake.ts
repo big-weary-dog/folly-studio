@@ -3,7 +3,6 @@
 // encoding), and what review needs. Bakes are deterministic, so a look that renders what another already baked (the
 // same renderKey) takes its frames instead of baking again (look.bake: Bake).
 
-import { createHash } from 'node:crypto';
 import { promises as fs, readFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -12,9 +11,11 @@ import { findModule } from '../shared/look-modules.ts';
 import type { Bake, FlashSettings } from '../shared/schemas/api.ts';
 import { EXTRAS, extrasOf, type PlaysKey } from '../shared/schemas/look.ts';
 import type { Rig } from '../shared/schemas/rig.ts';
+import { atomically, writeFileAtomic } from './atomic-file.ts';
 import { BakeError, checkFrames, failedBake } from './box-output.ts';
 import { bundle } from './core-script.ts';
 import { DEFAULT_MAX_BYTES, flickerReason } from './frames.ts';
+import { sha256 } from './hash.ts';
 import { FPS } from '../render-box/renderer.ts';
 import type { Logger } from './http.ts';
 import type { RenderBox } from './render-box.ts';
@@ -77,13 +78,12 @@ export function renderFields(look: Renders | null | undefined) {
 
 /** Which version of a look's code a bake belongs to: layersHash(renderFields(look)). */
 export function layersHash(fields: unknown) {
-  return createHash('sha256').update(JSON.stringify(fields ?? [])).digest('hex');
+  return sha256(JSON.stringify(fields ?? []));
 }
 
 /** What a bake's frames depend on: the look's render fields, the seconds baked and the box's own files. */
 export function renderKey(look: Renders, seconds: number, boxDigest = '') {
-  return createHash('sha256').update(JSON.stringify({ v: 1, fields: renderFields(look), seconds, boxDigest }))
-    .digest('hex');
+  return sha256(JSON.stringify({ v: 1, fields: renderFields(look), seconds, boxDigest }));
 }
 
 /** The box's inputs as one digest (its script, renderer, core, LED map, library and Node), re-read on change. */
@@ -99,11 +99,10 @@ function boxDigester(config: Partial<RenderBox['config']> | undefined) {
     const own = [config.script, ...Object.values(config.files), ...await library()];
     const sig = await signature([...own, config.coreFile, ...memo.core]);
     if (sig === memo.sig) return memo.digest;
-    const h = createHash('sha256').update(`${process.version}\0`);
-    for (const f of own) h.update(`${path.basename(f)}\0`).update(await fs.readFile(f)).update('\0');
+    const parts: (string | Uint8Array)[] = [`${process.version}\0`];
+    for (const f of own) parts.push(`${path.basename(f)}\0`, await fs.readFile(f), '\0');
     const core = bundle(config.coreFile);
-    h.update(core.text);
-    memo = { sig: null, digest: h.digest('hex'), core: core.files };
+    memo = { sig: null, digest: sha256(...parts, core.text), core: core.files };
     memo.sig = await signature([...own, config.coreFile, ...memo.core]);
     return memo.digest;
   };
@@ -112,27 +111,6 @@ function boxDigester(config: Partial<RenderBox['config']> | undefined) {
 export function framesPath(dir: string, lookId: string) {
   if (!LOOK_ID.test(String(lookId))) throw new Error(`bad look id ${String(lookId).slice(0, 80)}`);
   return path.join(dir, `${lookId}.fseq`);
-}
-
-let tmpSeq = 0;
-/** Make `file` atomically: write(tmp) makes a temporary file beside it, then a rename puts it in place. */
-async function atomically(file: string, write: (tmp: string) => Promise<unknown>) {
-  const tmp = `${file}.${process.pid}.${(tmpSeq++).toString(36)}.tmp`;
-  try {
-    await write(tmp);
-    await fs.rename(tmp, file);
-  } catch (err) {
-    await fs.rm(tmp, { force: true }).catch(() => {});
-    throw err;
-  }
-}
-export const writeAtomic = (file: string, bytes: string | Uint8Array) =>
-  atomically(file, (tmp) => fs.writeFile(tmp, bytes, { mode: 0o600 }));
-
-/** Store a look's frames (atomically). */
-async function saveFrames(dir: string, lookId: string, bytes: Uint8Array) {
-  await fs.mkdir(dir, { recursive: true });
-  await writeAtomic(framesPath(dir, lookId), bytes);
 }
 
 /** The rig file's LED count, or null when it cannot be read. */
@@ -154,7 +132,7 @@ export async function removeFrames(dir: string | undefined, lookId: string) {
 export function createBakeQueue({ store, box, framesDir, rigFile, maxQueue = 16, log = console, onFrames,
   lane = createLane(), flash, loadLight }: { store: Pick<Store, 'looks'>, box: Pick<RenderBox, 'probe' | 'render'> & {
   stop?(): void, config?: Partial<RenderBox['config']>, ready?(): Promise<void>,
-  refusal?(): Promise<{ status: number, reason: string } | null> }, framesDir: string,
+  refusal?(): Promise<BakeError | null> }, framesDir: string,
   rigFile: string, maxQueue?: number,
   log?: Logger, onFrames?: (id: string) => unknown, lane?: ReturnType<typeof createLane>, flash?: FlashSettings,
   loadLight?: () => Light }) {
@@ -165,16 +143,16 @@ export function createBakeQueue({ store, box, framesDir, rigFile, maxQueue = 16,
   const digest = boxDigester(box.config);
   let running: string | null = null, waiters: (() => void)[] = [], rig: { sig: string, value?: Rig } = { sig: '' };
   // Bakes cut short by a restart are marked failed, so nobody waits on them.
-  const cut = (l: StoredLook) => l.bake?.source === source && ['queued', 'running'].includes(l.bake.status);
+  const cut = (l: StoredLook) => ['queued', 'running'].includes(l.bake?.status ?? '');
   for (const look of store.looks.list(cut)) {
-    store.looks.update(look.id, { bake: failedBake(source, 'The bake was interrupted by a restart; bake again.') });
+    store.looks.update(look.id, { bake: failedBake('The bake was interrupted by a restart; bake again.') });
   }
   // Bakes of another rig (STUDIO_RIG changed since) cannot play on this one: failed, their frames and review gone.
   const count = readRigCount(rigFile);
   const foreign = (l: StoredLook) => count !== null && l.bake?.status === 'done' && !!l.bake.analysis
     && l.bake.analysis.pixels !== count;
   for (const look of store.looks.list(foreign)) {
-    store.looks.update(look.id, { bake: failedBake(look.bake!.source, 'It was baked on another rig; bake again.'),
+    store.looks.update(look.id, { bake: failedBake('It was baked on another rig; bake again.'),
       reviewed: false, reviewedBy: undefined, flashOverride: undefined });
     removeFrames(framesDir, look.id).catch(() => {});
   }
@@ -186,9 +164,9 @@ export function createBakeQueue({ store, box, framesDir, rigFile, maxQueue = 16,
     return rig.value!;
   }
 
-  /** A done render-box bake with this renderKey (or these frames) whose file is still there: { look, file }. */
+  /** A done bake with this renderKey (or these frames) whose file is still there: { look, file }. */
   async function stored({ key, sha }: { key?: string, sha?: string }) {
-    const match = (l: StoredLook) => l.bake?.source === source && l.bake.status === 'done' && l.bake.frames
+    const match = (l: StoredLook) => l.bake?.status === 'done' && l.bake.frames
       && (key ? l.bake.renderKey === key : l.bake.frames.sha256 === sha);
     for (const look of store.looks.list(match)) {
       const file = framesPath(framesDir, look.id);
@@ -210,7 +188,7 @@ export function createBakeQueue({ store, box, framesDir, rigFile, maxQueue = 16,
   };
   async function verifyBake(look: StoredLook, bytes: Uint8Array, boxStats?: Bake['boxStats']) {
     const seconds = secondsOf(look);
-    const out = checkFrames(bytes, { source, rig: await loadRig(), maxBytes: box.config?.maxFramesBytes,
+    const out = checkFrames(bytes, { rig: await loadRig(), maxBytes: box.config?.maxFramesBytes,
       boxStats, seconds, flash, light: loadLight?.() });
     Object.assign(out.bake, { layersHash: layersHash(renderFields(look)),
       renderKey: renderKey(look, seconds, await digest()), seconds });
@@ -226,7 +204,7 @@ export function createBakeQueue({ store, box, framesDir, rigFile, maxQueue = 16,
     if (out.frames) {
       try {
         if (file) await adopt(id, file);
-        else await saveFrames(framesDir, id, out.frames);
+        else await writeFileAtomic(framesPath(framesDir, id), out.frames);
       } catch (err) {
         log.error?.(`[bake] look ${id}: could not store frames:`, err);
         out.bake = { ...out.bake, ok: false, status: 'failed', frames: undefined,
@@ -265,7 +243,7 @@ export function createBakeQueue({ store, box, framesDir, rigFile, maxQueue = 16,
       if (!(err instanceof BakeError)) log.error?.(`[bake] look ${id}:`, err);
       const reason = err instanceof BakeError ? err.reason : 'The render box failed.';
       const { boxStats } = err as BakeError;
-      out = { bake: failedBake(source, reason, boxStats ? { boxStats } : {}) };
+      out = { bake: failedBake(reason, boxStats ? { boxStats } : {}) };
     }
     Object.assign(out.bake, { layersHash: hash, renderKey: key, seconds });
     await attach(id, out);
@@ -287,17 +265,17 @@ export function createBakeQueue({ store, box, framesDir, rigFile, maxQueue = 16,
 
   /** Why the box will not bake now: the bake setting, or no box. */
   const refusal = async () => (box.refusal ? box.refusal()
-    : box.probe().then((p) => (p.ok ? null : { status: 503, reason: p.reason })));
+    : box.probe().then((p) => (p.ok ? null : new BakeError(p.reason, { status: 503 }))));
   const queued = (id: string) => running === id || pending.includes(id);
   const full = () => pending.length + asking.size >= maxQueue;
 
   return {
     async request(id: string) {
       const look = store.looks.get(id);
-      if (!look) throw Object.assign(new BakeError('Look not found.'), { status: 404 });
+      if (!look) throw new BakeError('Look not found.', { status: 404 });
       if (asking.has(id)) return { source, status: 'queued', ok: false };
       if (queued(id) && !restoring.has(id)) return look.bake;
-      if (full()) throw Object.assign(new BakeError('The render box is busy. Try again in a minute.'), { status: 429 });
+      if (full()) throw new BakeError('The render box is busy. Try again in a minute.', { status: 429 });
       asking.add(id);
       try {
         // Reuse pixels, checked with today's settings.
@@ -310,7 +288,7 @@ export function createBakeQueue({ store, box, framesDir, rigFile, maxQueue = 16,
           if (bake) return bake;
         }
         const no = await refusal();
-        if (no) throw Object.assign(new BakeError(no.reason), { status: no.status });
+        if (no) throw no;
         await removeFrames(framesDir, id);
         const bake: Bake = { source, status: 'queued', ok: false, requestedAt: new Date().toISOString() };
         store.looks.update(id, { bake });
@@ -322,11 +300,11 @@ export function createBakeQueue({ store, box, framesDir, rigFile, maxQueue = 16,
         asking.delete(id);
       }
     },
-    /** Bake a done render-box bake whose frames are gone (evicted) again; true when that is under way. */
+    /** Bake a done bake whose frames are gone (evicted) again; true when that is under way. */
     async restore(lookOrId: string | StoredLook) {
       const look = store.looks.get(typeof lookOrId === 'string' ? lookOrId : lookOrId?.id);
       const b = look?.bake;
-      if (!look || b?.source !== source || b.status !== 'done' || !b.frames?.sha256) return false;
+      if (!look || b?.status !== 'done' || !b.frames?.sha256) return false;
       if (queued(look.id) || asking.has(look.id)) return true;
       const hit = await stored({ sha: b.frames.sha256 }); // another look may hold the same frames
       if (hit && await reuse(look, hit).then(Boolean, () => false)) return true;
@@ -344,7 +322,7 @@ export function createBakeQueue({ store, box, framesDir, rigFile, maxQueue = 16,
 }
 
 /**
- * Why a look cannot be marked reviewed yet ('' when it can): it needs a passing render-box bake of its code. Failing
+ * Why a look cannot be marked reviewed yet ('' when it can): it needs a passing bake of its code. Failing
  * only the flash check, it passes when a curator gives a reason (`override`).
  */
 export function reviewBlocker(look: StoredLook, { override = '', seconds = bakeSeconds(look) } = {}) {
@@ -354,7 +332,7 @@ export function reviewBlocker(look: StoredLook, { override = '', seconds = bakeS
     return `${flickerReason(b.analysis)} A look that fails the flash check needs a curator's reason to be marked `
       + 'reviewed.';
   }
-  if (!b || b.source !== 'render-box' || !['done', 'failed'].includes(b.status)) {
+  if (!b || !['done', 'failed'].includes(b.status)) {
     return 'Bake this look in the render box first: only looks with a passing bake can be marked reviewed.';
   }
   if (b.layersHash !== layersHash(renderFields(look))) {
