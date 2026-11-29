@@ -2,7 +2,7 @@
 // drawn large, each cell clicked in or out, each above its text, which takes numbers and runs typed. Petal 1 is the
 // top one, on clockwise, as the rig's sectors run; cell 1 is at the heart, ring by ring out.
 import { readText, TEXT_MAX } from '../../../../core/params.ts';
-import { pickText, readPicks } from './bindings.ts';
+import { readPicks, writePicks } from './petal-picks.ts';
 import { PetalCells, Rose, type RosePick } from '../rose.tsx';
 
 type Props = { id: string; value: string; put: (v: string) => void };
@@ -15,7 +15,7 @@ export const CellPick = (props: Props) => <Pick {...props} n={14} draw={(pick) =
 
 function Pick({ id, value, put, n, draw }: Props & { n: number; draw: (pick: RosePick) => preact.JSX.Element }) {
   const on = readPicks(value, n);
-  const flip = (i: number) => put(pickText(on.map((o, j) => (j === i ? !o : o))));
+  const flip = (i: number) => put(writePicks(on.map((o, j) => (j === i ? !o : o))));
   return <div class="petal-pick">
     {draw({ on, flip })}
     {/* Uncontrolled, new for each value: a re-render while typing (the sandbox reporting a click) keeps the text. */}

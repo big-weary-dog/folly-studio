@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 
 import { describe, test } from 'vitest';
 
-import { upgradedOf } from '../public/js/ui/params/bindings.ts';
+import { upgradedOf } from '../public/js/ui/params/param-model.ts';
 import { createLayerStatus } from '../public/js/ui/studio/layer-status.ts';
 import type { Layer } from '../public/js/ui/studio/model.ts';
 

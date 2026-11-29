@@ -3,7 +3,7 @@
 import type { Binding } from '../../../../shared/schemas/look.ts';
 import { flatModules } from '../../../../shared/tree.ts';
 import { isBinding } from '../../../../core/modulate.ts';
-import { bindingText } from '../params/bindings.ts';
+import { bindingText } from '../params/binding-model.ts';
 
 /** A use of a macro: a param on a layer's module (follows it, or its LFO's swing or pace), or another macro. */
 export type Use = { how: 'follows' | 'swing' | 'pace'; layer?: string; module?: string; key?: string;

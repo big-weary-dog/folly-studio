@@ -10,9 +10,8 @@ import type { Picture } from '../../../../core/picture.ts';
 import { DEFAULT_PALETTE } from '../../../../core/palette.ts';
 import { BeatClock } from './beat-clock.tsx';
 import { automate } from './automation-edit.ts';
-import {
-  beatsAt, fmt, keepsTime, normaliseParam, optionText, type Param, perBeat, shownValue, upgradedOf, visibleParams,
-} from './bindings.ts';
+import { beatsAt, fmt, keepsTime, perBeat } from './binding-model.ts';
+import { normaliseParam, optionText, type Param, shownValue, upgradedOf, visibleParams } from './param-model.ts';
 import { cx } from '../kit/format.ts';
 import { Field } from '../kit/field.tsx';
 import { Scrub } from '../kit/scrub.tsx';

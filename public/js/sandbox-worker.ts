@@ -6,14 +6,15 @@ import {
   type Compiled, compileChain, compileModule, layerModules, linkMap, prepareLayer, type PreparedLayer,
   type PreparedLook, prepareLook, prepareScene, renderFrame, type Scene, upgradedParams,
 } from '../../core/pattern-core.ts';
-import { extrasOf } from '../../shared/plays.ts';
 import { fromLibrary } from './library-fill.ts';
-import type { ToSandbox } from './runtime.ts';
+import type { FromWorker, ToSandbox } from './sandbox-protocol.ts';
 
+// Only the runtime sends these, in order: init first, then looks and frames.
 type Message<T> = Extract<ToSandbox, { type: T }>;
+type LayerReport = Extract<FromWorker, { type: 'compiled' }>['layers'][number];
 // A worker's postMessage (the DOM's types know only a window's), captured before any pattern code can touch it.
-const post = self.postMessage.bind(self) as (msg: object, transfer?: Transferable[]) => void;
-let scene: Scene | null = null;
+const post = self.postMessage.bind(self) as (msg: FromWorker, transfer?: Transferable[]) => void;
+let scene!: Scene;
 let prepared: PreparedLayer[] = [];           // render order, bottom first
 let live: PreparedLook | null = null;         // the newest look's prepared globals, automation and bpm
 const result: ReturnType<typeof renderFrame> = { rgb: new Float32Array(0), errors: [] };
@@ -27,7 +28,7 @@ const message = (e: unknown) => ((e as Error)?.message || String(e));
 function onInit(msg: Message<'init'>) {
   scene = prepareScene(msg.rig);
   linkMap(scene);                             // with blur's neighbours: here, in init's budget, not a look's
-  codes = new Map((Array.isArray(msg.library) ? msg.library : []).map((e) => [e.name, e.code]));
+  codes = new Map(msg.library.map((e) => [e.name, e.code]));
   prepared = [];
   compiledByKey.clear();
   post({ type: 'ready' });
@@ -46,8 +47,7 @@ function compiled(layerId: string, m: ReturnType<typeof layerModules>[number], k
   return entry;
 }
 
-type ModuleReport = { id?: string, ok: boolean, params: Record<string, unknown>, upgraded?: unknown,
-  error?: string };
+type ModuleReport = LayerReport['modules'][number];
 type First = { error: string, params: Record<string, unknown> | null };
 /** A layer's modules compiled (compileChain); each module's report into `reports` (flat, depth first: spec/library
  * "Composites"); the first source's schema and the first enabled module's error into first, leaving out a
@@ -68,17 +68,17 @@ function compileModules(layerId: string, mods: ReturnType<typeof layerModules>, 
 }
 
 function onLook(msg: Message<'look'>) {
-  const layers = fromLibrary(Array.isArray(msg.layers) ? msg.layers : [], codes);
-  const report = [], next = [], keep = new Set<string>();
+  const { type: _, layers: sent, ...extra } = msg;
+  const layers = fromLibrary(sent, codes), report: LayerReport[] = [], next = [], keep = new Set<string>();
   for (const layer of layers) {
     const id = layer.id;
     const modules: ModuleReport[] = [];
-    const first: First = { error: scene ? '' : 'sandbox has no rig yet (send init first)', params: null };
-    const list = scene ? compileModules(id, layerModules(layer), keep, modules, first) : [];
+    const first: First = { error: '', params: null };
+    const list = compileModules(id, layerModules(layer), keep, modules, first);
     let error = first.error;
     const params = first.params;
     try {
-      if (error || !scene) throw new Error(error);
+      if (error) throw new Error(error);
       next.push(prepareLayer(scene, layer, list));
     } catch (e) {
       error = message(e);
@@ -88,26 +88,22 @@ function onLook(msg: Message<'look'>) {
   for (const key of compiledByKey.keys()) if (!keep.has(key)) compiledByKey.delete(key);
   prepared = next;
   layerMs = Object.fromEntries(next.map((L) => [L.id, 0]));
-  live = prepareLook(extrasOf(msg));
+  live = prepareLook(extra);
   post({ type: 'compiled', layers: report });
 }
 
 function onFrame(msg: Message<'frame'>) {
   const started = now();
-  const rgb = new Float32Array(scene ? scene.count * 3 : 0);
-  const errors = scene ? renderFrame(scene, prepared, +msg.t || 0, rgb, live, result).errors : [];
+  const rgb = new Float32Array(scene.count * 3);
+  const { errors } = renderFrame(scene, prepared, msg.t, rgb, live, result);
   for (let i = 0; i < prepared.length; i++) layerMs[String(prepared[i].id)] = prepared[i].ms;
   post({ type: 'frame', seq: msg.seq, rgb, errors, ms: now() - started, layerMs }, [rgb.buffer]);
 }
 
-// Each takes the message its `type` names.
-const HANDLERS: Record<string, (m: never) => void> = { init: onInit, look: onLook, frame: onFrame };
-self.addEventListener('message', (event) => {
-  const msg = event.data;
-  if (!msg || typeof msg !== 'object') return;
+self.addEventListener('message', ({ data: msg }: MessageEvent<ToSandbox>) => {
   try {
-    if (Object.hasOwn(HANDLERS, msg.type)) HANDLERS[msg.type](msg as never);
+    if (msg.type === 'init') onInit(msg); else if (msg.type === 'look') onLook(msg); else onFrame(msg);
   } catch (e) {
-    post({ type: 'error', seq: msg.seq, request: msg.type, error: message(e) });
+    post({ type: 'error', ...(msg.type === 'frame' ? { seq: msg.seq } : {}), request: msg.type, error: message(e) });
   }
 });

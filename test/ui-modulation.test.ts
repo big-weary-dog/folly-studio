@@ -5,8 +5,9 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'vitest';
 
 import {
-  beatsAt, bindingForm, bindingText, keepsTime, makeBinding, normaliseParam, type Param, perBeat, shownValue,
-} from '../public/js/ui/params/bindings.ts';
+  beatsAt, bindingForm, bindingText, keepsTime, makeBinding, perBeat,
+} from '../public/js/ui/params/binding-model.ts';
+import { normaliseParam, type Param, shownValue } from '../public/js/ui/params/param-model.ts';
 import { automationEdit } from '../public/js/ui/params/automation-edit.ts';
 import type { Draft } from '../public/js/ui/studio/store.ts';
 import { automationLevel } from '../public/js/ui/timeline/auto.tsx';

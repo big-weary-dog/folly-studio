@@ -8,7 +8,7 @@ import { describe, test } from 'vitest';
 import {
   FlashWatch, normalizeParams, pixelsForGroups, prepareLook, prepareScene, renderFrame, resolveParams,
 } from '../core/pattern-core.ts';
-import { normaliseParam } from '../public/js/ui/params/bindings.ts';
+import { normaliseParam } from '../public/js/ui/params/param-model.ts';
 import { cog, mini } from './fixtures/rigs.js';
 import { libraryCode as lib } from './fixtures/patterns.js';
 import { prepared } from './fixtures/layers.js';

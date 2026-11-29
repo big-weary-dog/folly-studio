@@ -3,7 +3,7 @@
 import { signal } from '@preact/signals';
 
 import type { Module } from '../../../../shared/schemas/look.ts';
-import type { FrameError, Report } from '../../runtime.ts';
+import type { FrameError, LayerReport as Report } from '../../sandbox-protocol.ts';
 import type { Layer } from './model.ts';
 
 type StateKind = 'ok' | 'off' | 'muted' | 'pending' | 'compile' | 'runtime';

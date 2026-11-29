@@ -10,7 +10,7 @@ import { describe, test } from 'vitest';
 import {
   normalizeParams, pictureProblem, prepareLook, prepareScene, readPicture, renderFrame, resolveParams,
 } from '../core/pattern-core.ts';
-import { normaliseParam } from '../public/js/ui/params/bindings.ts';
+import { normaliseParam } from '../public/js/ui/params/param-model.ts';
 import { keyColour } from '../public/js/ui/params/picture-row.tsx';
 import { libraryCode } from './fixtures/patterns.js';
 import { prepared } from './fixtures/layers.js';

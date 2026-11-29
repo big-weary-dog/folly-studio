@@ -12,7 +12,7 @@ import { test } from 'vitest';
 
 import { compileLayer, prepareLayer, prepareLook, prepareScene, renderFrame } from '../core/pattern-core.ts';
 import { hash } from '../core/maths.ts';
-import { readPicks } from '../public/js/ui/params/bindings.ts';
+import { readPicks } from '../public/js/ui/params/petal-picks.ts';
 import { layersHash, renderFields } from '../src/render-key.ts';
 import { libraryRefs } from '../src/library-refs.ts';
 import { createLoaders } from '../src/library-loaders.ts';

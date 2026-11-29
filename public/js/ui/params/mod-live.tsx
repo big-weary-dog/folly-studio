@@ -7,7 +7,8 @@ import type { ParamSchema } from '../../../../core/params.ts';
 import { prepareLook, type PreparedLook } from '../../../../core/globals.ts';
 import { modValue, paramMods } from '../../../../core/modulate.ts';
 import { layerEnvelope } from '../../../../core/timeline.ts';
-import { bindingText, fmt, makeBinding, type BindingForm, type Param } from './bindings.ts';
+import { bindingText, fmt, makeBinding, type BindingForm } from './binding-model.ts';
+import type { Param } from './param-model.ts';
 import { cx } from '../kit/format.ts';
 import { decimals } from '../kit/range.ts';
 

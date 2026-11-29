@@ -1,12 +1,7 @@
 // The worker's answers read as data (SPEC "Sandbox protocol"): pattern code shares the worker's thread and can post
 // too, so the runtime takes only what these bound. Pure: what the runtime knows comes in as arguments.
-import type { FrameError, ToSandbox } from './runtime.ts';
+import type { FrameError, Layer, LayerReport } from './sandbox-protocol.ts';
 
-export type Layer = Extract<ToSandbox, { type: 'look' }>['layers'][number];
-/** What the worker says; every field is checked before it is used. */
-export type FromWorker = { type: 'ready' | 'compiled' | 'frame' | 'error';
-  seq?: unknown; layers?: unknown; rgb?: unknown; errors?: unknown; ms?: unknown; layerMs?: unknown;
-  request?: unknown; error?: unknown };
 type Reported = { id?: unknown; ok?: unknown; error?: unknown; params?: unknown; upgraded?: unknown;
   modules?: unknown };
 
@@ -45,11 +40,7 @@ export function layerTime(raw: unknown, id: string) {
 export const frameRgb = (rgb: unknown, count: number, black: Float32Array) =>
   (rgb instanceof Float32Array && rgb.length === count * 3 ? rgb : black);
 
-type Compiled = { id: string; ok: boolean; error?: string; params: Record<string, unknown> };   // params: untrusted
-/** A layer's compile report: its own and each module's. */
-export type LayerReport = Compiled & { modules: (Compiled & { upgraded?: unknown })[] };
-
-/** The worker's compile report for the look's layers, in their order. */
+/** The worker's compile report for the look's layers, in their order; its params are still untrusted. */
 export function compiledReport(layers: readonly Layer[], report: unknown): LayerReport[] {
   const byId = new Map(records(report).map((r) => [r.id, r] as const));
   return layers.map((l) => {
