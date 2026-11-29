@@ -3,7 +3,7 @@
 // no box. A look with a module the Studio has no code for and one that throws as it plays (the page's library lacks
 // one module and has another throw): those two layers add nothing and say why on their cards; the rest keeps playing
 // through every loop, lit, every box still. A clip's numbers: one typed and left by a click away (the 3D view, an
-// empty lane) is kept, and Esc closes them.
+// empty lane) or a drag of the clip is kept, and Esc closes them.
 import { blankStudio, expect, signIn, signup, test } from './studio.js';
 
 test.use({ viewport: { width: 1366, height: 768 }, launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'],
@@ -108,6 +108,13 @@ test('a clip keeps a number typed before a click away; Esc closes its numbers', 
   await expect(numbers).toHaveCount(0);
   await page.locator('.tl-clip').first().click();
   await expect(fade).toHaveValue('2');
+  await fade.fill('3');
+  const at = await page.locator('.tl-clip').first().boundingBox(), y = at.y + at.height / 2;
+  await page.mouse.move(at.x + at.width / 2, y);
+  await page.mouse.down();
+  await page.mouse.move(at.x + at.width / 2 + (left ? -20 : 20), y, { steps: 4 });   // toward the room
+  await page.mouse.up();
+  await expect(fade).toHaveValue('3');
   await fade.focus();
   await page.keyboard.press('Escape');
   await expect(numbers).toHaveCount(0);
