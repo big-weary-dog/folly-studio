@@ -10,8 +10,9 @@ import { useState } from 'preact/hooks';
 import type { Binding, ParamValue } from '../../../../shared/schemas/look.ts';
 import { isBinding } from '../../../../core/modulate.ts';
 import {
-  type BindingForm, bindingForm, bindingText, fmt, GLYPHS, makeBinding, type Param, SHAPES, shareLfo,
-} from './bindings.ts';
+  type BindingForm, bindingForm, bindingText, fmt, GLYPHS, makeBinding, SHAPES, shareLfo,
+} from './binding-model.ts';
+import type { Param } from './param-model.ts';
 import { BeatClock } from './beat-clock.tsx';
 import { Drawer, useDrawer } from '../studio/drawer.tsx';
 import { Field } from '../kit/field.tsx';

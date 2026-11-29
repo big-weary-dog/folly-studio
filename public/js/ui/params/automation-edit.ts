@@ -3,7 +3,7 @@ import type { Binding } from '../../../../shared/schemas/look.ts';
 import { MAX_LANES, MAX_MACROS } from '../../../../core/globals.ts';
 import { isBinding } from '../../../../core/modulate.ts';
 import { flatModules, mapModule } from '../../../../shared/tree.ts';
-import type { Param } from './bindings.ts';
+import type { Param } from './param-model.ts';
 import { humanize } from '../kit/format.ts';
 import { toast } from '../kit/toast.ts';
 import { freeName } from '../globals/look-globals-edit.ts';

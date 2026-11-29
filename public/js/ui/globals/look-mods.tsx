@@ -3,7 +3,8 @@
 // that layer and module and opens the param's ∿; a macro's name box is the card's.
 import type { Globals } from '../../../../shared/schemas/look.ts';
 import { flatModules } from '../../../../shared/tree.ts';
-import { fmt, GLYPHS, normaliseParam, type Param } from '../params/bindings.ts';
+import { fmt, GLYPHS } from '../params/binding-model.ts';
+import { normaliseParam, type Param } from '../params/param-model.ts';
 import { automate } from '../params/automation-edit.ts';
 import { humanize } from '../kit/format.ts';
 import { type modulatorEdits, renameMacro } from './look-globals-edit.ts';

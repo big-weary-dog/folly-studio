@@ -4,9 +4,8 @@ import assert from 'node:assert/strict';
 
 import { test } from 'vitest';
 
-import {
-  compiledReport, frameErrors, frameRgb, isTime, type Layer, layerTime, TEXT_MAX,
-} from '../public/js/sandbox-messages.ts';
+import { compiledReport, frameErrors, frameRgb, isTime, layerTime, TEXT_MAX } from '../public/js/sandbox-messages.ts';
+import type { Layer } from '../public/js/sandbox-protocol.ts';
 
 const look = [{ id: 'a', modules: [] }, { id: 'b', modules: [] }] as Layer[];
 const COUNT = 4;

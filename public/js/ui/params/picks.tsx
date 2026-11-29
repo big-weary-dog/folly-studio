@@ -9,7 +9,7 @@ import { isBinding } from '../../../../core/modulate.ts';
 import { hexOfRgb } from '../../../../core/colour.ts';
 import { type PickBlend, plainRoles, stopsFor } from '../../../../core/picks.ts';
 import { DEFAULT_PALETTE, type PaletteHex, paletteColours } from '../../../../core/palette.ts';
-import { bindingText, fmt } from './bindings.ts';
+import { bindingText, fmt } from './binding-model.ts';
 import { cx, humanize } from '../kit/format.ts';
 import { Field, Switch } from '../kit/field.tsx';
 import { placePopover } from './popover.ts';

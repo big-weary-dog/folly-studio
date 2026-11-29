@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'vitest';
 
 import { prepareScene, renderFrame } from '../core/pattern-core.ts';
-import { pickText, readPicks } from '../public/js/ui/params/bindings.ts';
+import { readPicks, writePicks } from '../public/js/ui/params/petal-picks.ts';
 import { at, COG, layerOf, layerOn, prepared } from './fixtures/layers.js';
 import { cog, folly } from './fixtures/rigs.js';
 import { libraryCode } from './fixtures/patterns.js';
@@ -110,10 +110,10 @@ describe('the pickers', () => {
   test('read numbers and wrapping runs, as the pattern does, and write them sorted, runs of three as a-b', () => {
     const on = readPicks('16 1-3, 7 9 10 x 40', 16);
     assert.deepEqual(on.flatMap((o, i) => (o ? [i + 1] : [])), [1, 2, 3, 7, 9, 10, 16]);
-    assert.equal(pickText(on), '1-3 7 9 10 16');
-    assert.equal(pickText(readPicks('15-2', 16)), '1 2 15 16');
-    assert.equal(pickText(readPicks('', 16)), '');
-    assert.equal(pickText(readPicks('1-16', 16)), '1-16');
-    assert.equal(pickText(readPicks('13-2 16', 14)), '1 2 13 14');
+    assert.equal(writePicks(on), '1-3 7 9 10 16');
+    assert.equal(writePicks(readPicks('15-2', 16)), '1 2 15 16');
+    assert.equal(writePicks(readPicks('', 16)), '');
+    assert.equal(writePicks(readPicks('1-16', 16)), '1-16');
+    assert.equal(writePicks(readPicks('13-2 16', 14)), '1 2 13 14');
   });
 });

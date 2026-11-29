@@ -7,7 +7,7 @@ import { normalizeParams, resolveParams } from '../core/params.ts';
 import { lookFrame, prepareLook } from '../core/globals.ts';
 import { applyMods, paramMods } from '../core/modulate.ts';
 import { compileLayer, prepareLayer, prepareScene, renderFrame } from '../core/pattern-core.ts';
-import { normaliseParam, visibleParams } from '../public/js/ui/params/bindings.ts';
+import { normaliseParam, visibleParams } from '../public/js/ui/params/param-model.ts';
 import { folly } from './fixtures/rigs.js';
 import { libraryCode as lib, libraryIndex } from './fixtures/patterns.js';
 import { oneSource } from './fixtures/layers.js';

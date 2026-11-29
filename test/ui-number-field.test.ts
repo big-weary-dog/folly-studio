@@ -6,7 +6,7 @@ import { describe, test } from 'vitest';
 
 import { laneNow } from '../public/js/ui/globals/look-globals.tsx';
 import { decimals, exact, onSpan, places, scrubTo, snap } from '../public/js/ui/kit/range.ts';
-import { fmt } from '../public/js/ui/params/bindings.ts';
+import { fmt } from '../public/js/ui/params/binding-model.ts';
 
 describe('a number as one field', () => {
   const r = { min: 5, max: 200, step: 1 };
