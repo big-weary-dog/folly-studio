@@ -106,7 +106,7 @@ is kept; small-area flashing warns. The preview runs the same rule and dims a st
   microVMs (heavy for a home host), previews rendered on the server (CPU and latency at home).
 - **Trade-off.** Only library code saves, so the box needs no namespaces: prlimit and a scope suffice.
 
-![Check & bake from the Export menu: the bake report (flash check, peak power, length, downloads), playing the baked frames](screenshots/laptop-bake.jpg)
+![Check & bake from the Export menu: the bake report (flash check, peak, length), its .fseq, playing the baked frames](screenshots/laptop-bake.jpg)
 
 ## 7. Frames on the wire
 

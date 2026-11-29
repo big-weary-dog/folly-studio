@@ -35,7 +35,7 @@ export function createPreview(st: Studio) {
   const venue = signal(pref('studio.venue') !== '0');
   const dimmed = signal(false), stats = signal('');
   const flashing = signal(false), dimFlashes = signal(pref(dimKey()) !== '0');
-  const bakedInfo = signal<{ seconds: number; bytes: number } | null>(null);
+  const bakedInfo = signal<{ seconds: number } | null>(null);
   const time = signal(0);
   const duration = computed(() => bakedInfo.value?.seconds ?? st.look.value.duration);
   const sinks: ((t: number, playing: boolean) => void)[] = [];    // an array: walking it allocates nothing
@@ -252,7 +252,7 @@ export function createPreview(st: Studio) {
         c.t = 0;
         st.playing.value = true;
         msg.value = null;
-        bakedInfo.value = { seconds: frames.seconds, bytes: frames.bytes };
+        bakedInfo.value = { seconds: frames.seconds };
         st.baked.value = true;
         kick();
       } catch (err) {

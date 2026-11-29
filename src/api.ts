@@ -93,7 +93,8 @@ export function apiRoutes(o: { store: Store, auth: Auth, log: Log,
       ...o.stats,
       ...reports,
       ...looks.routes,
-      ...framesRoutes({ framesDir, cache: frames, visibleLook: looks.visibleLook }),
+      ...framesRoutes({ framesDir, cache: frames, visibleLook: looks.visibleLook, loadRig: loaders.loadRig,
+        loadLight: o.light.current }),
       // How long bug reports stay, for the privacy page (spec/http "Privacy"), signed in or not.
       'GET /privacy': [async () => ({ reportDays: o.reports.days }), { public: true }],
       'GET /library': [async () => ({ patterns: loaders.loadLibrary()

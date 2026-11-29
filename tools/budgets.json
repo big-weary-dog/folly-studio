@@ -2,7 +2,7 @@
   "about": "Lines of code (js, mjs, ts, css, html, py) per area, with ~3% slack: tools/budgets.ts. An area over its budget fails lint; raise a budget only with a new reason describing its current contents and size.",
   "areas": {
     ".": { "lines": 195, "reason": "The server entry point, which saves and exits on an uncaught exception for systemd to restart, and the Vite, Vitest and Playwright configurations." },
-    "core": { "lines": 4193, "reason": "The pattern core the browser, the boxes and the server share: the runtime, module chains, blur, places, clocks, the FSEQ writer and the scrubber, with caches that keep a frame free of garbage." },
+    "core": { "lines": 4174, "reason": "The pattern core the browser, the boxes and the server share: the runtime, module chains, blur, places, clocks, the FSEQ writer and the scrubber, with caches that keep a frame free of garbage." },
     "public": { "lines": 38, "reason": "The app's HTML shell, which loads its browser entry point." },
     "public/css": { "lines": 1760, "reason": "The app's styles: the responsive Studio and its phone panels, Simple and Advanced editing, the gallery, sign-in, privacy, Account and People pages." },
     "public/js": { "lines": 11783, "reason": "The browser app: the Studio (Simple and Advanced editing, chain, timeline, globals, history, presets), the gallery and its moderation, sign-in and visitors, the Account, People and privacy pages, the pattern Worker and the 3D preview." },

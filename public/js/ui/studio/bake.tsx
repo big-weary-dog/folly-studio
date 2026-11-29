@@ -1,6 +1,6 @@
 // Check & bake (SPEC "Baked frames"), a dialog from the Export menu: render the saved look in the server's render box,
-// show what the checks found, play the baked frames (no pattern code runs), and let a curator mark a passing look
-// reviewed, or one that fails only the flash check, with their reason.
+// show what the checks found, offer its .fseq (the only one the Studio gives), play the baked frames, and let a
+// curator mark a passing look reviewed, or one that fails only the flash check, with their reason.
 import { useEffect, useState } from 'preact/hooks';
 
 import { api, type ApiError } from '../../api.ts';
@@ -42,14 +42,22 @@ function thrown(bake: Bake | null) {
  * copy, so a curator's review lands on it. */
 export const savesFirst = (st: Studio) => !st.lookId.peek() || (st.dirty.peek() && !st.copyOnSave.peek());
 
+/** The look as saved, with its id; none for a new one. */
+function savedLook(st: Studio) {
+  const id = st.lookId.value, server = st.server.value;
+  return id && server ? { ...server, id } : null;
+}
+
+/** Whether this person may bake the look (spec/http "Who may do what"): only they get Check & bake. */
+export const mayBake = (st: Studio) => can(user.value, 'bake', savedLook(st) ?? undefined);
+
 /** Open Check & bake over the Studio; the preview's baked badge stays to go back to live once it closes. */
 export function openBake(st: Studio, pv: Preview) {
   return openDialog({ title: 'Check & bake', className: 'bake-dialog', body: () => <BakePanel st={st} pv={pv} /> });
 }
 
 function BakePanel({ st, pv }: { st: Studio; pv: Preview }) {
-  const me = user.value, id = st.lookId.value, server = st.server.value;
-  const look = id && server ? { ...server, id } : null, bake = look?.bake || null, s = bakeState(bake);
+  const me = user.value, server = st.server.value, look = savedLook(st), bake = look?.bake || null, s = bakeState(bake);
   // Someone else's gallery look: the bake and review are of it as shared, never of a copy with this page's edits.
   const theirs = st.copyOnSave.value, edited = st.dirty.value, dirty = edited && !theirs, playing = st.baked.value;
   const canBake = can(me, 'bake', look ?? undefined), canReview = can(me, 'review', look ?? undefined);
@@ -150,11 +158,10 @@ function BakePanel({ st, pv }: { st: Studio; pv: Preview }) {
   const overridable = bake?.source === 'render-box' && hasFrames && f?.ok === false && !bake.ok && !dirty;
   const approved = look?.reviewed && look.flashOverride, hit = done || bake?.status === 'failed' ? thrown(bake) : null;
   const threw = hit && { ...hit, title: st.layerById(hit.id)?.title || hit.id };
-  const note = !look ? 'Save the look, then bake it: the render box plays it for real and checks it for flashing and '
-    + 'power.'
+  const note = !look ? 'Save the look, then bake it: the render box plays it for real, checks it for flashing and '
+    + 'makes the .fseq the lights play.'
     : theirs && edited ? 'This bakes and reviews the look as shared: its saved version, not your edits.'
-    : s.kind === 'none' ? 'Bake it in the render box to check it for flashing and power, and to get the frames that '
-      + 'will actually play.'
+    : s.kind === 'none' ? 'Bake it to check it for flashing and to get the .fseq the lights play.'
     : s.kind === 'queued' ? 'Waiting for the render box…'
     : s.kind === 'running' ? `Rendering ${bake?.seconds ? `${bake.seconds} s` : 'the look'} in the render box…`
     : dirty ? 'You have edits since this bake. Saving them clears it; bake again after.'
@@ -167,11 +174,9 @@ function BakePanel({ st, pv }: { st: Studio; pv: Preview }) {
         An admin turned baking off, so looks cannot be baked here for now.</p>}
       <dl class="bake-report" hidden={!a}>{a && <>
         {row('Flash check', check[0], check[1])}
-        {row('Peak', `${pct(a.peakBrightness)} white · ≈ ${a.estPeakAmps} A`)}
+        {row('Peak', pct(a.peakBrightness))}
         {approved && row('Approved', `by ${approved.by}, flashing and all: “${approved.reason}”`, 'warn')}
-        {row('Length', `${a.seconds} s${bake?.frames?.bytes ? ` · ${mb(bake.frames.bytes)}` : ''}`)}
-        {hasFrames && url && <div class="field"><dt>Download</dt><dd><a href={url} download="">.fseq</a> · <a
-          href={`${url}?compress=1`} download="">compressed</a></dd></div>}</>}</dl>
+        {row('Length', `${a.seconds} s${bake?.frames?.bytes ? ` · ${mb(bake.frames.bytes)}` : ''}`)}</>}</dl>
       <p class="bake-reason" role="status" hidden={!reason}>{reason}</p>
       {threw && !dirty && <p class="bake-reason" role="status">
         {`${threw.title} threw while baking: ${threw.error}`}</p>}
@@ -183,6 +188,7 @@ function BakePanel({ st, pv }: { st: Studio; pv: Preview }) {
         <button type="button" class="btn small bake-play" aria-pressed={playing} hidden={!hasFrames} disabled={loading}
           onClick={togglePlay}>{playing ? 'Back to live' : `Play baked frames${sized
             && sized.sha === bake?.frames?.sha256 ? ` · ${mb(sized.bytes)}` : ''}`}</button>
+        {hasFrames && url && <a class="btn small" href={url} download="">Download .fseq</a>}
       </div>
       {canReview && <Switch label="Reviewed for the playa" class="share-toggle bake-review"
         checked={!!look?.reviewed} disabled={busy || !look || (!look.reviewed && !passing && !overridable)}

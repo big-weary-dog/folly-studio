@@ -1,4 +1,4 @@
-// FSEQ v2 compression with node:zlib, for .fseq downloads and parseFseq's `decompress`: zstd (type 1)
+// FSEQ v2 compression with node:zlib, for parseFseq's `decompress` (and files the tests write): zstd (type 1)
 // and zlib (type 2) as FPP and xLights write them, each block a whole zstd frame or zlib stream.
 
 import { promisify } from 'node:util';
@@ -8,7 +8,7 @@ import { fseqBlocks, writeFseq } from '../core/fseq.ts';
 import type { Parsed } from './frames.ts';
 import { quietly } from './quietly.ts';
 
-const ZSTD_LEVEL = 19;  // 8 % smaller than level 10 on baked frames; downloads are made once, then kept
+const ZSTD_LEVEL = 19;  // 8 % smaller than level 10 on baked frames
 const ZLIB_LEVEL = 9;
 
 // Node warns that zstd is experimental once, on first use: this use takes it.
