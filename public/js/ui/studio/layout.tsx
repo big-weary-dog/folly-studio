@@ -7,7 +7,7 @@ import { mayBake, openBake } from './bake.tsx';
 import { ChainPane } from '../chain/chain.tsx';
 import { deleteLook, mayDelete } from '../gallery/delete-look.ts';
 import { DrawerSlot } from './drawer.tsx';
-import { cx, Field, humanize, lazy, Switch, useLazy } from '../kit.tsx';
+import { cx, Field, humanize, lazy, Switch, titleOf, UNTITLED, useLazy } from '../kit.tsx';
 import { HistoryButton } from '../history/button.tsx';
 import { LayersPane } from '../layers/layers.tsx';
 import { closeOnPick, placeMenu } from './menu.ts';
@@ -97,19 +97,19 @@ function Bar({ st, pv }: { st: Studio; pv: Preview }) {
   const state = st.saving.value ? 'Saving…' : copy ? (dirty ? 'Edited' : 'Gallery look')
     : !L.id ? 'Not saved yet' : dirty ? 'Unsaved changes' : 'Saved';
   const title = (
-        <input class="look-title" type="text" maxlength={120} aria-label="Look title" placeholder="Untitled look"
+        <input class="look-title" type="text" maxlength={120} aria-label="Look title" placeholder={UNTITLED}
           spellcheck={false} value={L.title} onInput={(e) => {
             const title = e.currentTarget.value;
             st.edit(() => ({ title }));
           }}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
-          onBlur={(e) => { if (!e.currentTarget.value.trim()) st.edit(() => ({ title: 'Untitled look' })); }} />
+          onBlur={(e) => { if (!e.currentTarget.value.trim()) st.edit(() => ({ title: UNTITLED })); }} />
   );
   return (
     <div class="studio-bar">
       <div class="bar-title">{st.narrow.value ? <>
         <button type="button" class="phone-look-menu" popovertarget={menu}
-          aria-label={`Look details: ${L.title || 'Untitled look'}`}>{L.title || 'Untitled look'}</button>
+          aria-label={`Look details: ${titleOf(L)}`}>{titleOf(L)}</button>
         <div class="menu phone-look-details" id={menu} popover="auto" onBeforeToggle={(e) => placeMenu(e, 'left')}
           onClick={closeOnPick}>{title}<HistoryButton st={st} /></div>
       </> : <div class="bar-words">{title}<Describe st={st} /></div>}

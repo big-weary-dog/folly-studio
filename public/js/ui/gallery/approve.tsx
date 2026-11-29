@@ -6,7 +6,7 @@ import { useState } from 'preact/hooks';
 import { api, type ApiError } from '../../api.ts';
 import type { Bake } from '../../../../shared/schemas/api.ts';
 import { askWhy } from './ask-why.tsx';
-import { toast } from '../kit.tsx';
+import { titleOf, toast } from '../kit.tsx';
 import { navigate } from '../session.ts';
 import { PHONE } from '../phone/viewport.ts';
 
@@ -52,7 +52,7 @@ export async function approve(id: string, baking: () => void): Promise<boolean> 
         await bake();                // its bake is of older code: bake what it is now
         continue;
       }
-      toast(`Approved “${look.title || 'Untitled look'}”.`, { kind: 'ok' });
+      toast(`Approved “${titleOf(look)}”.`, { kind: 'ok' });
       return true;
     }
     toast('Still baking: Approve again once it is done.', { kind: 'warn', timeout: 8000 });
@@ -71,6 +71,6 @@ export function Approve({ look, approved }: { look: { id: string; title: string 
     if (ok) approved();
   };
   return <button class="btn small primary" type="button" disabled={!!busy} aria-label={`Approve ${look.title}`}
-    title="Mark it reviewed to play on the Folly, baking it first if it needs it" onClick={go}>
+    title="Approve it to play on the Folly, baking it first if it needs it" onClick={go}>
     {busy || 'Approve'}</button>;
 }

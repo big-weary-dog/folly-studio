@@ -7,7 +7,7 @@ import type { FastifyRequest } from 'fastify';
 
 import { type BakeMode, Baking, type BakingState } from '../shared/schemas/api.ts';
 import { BakeError } from './box-output.ts';
-import { forAdmins, forAnyone, HttpError } from './http.ts';
+import { forAdmins, forAnyone, parse } from './http.ts';
 import type { RenderBox } from './render-box.ts';
 import { settingsFile } from './settings-file.ts';
 
@@ -25,12 +25,8 @@ export function createBakingStore({ file, log = console }: { file: string, log?:
   return {
     current: (): Setting => stored.current(),
     mode: (): BakeMode => stored.current().mode,
-    /** Checks a change and writes the setting with it: the setting, or { error }. */
-    async save(body: unknown): Promise<Setting | { error: string }> {
-      const parsed = Baking.safeParse(body);
-      if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'That bake setting is not valid.' };
-      return stored.save({ mode: parsed.data.mode });
-    },
+    /** Writes the setting (checked by the route); resolves to it. */
+    save: ({ mode }: Setting): Promise<Setting> => stored.save({ mode }),
   };
 }
 type BakingStore = ReturnType<typeof createBakingStore>;
@@ -40,7 +36,7 @@ type Box = Pick<RenderBox, 'probe' | 'render'> & { stop?(): void, config?: Parti
 /**
  * The render box under the bake setting: render() refuses while off (503) and runs throttled at nice 19; ready()
  * resolves once a throttled render may start (a cooldown after the last one ended), for callers to await outside the
- * lane (render() waits too, should two pass it at once); refusal() → { status, reason } or null.
+ * lane (render() waits too, should two pass it at once); refusal() → a BakeError or null.
  */
 export function governBox(box: Box, mode: () => BakeMode, { cooldownMs = THROTTLE.cooldownMs, now = Date.now } = {}) {
   let ended = -Infinity;
@@ -52,14 +48,14 @@ export function governBox(box: Box, mode: () => BakeMode, { cooldownMs = THROTTL
     ...box,
     ready,
     async refusal() {
-      if (mode() === 'off') return { status: 503, reason: BAKING_OFF };
+      if (mode() === 'off') return new BakeError(BAKING_OFF, { status: 503 });
       const p = await box.probe();
-      return p.ok ? null : { status: 503, reason: p.reason };
+      return p.ok ? null : new BakeError(p.reason, { status: 503 });
     },
     async render(job: Parameters<Box['render']>[0]) {
       await ready();
       const m = mode();
-      if (m === 'off') throw Object.assign(new BakeError(BAKING_OFF), { status: 503 });
+      if (m === 'off') throw new BakeError(BAKING_OFF, { status: 503 });
       try {
         return await box.render(m === 'throttled' ? { ...job, nice: THROTTLE.nice } : job);
       } finally {
@@ -78,8 +74,7 @@ export function bakingRoutes({ baking, box }: { baking: BakingStore, box: Pick<R
   return {
     'GET /baking': forAnyone(state),
     'PUT /admin/baking': forAdmins(async (req: FastifyRequest) => {
-      const saved = await baking.save(req.body);
-      if ('error' in saved) throw new HttpError(400, saved.error);
+      await baking.save(parse(Baking, req.body));
       return state();
     }),
   };
