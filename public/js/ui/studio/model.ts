@@ -28,14 +28,19 @@ export const loadPalettes = once(() => fetchJSON<{ palettes?: (Palette & { theme
 export const loadLibrary = once(() => api.library().then((r) => r.patterns || []));
 
 export const BLEND_MODES: { value: Blend; label: string; help: string }[] = [
-  { value: 'add', label: 'Add', help: 'Sums light (default)' },
   { value: 'over', label: 'Over', help: 'Replaces what is below, by alpha × level' },
+  { value: 'add', label: 'Add', help: 'Sums light' },
   { value: 'max', label: 'Max', help: 'Keeps the brighter channel' },
   { value: 'multiply', label: 'Multiply', help: 'Tints what is below' },
 ];
 export const KIND_LABELS: Record<Kind, string> = { source: 'Source', warp: 'Warp', filter: 'Filter',
   composite: 'Composite' };
 const isBlend = (b: unknown): b is Blend => BLEND_MODES.some((x) => x.value === b);
+/** The one Blend list (spec/studio "Composition"): a layer's, or with `dflt` a module's or sub-layer's, Under too and
+ * its default (Over first, Add after) the value '', as a saved blend left unset reads. */
+export const blendOptions = (dflt?: 'over' | 'add'): [string, string, string][] => [
+  ...BLEND_MODES.map((b): [string, string, string] => [b.value === dflt ? '' : b.value, b.label, b.help]),
+  ...(dflt ? [['under', 'Under', 'Goes beneath what is already there'] as [string, string, string]] : [])];
 
 /** A new module. */
 function makeModule({ kind = 'source', title, code, ref, params = {} }: Partial<Module> = {}): Module {

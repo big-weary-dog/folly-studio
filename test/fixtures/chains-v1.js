@@ -103,7 +103,6 @@ export const LOOKS = [
 /** SHA-256 (hex) over a look's first 60 frames of DMX as `core` (a pattern-core) renders them on the Folly. */
 export function digest(core, look) {
   const scene = core.prepareScene(folly);
-  core.setLibrary([]);
   const layers = look.layers.map((l) => core.prepareLayer(scene, l, core.compileLayer(l)));
   const g = core.prepareLook({ globals: look.globals, automation: look.automation, bpm: look.bpm,
     layers: look.layers });

@@ -220,7 +220,7 @@ async function measure(browser, origin, cookie, lookId, run, rate) {
   });
   await page.waitForTimeout(SECONDS * 1000);
   const p = await page.evaluate(() => window.perfProbe);
-  const heavy = await page.locator('.layer-heavy:not([hidden])').count();
+  const heavy = await page.locator('.layer-name[title*="Heavy:"]').count();
   const leds = await page.locator('.leds-btn').getAttribute('aria-pressed');
   const mode = leds === 'true' ? 'points' : 'playa';
   const tier = await page.locator('.viewer').getAttribute('data-tier');     // Auto's tier now

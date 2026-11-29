@@ -86,17 +86,15 @@ export function renderKey(look: Renders, seconds: number, boxDigest = '') {
   return sha256(JSON.stringify({ v: 1, fields: renderFields(look), seconds, boxDigest }));
 }
 
-/** The box's inputs as one digest (its script, renderer, core, LED map, library and Node), re-read on change. */
+/** The box's inputs as one digest (its script, renderer, core, LED map and Node), re-read on change. */
 function boxDigester(config: Partial<RenderBox['config']> | undefined) {
   let memo: { sig: string | null, digest: string, core: string[] } = { sig: null, digest: '', core: [] };
   const statSig = (f: string) => fs.stat(f).then((st) => `${st.size}:${st.mtimeMs}`, () => '-');
-  const library = async (dir = config?.patternsDir) => (dir ? (await fs.readdir(dir).catch(() => []))
-    .filter((n) => /\.(js|json)$/.test(n)).sort().map((n) => path.join(dir, n)) : []);
   const signature = async (files: string[]) => (await Promise.all(files.map(async (f) => `${f}=${await statSig(f)}`)))
     .join('|');
   return async () => {
     if (!config?.script || !config.files || !config.coreFile) return '';
-    const own = [config.script, ...Object.values(config.files), ...await library()];
+    const own = [config.script, ...Object.values(config.files)];
     const sig = await signature([...own, config.coreFile, ...memo.core]);
     if (sig === memo.sig) return memo.digest;
     const parts: (string | Uint8Array)[] = [`${process.version}\0`];

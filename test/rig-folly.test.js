@@ -20,7 +20,6 @@ describe('the Folly renders saved looks byte for byte as before the rig', () => 
     test(name, () => {
       const look = upgradeLook(saved).look;
       const scene = core.prepareScene(folly);
-      core.setLibrary([]);
       const layers = look.layers.map((l) => core.prepareLayer(scene, l, core.compileLayer(l)));
       const g = core.prepareLook({ globals: look.globals, automation: look.automation, bpm: look.bpm,
         layers: look.layers });

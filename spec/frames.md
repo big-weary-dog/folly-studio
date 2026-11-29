@@ -14,7 +14,7 @@ as here; any other failure says why and points to Check & bake.
 
 - **Boxes.** `render-box` (authoritative): `src/render-box.ts` runs `render-box/render.ts` as its own process in a
   fresh folder (the core as one script (`src/core-script.ts`, from its source), renderer.ts, fseq.ts and rig.json
-  copied beside it, `public/patterns` linked for `use`, an empty out/; the look on stdin as `{ layers, globals?,
+  copied beside it, an empty out/; the look on stdin as `{ layers, globals?,
   automation?, bpm? }`), under `env -i`, a cgroup (tasks, memory), prlimit (CPU s, file size, which caps what it
   writes; no RLIMIT_AS) and a wall-clock kill. Inside, layers run in a `node:vm` realm holding only the stdlib. Each
   frame has a 2 s CPU budget, checked after it returns; a 20 s VM wall-clock timeout stops a frame that never

@@ -12,6 +12,9 @@ interface Problem { kind: 'compile' | 'runtime'; message: string }
 /** What a layer's or module's state is called wherever it shows; the message follows a problem. */
 export const STATE_TEXT: Record<StateKind, string> = { ok: 'Running', off: 'Off', muted: 'Muted', pending: 'Loading…',
   compile: 'Problem', runtime: 'Problem' };
+/** A heavy layer's cost, in its name's title. */
+export const heavyText = (ms: number) => `Heavy: ${ms.toFixed(1)} ms a frame, over 40 % of a 40 fps frame, so phones `
+  + 'preview it slower';
 const RUNTIME_ERROR_HOLD_MS = 1200;
 const K = (layerId: string, moduleId: string) => `${layerId}/${moduleId}`;
 

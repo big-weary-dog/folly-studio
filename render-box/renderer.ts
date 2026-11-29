@@ -1,6 +1,5 @@
 // The renderer render-box/render.ts bakes with. The host binds or copies it next to it.
-import { closeSync, openSync, readFileSync, writeFileSync } from 'node:fs';
-import path from 'node:path';
+import { closeSync, openSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 
 import type { Span } from '../core/fseq.ts';
@@ -14,21 +13,6 @@ export function bakeId(rig: Rig, layers: readonly Core.LayerInput[], extra: unkn
     .digest('hex').slice(0, 16)}`);
 }
 
-/** The library's sources in `dir` (index.json and its files), for use(): [{ name, code }]; none if missing. */
-export function readLibrary(dir: string) {
-  let index;
-  try { index = JSON.parse(readFileSync(path.join(dir, 'index.json'), 'utf8')); } catch { return []; }
-  const out: { name: string, code: string }[] = [];
-  for (const e of Array.isArray(index) ? index.slice(0, 200) : []) {
-    if (!e || !/^[a-z0-9-]{1,64}$/.test(e.name) || (e.kind ?? 'source') !== 'source') continue;
-    try {
-      const code = readFileSync(path.join(dir, `${e.name}.js`), 'utf8');
-      if (code.length <= 20 * 1024) out.push({ name: e.name, code });
-    } catch { /* listed but missing: use() will not find it */ }
-  }
-  return out;
-}
-
 /** Seconds: explicit `asked` up to 600, otherwise duration up to the hosted default cap. */
 export function bakeSeconds(look: { duration?: unknown } | null | undefined, asked: unknown) {
   if (Number(asked) > 0) return Math.min(600, Number(asked));
@@ -38,13 +22,12 @@ export function bakeSeconds(look: { duration?: unknown } | null | undefined, ask
 
 /**
  * Compiles the layers (each a module chain); each next() then renders the following frame (t = f / fps) into
- * `packed`, which holds only the ranged channels, and returns its errors. `library`: what use() runs. Self-contained:
+ * `packed`, which holds only the ranged channels, and returns its errors. Self-contained:
  * the render box runs its source in the pattern realm, so it uses nothing from this module.
  */
 export function renderer(core: typeof Core, rig: Rig, layers: readonly Core.LayerInput[], ranges: readonly Span[],
-  look?: Parameters<typeof Core.prepareLook>[0] & { library?: { name: string, code: string }[] }) {
+  look?: Parameters<typeof Core.prepareLook>[0]) {
   const scene = core.prepareScene(rig);
-  core.setLibrary(look?.library);
   const prepared: Core.PreparedLayer[] = [];
   const compileErrors: { id: string, error: string }[] = [];
   for (const l of layers) {

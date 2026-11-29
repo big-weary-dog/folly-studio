@@ -10,12 +10,12 @@ import type { ComponentChildren, JSX } from 'preact';
 import type { Module, SubLayer } from '../../../../shared/schemas/look.ts';
 import { standardTitle } from '../../../../shared/standard-modules.ts';
 import { attachedTo, flatModules, runEnd } from '../../../../core/tree.ts';
-import { combineOptions, ModuleRow, type SubBlend } from './row.tsx';
+import { ModuleRow, type SubBlend } from './row.tsx';
 import { type Box, MAX_SUBLAYERS, removable } from './composite-model.ts';
 import { Drawer, useDrawer } from '../studio/drawer.tsx';
 import { GroupsTree } from '../shelf/groups-drawer.tsx';
 import { cx } from '../kit.tsx';
-import { chainWires } from '../studio/model.ts';
+import { blendOptions, chainWires } from '../studio/model.ts';
 import type { Studio } from '../studio/store.ts';
 import { slotKey, type TreeDrag } from './tree-drag.ts';
 
@@ -23,7 +23,8 @@ import { slotKey, type TreeDrag } from './tree-drag.ts';
 export type TreeCtx = {
   st: Studio, layerId: string, mods: Module[], drag: TreeDrag, sel: Module | null, settingsOpen: boolean,
   settings: () => JSX.Element, isOpen: (id: string) => boolean, toggle: (id: string) => void,
-  click: (m: Module, e: MouseEvent) => void, remove: (m: Module) => void, nudge: (id: string, e: KeyboardEvent) => void,
+  click: (m: Module, e: MouseEvent) => void, remove: (m: Module) => void, replace: (m: Module) => void,
+  nudge: (id: string, e: KeyboardEvent) => void,
   set: (id: string, patch: Partial<Module>) => void,
   editSub: (comp: string, k: number, p: Partial<SubLayer> | null) => void,
   moveSub: (comp: string, k: number, to: number) => void,
@@ -85,10 +86,11 @@ function Row({ ctx, mods, i, box, on, lone, children }: { ctx: TreeCtx; mods: Mo
     grip={drag.grip(m.id, m.kind === 'warp' || m.kind === 'filter')}
     drop={(lone ? drag.subMarked(lone.comp.id, lone.k) : drag.marked(box, i, on)) ? 'before' : undefined}
     dragging={drag.dragging === m.id} deletable={removable(ctx.mods, m.id)}
-    join={on ? m.kind : joins[i]} reach={on ? [] : reaches.filter((r) => r.from <= i && i <= r.to)} lit={at}
+    join={on ? m.kind : joins[i]} reach={on ? [] : reaches.filter((r) => r.to === at && r.from <= i && i <= r.to)}
     state={st.status.module(ctx.layerId, m)}
     pick={(e) => (comp ? (ctx.toggle(m.id), st.pickModule(m.id)) : ctx.click(m, e))}
-    remove={() => ctx.remove(m)} nudge={(e) => ctx.nudge(m.id, e)} set={(p) => ctx.set(m.id, p)}
+    remove={() => ctx.remove(m)} replace={() => ctx.replace(m)} nudge={(e) => ctx.nudge(m.id, e)}
+    set={(p) => ctx.set(m.id, p)}
     fold={comp ? open : st.narrow.value || i !== at ? undefined : ctx.settingsOpen}
     note={comp && !open ? summary(m) : where ? `Plays on ${where}` : undefined}>{children}</ModuleRow>;
 }
@@ -121,7 +123,7 @@ function CompositeBody({ ctx, m, depth }: { ctx: TreeCtx; m: Module; depth: numb
       })}
       <div class="sub-end" aria-hidden="true" data-sub-slot={`${m.id} ${layers.length}`}
         data-drop={drag.subMarked(m.id, layers.length) ? 'before' : undefined} />
-      <button type="button" class="btn small sub-add" title="Add a source on top, a sub-layer of its own"
+      <button type="button" class="btn small sub-add" title="Add a source as a sub-layer"
         onClick={() => ctx.addSub(m.id)} disabled={layers.length >= MAX_SUBLAYERS}>+ Source</button>
     </div>);
 }
@@ -131,9 +133,8 @@ export function SubWhere({ st, s, edit, icon }: { st: Studio; s: SubLayer; edit:
   icon?: boolean }) {
   const d = useDrawer(), where = whereOf(st, s);
   return <>
-    <button type="button" class="btn small sub-where" title={`Where this sub-layer plays, within the layer: ${
-      where || 'the whole layer'}`} aria-expanded={d.open} onClick={d.toggle}>{where || (icon ? '◎' : 'Whole layer')}
-    </button>
+    <button type="button" class="btn small sub-where" title={`Plays on ${where || 'the whole layer'}`}
+      aria-expanded={d.open} onClick={d.toggle}>{where || (icon ? '◎' : 'Whole layer')}</button>
     <Drawer d={d} title={`Groups · ${s.title}`} class="groups-drawer">
       <div class="tree-wrap"><GroupsTree st={st} groups={s.groups ?? []}
         set={(groups) => edit({ groups: groups.length ? groups : undefined, tags: undefined })} /></div></Drawer>
@@ -155,15 +156,15 @@ function SubHead({ ctx, comp, s, k }: { ctx: TreeCtx; comp: Module; s: SubLayer;
   return (
     <div class="sub-head" onKeyDown={nudge} data-sub-slot={`${comp.id} ${k}`}
       data-drop={drag.subMarked(comp.id, k) ? 'before' : undefined}>
-      <span class="grip" title="Drag to reorder the sub-layers (or Alt+↑/↓)" aria-hidden="true"
+      <span class="grip" title="Drag to reorder (or Alt+↑/↓)" aria-hidden="true"
         {...drag.subGrip(comp.id, k)} />
       <input type="text" class="sub-name" aria-label="Sub-layer name" maxlength={80} spellcheck={false}
         aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
         value={s.title} onInput={(e) => edit({ title: e.currentTarget.value })} />
-      <select class="chain-select wide-only" aria-label="Combine" title="How it combines onto the sub-layers above it"
+      <select class="chain-select wide-only" aria-label="Blend" title="Blend"
         value={s.blend === (k ? 'add' : 'over') ? '' : s.blend ?? ''}
         onChange={(e) => edit({ blend: (e.currentTarget.value || undefined) as SubLayer['blend'] })}>
-        {combineOptions(!k).map(([v, t]) => <option value={v}>{t}</option>)}</select>
+        {blendOptions(k ? 'add' : 'over').map(([v, t, help]) => <option value={v} title={help}>{t}</option>)}</select>
       <SubWhere st={st} s={s} edit={edit} icon />
       <input type="checkbox" class="switch" aria-label={`${s.title} on`} checked={s.enabled !== false}
         onChange={(e) => {

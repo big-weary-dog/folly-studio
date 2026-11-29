@@ -3,8 +3,8 @@
 // It exports nothing: it is a script.
 import './worker-lockdown.ts';   // first: before the core, and any pattern code, runs
 import {
-  type Compiled, type CompiledLink, compileModule, layerModules, linkMap, prepareLayer, type PreparedLayer,
-  type PreparedLook, prepareLook, prepareScene, renderFrame, type Scene, setLibrary, upgradedParams,
+  type Compiled, compileChain, compileModule, layerModules, linkMap, prepareLayer, type PreparedLayer,
+  type PreparedLook, prepareLook, prepareScene, renderFrame, type Scene, upgradedParams,
 } from '../../core/pattern-core.ts';
 import { extrasOf } from '../../shared/plays.ts';
 import { fromLibrary } from './library-fill.ts';
@@ -27,7 +27,6 @@ const message = (e: unknown) => ((e as Error)?.message || String(e));
 function onInit(msg: Message<'init'>) {
   scene = prepareScene(msg.rig);
   linkMap(scene);                             // with blur's neighbours: here, in init's budget, not a look's
-  setLibrary(msg.library);
   codes = new Map((Array.isArray(msg.library) ? msg.library : []).map((e) => [e.name, e.code]));
   prepared = [];
   compiledByKey.clear();
@@ -49,33 +48,23 @@ function compiled(layerId: string, m: ReturnType<typeof layerModules>[number], k
 
 type ModuleReport = { id?: string, ok: boolean, params: Record<string, unknown>, upgraded?: unknown,
   error?: string };
-/** A chain's modules compiled, a composite's sub-layers too; each module's report into `reports` (flat, depth
- * first: spec/library "Composites"); the first enabled module's error into first.error, leaving out a switched-off
- * composite's or sub-layer's. */
-function compileChain(layerId: string, mods: ReturnType<typeof layerModules>, keep: Set<string>,
-  reports: ModuleReport[], first: { error: string, params: Record<string, unknown> | null }) {
-  const list: (CompiledLink | null)[] = [];
-  for (const m of mods) {
-    if (m.kind === 'composite') {
-      reports.push({ id: m.id, ok: true, params: {} });
-      const off = { error: '', params: {} };     // a switched-off composite's or sub-layer's errors don't count
-      const subs = (m.layers ?? []).map((s) => compileChain(layerId, s.modules, keep, reports,
-        m.enabled === false || s.enabled === false ? off : first));
-      list.push(m.enabled === false ? null : { kind: 'composite', subs });
-      continue;
-    }
+type First = { error: string, params: Record<string, unknown> | null };
+/** A layer's modules compiled (compileChain); each module's report into `reports` (flat, depth first: spec/library
+ * "Composites"); the first source's schema and the first enabled module's error into first, leaving out a
+ * switched-off composite's or sub-layer's. */
+function compileModules(layerId: string, mods: ReturnType<typeof layerModules>, keep: Set<string>,
+  reports: ModuleReport[], first: First) {
+  return compileChain(mods, (m, off) => {
+    if (m.kind === 'composite') { reports.push({ id: m.id, ok: true, params: {} }); return null; }
     const entry = compiled(layerId, m, keep);
     const schema = entry.compiled ? entry.compiled.params : {};
-    if ((m.kind ?? 'source') === 'source' && !first.params) first.params = schema;
+    if ((m.kind ?? 'source') === 'source' && !off && !first.params) first.params = schema;
     const upgraded = entry.compiled && upgradedParams(entry.compiled, m.params);
     reports.push(entry.compiled ? { id: m.id, ok: true, params: schema, ...(upgraded ? { upgraded } : {}) }
       : { id: m.id, ok: false, error: entry.error, params: schema });
-    if (!entry.compiled && m.enabled !== false) {
-      first.error ||= `${m.title || m.id}: ${entry.error}`;
-    }
-    list.push(m.enabled === false ? null : entry.compiled);
-  }
-  return list;
+    if (!entry.compiled && !off && m.enabled !== false) first.error ||= `${m.title || m.id}: ${entry.error}`;
+    return entry.compiled;
+  });
 }
 
 function onLook(msg: Message<'look'>) {
@@ -84,9 +73,8 @@ function onLook(msg: Message<'look'>) {
   for (const layer of layers) {
     const id = layer.id;
     const modules: ModuleReport[] = [];
-    const first = { error: scene ? '' : 'sandbox has no rig yet (send init first)', params: null as
-      Record<string, unknown> | null };
-    const list = scene ? compileChain(id, layerModules(layer), keep, modules, first) : [];
+    const first: First = { error: scene ? '' : 'sandbox has no rig yet (send init first)', params: null };
+    const list = scene ? compileModules(id, layerModules(layer), keep, modules, first) : [];
     let error = first.error;
     const params = first.params;
     try {

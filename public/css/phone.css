@@ -35,9 +35,8 @@
   .studio[data-drill] .pane-params { border-top: 0; }
 
   /* Light: what Full detail (More) shows again. */
-  .studio[data-detail=light] :is(.layer-bottom, .layer-groups, .layer-index, .layer .ms-btn.solo,
-    .pane-layers .icon-btn[aria-label^=Move],
-    .params-wrap > .field:has(.layer-title-input)) { display: none !important; }
+  .studio[data-detail=light] :is(.layer-bottom, .layer-groups, .layer .ms-btn.solo,
+    .pane-layers .icon-btn[aria-label^=Move]) { display: none !important; }
   .studio[data-detail=light] .layer { display: flex; align-items: center; min-height: 56px; padding: 4px 8px 4px 18px; }
   .studio[data-detail=light] .layer-top { flex: 1; min-width: 0; gap: 10px; }
   .studio[data-detail=light] .layer-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

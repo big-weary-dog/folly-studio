@@ -3,14 +3,9 @@
 // layer's LED nearest it (a grid per pixel set, built at prepare for a chain that moves pixels). Looking that LED up
 // is the dear part, so a move only marks the LED fields due; settle() looks it up when something reads them (a module
 // whose code names one, slide() and toward()): a stack of warps pays for one lookup, a bars or a cloud none.
+import { type Pixel, setLed } from './pixel.ts';
 import type { Scene } from './scene.ts';
 
-/** What the contract reads and writes on a pixel (render.ts makePixel). */
-type Q = { x: number, y: number, z: number, X: number, Y: number, Z: number, lx: number, ly: number, lz: number,
-  a: number, r: number, u: number, i: number, n: number, zone: string, zi: number, fixture: number,
-  ring: number, sector: number, k: number, seed: number,
-  ox: number, oy: number, oz: number, sx: number, sy: number, sz: number, sr: number, cy: number, cz: number,
-  due: number };
 /** What a layer brings: its pixels (rig indices), their bounds, and the grid once built. */
 type Layer = { idx: Int32Array, bounds: { min: number[], max: number[] }, near: Near | null };
 type Near = ReturnType<typeof buildNear>;
@@ -107,17 +102,8 @@ export function nearFor(S: Scene, L: Pick<Layer, 'idx' | 'bounds'>): Near {
   return near;
 }
 
-/** q's LED fields from rig pixel k. */
-function led(S: Scene, q: Q, k: number) {
-  q.u = S.u[k]; q.i = S.i[k]; q.n = S.n[k];
-  const zi = S.zone[k];
-  q.zi = zi; q.zone = S.zones[zi]; q.fixture = S.fixture[k];
-  q.ring = S.ring[k]; q.sector = S.sector[k];
-  q.k = k; q.seed = S.seed[k];
-}
-
 /** q's place fields from a point in metres: x y z on the rig, lx ly lz and a r in q's frame. */
-function reframe(q: Q, X: number, Y: number, Z: number) {
+function reframe(q: Pixel, X: number, Y: number, Z: number) {
   const S = PLACE.scene;
   q.X = X; q.Y = Y; q.Z = Z;
   if (S) {
@@ -134,40 +120,40 @@ function reframe(q: Q, X: number, Y: number, Z: number) {
 }
 
 /** At (X, Y, Z): its place now, the LED fields of the layer's LED nearest it when settled. */
-function goTo(q: Q, X: number, Y: number, Z: number) {
+function goTo(q: Pixel, X: number, Y: number, Z: number) {
   reframe(q, X, Y, Z);
   q.due = 1;
 }
 
 /** q's LED fields, if a move left them due: those of the layer's LED nearest its point. */
-export function settle(q: Q) {
+export function settle(q: Pixel) {
   q.due = 0;
   const S = PLACE.scene, L = PLACE.layer;
   if (!S || !L || !L.idx.length) return;
   L.near ||= nearFor(S, L);
-  led(S, q, L.near(q.X, q.Y, q.Z));
+  setLed(S, q, L.near(q.X, q.Y, q.Z));
 }
 
 /** Whether module code may read a pixel's LED fields (or attr/is, which read its k): it names one as `.field` or a
- *  string, destructures an object, reads a computed key, or runs another pattern (use). toward() settles
- *  what it reads itself, as slide() does. */
+ *  string, destructures an object or reads a computed key. toward() settles what it reads itself, as slide()
+ *  does. */
 export const readsLed = (code: string | undefined) => code === undefined
   || /[.'"`](u|i|n|zone|zi|fixture|ring|sector|k|seed|attr|is|part|partUp)\b/.test(code)
-  || /\{[^{}]*\}\s*=[^=>]|\(\s*\{|\w\s*\[\s*[A-Za-z_$]|\buse\s*\(/.test(code);
+  || /\{[^{}]*\}\s*=[^=>]|\(\s*\{|\w\s*\[\s*[A-Za-z_$]/.test(code);
 
 /** move(q, lx, ly, lz): q samples the point (lx, ly, lz) of its frame. */
-export function move(q: Q, lx: number, ly: number, lz: number) {
+export function move(q: Pixel, lx: number, ly: number, lz: number) {
   goTo(q, q.ox + (lx - 0.5) * 2 * q.sx, q.oy + (ly - 0.5) * 2 * q.sy, q.oz + (lz - 0.5) * 2 * q.sz);
 }
 
 /** turn(q, a, r): q samples angle a, radius r round its frame's centre (cy, cz), in the façade (its depth stays). */
-export function turn(q: Q, a: number, r: number) {
+export function turn(q: Pixel, a: number, r: number) {
   goTo(q, q.X, q.cy + r * q.sr * Math.cos(ROUND * a), q.cz + r * q.sr * Math.sin(ROUND * a));
   q.a = a - Math.floor(a); q.r = r;
 }
 
 /** slide(q, u): q is the LED of its own fixture nearest u along it. */
-export function slide(q: Q, u: number) {
+export function slide(q: Pixel, u: number) {
   const S = PLACE.scene;
   if (!S) return;
   if (q.due) settle(q);
@@ -175,5 +161,5 @@ export function slide(q: Q, u: number) {
   if (!n) return;
   const k = f.start + Math.round(Math.min(1, Math.max(0, u)) * (n - 1));
   reframe(q, S.X[k], S.Y[k], S.Z[k]);
-  led(S, q, k); q.due = 0;
+  setLed(S, q, k); q.due = 0;
 }

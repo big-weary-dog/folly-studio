@@ -8,9 +8,9 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import {
-  compileLayer, ledChannels, prepareLayer, prepareLight, prepareLook, prepareScene, renderFrame, setLibrary,
+  compileLayer, ledChannels, prepareLayer, prepareLight, prepareLook, prepareScene, renderFrame,
 } from '../core/pattern-core.ts';
-import { chainLooks, lib, libraryLooks, resolveLook } from './bench-looks.ts';
+import { chainLooks, libraryLooks, resolveLook } from './bench-looks.ts';
 
 export const RIGS = ['rig.json', 'rig-folly.json'];
 export const BYTES = fileURLToPath(new URL('../test/fixtures/output-bytes.json', import.meta.url));
@@ -20,7 +20,6 @@ const FRAMES = [0, 1, 2, 3, 4, 5, 292, 293], CAPS = [1, 1, 0.62, 1, 0.3, 1, 0.85
 /** Each look's id → a hash of its LED bytes over FRAMES (or why it cannot play), on the rig in public/data/: `cold`
  * from a fresh start, `warm` played again on the same layers after 8 more frames, so a seek to zero must reset them. */
 export function outputBytes(rigFile: string) {
-  setLibrary([...lib.entries.values()]);
   const rig = JSON.parse(readFileSync(new URL(`../public/data/${rigFile}`, import.meta.url), 'utf8'));
   const scene = prepareScene(rig), dt = 1 / scene.fps, light = prepareLight(scene);
   const rgb = new Float32Array(scene.count * 3), cells = new Uint8Array(scene.frameChannels);
