@@ -3,16 +3,15 @@
 // or same target refused.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 
-import { afterAll, test } from 'vitest';
+import { test } from 'vitest';
 
 import { createStore } from '../src/store.ts';
 import { seedDev } from '../tools/seed-dev.ts';
+import { tmpDir } from './fixtures/tmp.js';
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-seed-'));
-afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));
+const tmp = tmpDir('studio-seed');
 const KEY = '0123456789abcdef';
 
 /** Every file under dir: { relative path: [bytes, mtimeMs] }. */

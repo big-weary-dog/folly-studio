@@ -4,8 +4,9 @@ import assert from 'node:assert/strict';
 
 import { test } from 'vitest';
 
-import { compileLayer, linkMap, prepareLayer, prepareScene, renderFrame, waveStep } from '../core/pattern-core.ts';
+import { linkMap, prepareScene, renderFrame, waveStep } from '../core/pattern-core.ts';
 import { folly } from './fixtures/rigs.js';
+import { prepared } from './fixtures/layers.js';
 
 /** A rig of fixtures given as [id, zone, points]: y up, z right, one group per fixture (tagged piece) under `all`. */
 function rigOf(fixtures) {
@@ -50,7 +51,7 @@ test('links() is the running layer\'s share, the same object every frame', () =>
     function frame() { first ??= links(); same = first === links() ? 1 : 0; }
     function pixel(p) { const L = links(); return [(L.off[p.k + 1] - L.off[p.k]) / 4, same, 0]; }`;
   const layer = { id: 'l', groups: ['g-a'], modules: [{ id: 'm', kind: 'source', code }] };
-  const L = prepareLayer(S, layer, compileLayer(layer));
+  const L = prepared(S, layer);
   renderFrame(S, [L], 0);
   const rgb = Float32Array.from(renderFrame(S, [L], 0.1).rgb);
   assert.equal(rgb[0], 0.25, 'an end: one neighbour in the layer');
@@ -76,7 +77,7 @@ test('links(tag) links a tag\'s parts where their LEDs link', () => {
   const code = `function pixel(p) { const L = links('piece'), u = p.part('piece');
     return [(L.off[u + 1] - L.off[u]) / 4, L.count / 8, L.idx.length / 8]; }`;
   const layer = { id: 'l', groups: ['all'], modules: [{ id: 'm', kind: 'source', code }] };
-  const { rgb } = renderFrame(S, [prepareLayer(S, layer, compileLayer(layer))], 0);
+  const { rgb } = renderFrame(S, [prepared(S, layer)], 0);
   assert.deepEqual([0, 30, 60, 70].map((k) => rgb[3 * k] * 4), [2, 1, 1, 0], 'a: b and the post; floods: none');
   assert.equal(rgb[1], 0.5, 'four parts');
   assert.equal(rgb[2], 0.5, 'all four in the layer');

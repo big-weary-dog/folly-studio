@@ -4,14 +4,14 @@ import assert from 'node:assert/strict';
 
 import { describe, test } from 'vitest';
 
-import { compileLayer, DEFAULT_PALETTE, prepareLayer, prepareScene, renderFrame } from '../core/pattern-core.ts';
+import { DEFAULT_PALETTE, prepareScene, renderFrame } from '../core/pattern-core.ts';
 import { folly } from './fixtures/rigs.js';
-import { libraryCode as lib } from './fixtures/patterns.js';
+import { mod, prepared } from './fixtures/layers.js';
+import { near } from './fixtures/near.js';
 
 const scene = prepareScene(folly);
-const mod = (name, kind, params = {}, extra = {}) => ({ id: name, kind, code: lib(name), params, ...extra });
 function run(mods, t = 1.25, groups) {
-  const layer = { id: 'l', groups, modules: mods }, L = prepareLayer(scene, layer, compileLayer(layer));
+  const layer = { id: 'l', groups, modules: mods }, L = prepared(scene, layer);
   assert.deepEqual(renderFrame(scene, [L], t).errors, []);
   return { L, rgb: (j) => Array.from(L.buf.subarray(4 * j, 4 * j + 3)) };
 }
@@ -96,7 +96,6 @@ test('life binary lights every LED in one of two colours: dead the pick\'s first
 describe('heartbeat', () => {
   // How much of the beat shows at time t (spread 0: every LED at once); the look's tempo is 120 bpm.
   const at = (params, t) => run([mod('heartbeat', 'source', { spread: 0, ...params })], t).L.buf[3];
-  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ≉ ${b}`);
 
   test("defaults: lub-dub every two beats of the look's tempo", () => {
     near(at({}, 0), 1); near(at({}, 0.24), 0.7); near(at({}, 0.5), 0); near(at({}, 1), 1);

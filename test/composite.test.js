@@ -5,19 +5,18 @@ import { readFileSync } from 'node:fs';
 
 import { describe, test } from 'vitest';
 
-import { compileLayer, prepareLayer, prepareScene, renderFrame } from '../core/pattern-core.ts';
+import { prepareScene, renderFrame } from '../core/pattern-core.ts';
 import { libraryCode as lib } from './fixtures/patterns.js';
+import { comp, prepared } from './fixtures/layers.js';
 
 const rig = JSON.parse(readFileSync(new URL('../public/data/rig.json', import.meta.url), 'utf8'));
 const scene = prepareScene(rig);
-const layerOf = (layer) => prepareLayer(scene, layer, compileLayer(layer));
+const layerOf = (layer) => prepared(scene, layer);
 const rgbOf = (layer, t = 0.5) => renderFrame(scene, [layerOf(layer)], t).rgb.slice();
 const RED = { id: 'r', kind: 'source', code: 'function pixel(p) { return [p.lz, 0, 0, 0.5 + p.ly / 2]; }' };
 const BLUE = { id: 'b', kind: 'source', code: 'function pixel(p) { return [0, 0, p.ly, p.lz]; }' };
 const FLIP = { id: 'w', kind: 'warp', code: 'function warp(q) { move(q, 1 - q.lx, q.ly, 1 - q.lz); }' };
 const DARK = { id: 'd', kind: 'filter', code: 'function filter(c) { c[3] = 0; return c; }' };
-const comp = (layers, more = {}) => ({ id: 'c', kind: 'composite', title: 'Composite', code: '', params: {},
-  layers: layers.map((modules, i) => ({ id: `s${i}`, title: `Sub ${i}`, modules })), ...more });
 
 describe('a composite', () => {
   test('a warp below it bends every sub-layer, as below two sources', () => {

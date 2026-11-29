@@ -8,13 +8,12 @@ import { readFileSync } from 'node:fs';
 import { describe, test } from 'vitest';
 
 import {
-  compileLayer, compileModule, DEFAULT_PALETTE, prepareLayer, prepareLook, prepareScene, renderFrame, resolveParams,
-  setLibrary,
+  compileModule, DEFAULT_PALETTE, prepareLook, prepareScene, renderFrame, resolveParams, setLibrary,
 } from '../core/pattern-core.ts';
 import { LookCreate } from '../shared/schemas/api.ts';
 import { dropRemaps } from '../shared/schemas/look.ts';
 import { fade } from './fixtures/oklab.js';
-import { oneSource } from './fixtures/layers.js';
+import { oneSource, prepared } from './fixtures/layers.js';
 
 const here = (p) => new URL(p, import.meta.url);
 const rig = JSON.parse(readFileSync(here('../public/data/rig-folly.json'), 'utf8'));
@@ -55,7 +54,7 @@ describe('pal(role, t) as before', () => {
     test(`${name} renders pixel for pixel as before`, () => {
       [null, SPARSE].forEach((palette, i) => {
         const layer = oneSource({ id: 'a', code: LIB[name].code });
-        const L = prepareLayer(scene, layer, compileLayer(layer));
+        const L = prepared(scene, layer);
         const look = prepareLook({ globals: { palette }, layers: [layer] });
         const h = createHash('sha256'), rgb = new Float32Array(scene.count * 3);
         for (const t of [0, 1.3, 7.9]) h.update(renderFrame(scene, [L], t, rgb, look).rgb);
@@ -130,7 +129,7 @@ describe('the ladder', () => {
 const layerOf = (params, code = 'function pixel(p, t, P) { return P.c; }') => {
   const decl = code.includes('const params') ? '' : "const params = { c: { type: 'color', value: 'body/accent' } };\n";
   const layer = { id: 'l', modules: [{ id: 'm', code: decl + code, params }] };
-  return prepareLayer(scene, layer, compileLayer(layer));
+  return prepared(scene, layer);
 };
 const first = (L, t, look) => Array.from(renderFrame(scene, [L], t, null, look).rgb.slice(0, 3));
 

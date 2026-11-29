@@ -2,9 +2,8 @@
 // (tools/vite-compress.ts), ETag revalidation, cache headers (content-hashed assets kept a year), the pattern worker's
 // CSP, the shell for SPA routes, and what is never served.
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, rm, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, utimes, writeFile } from 'node:fs/promises';
 import http from 'node:http';
-import { tmpdir } from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 
@@ -15,6 +14,7 @@ import { CACHE_ASSET, CACHE_IMMUTABLE, CSP_APP } from '../src/static.ts';
 import { precompress } from '../tools/vite-compress.ts';
 import { serve } from './fixtures/app.js';
 import { EXPECTED_WORKER_CSP } from './fixtures/server.js';
+import { tmpDir } from './fixtures/tmp.js';
 
 const BIG_JS = `// a module big enough to compress\n${
   'export const lights = ["ruby", "sapphire", "amber", "emerald"];\n'.repeat(80)}`;
@@ -26,7 +26,8 @@ const FILES: Record<string, string | Buffer> = {
   'assets/rig-Ab12Cd34.json': JSON.stringify({ pos: Array.from({ length: 3000 }, (_, i) => +(i * 0.137).toFixed(3)) }),
   '.vite/manifest.json': '{}',
 };
-let dir: string, app: Awaited<ReturnType<typeof serve>>, port: number;
+const dir = tmpDir('studio-static');
+let app: Awaited<ReturnType<typeof serve>>, port: number;
 
 /** What the build does after writing `files`: their .br and .gz copies. */
 const packed = (files: string[]) => (precompress() as { writeBundle: (o: object, b: object) => Promise<void> })
@@ -46,7 +47,6 @@ function get(p: string, headers: Record<string, string> = {}, method = 'GET') {
 }
 
 beforeAll(async () => {
-  dir = await mkdtemp(path.join(tmpdir(), 'studio-static-'));
   for (const [f, body] of Object.entries(FILES)) {
     await mkdir(path.dirname(path.join(dir, f)), { recursive: true });
     await writeFile(path.join(dir, f), body);
@@ -58,7 +58,6 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await app.close();
-  await rm(dir, { recursive: true, force: true });
 });
 
 describe('encoding negotiation', () => {

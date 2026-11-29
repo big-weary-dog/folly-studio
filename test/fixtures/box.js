@@ -1,5 +1,10 @@
-// Stand-in render boxes (the real one is test/bake.test.js): what a box returns, without a box.
+// Stand-in render boxes (the real one is test/bake.test.js): what a box returns, without a box; and a process's state.
+import { readFileSync } from 'node:fs';
+
 import { writeFseq } from '../../core/fseq.ts';
+
+/** /proc/<pid>/stat's fields from the state on: [0] state, [1] parent, [19] start time. */
+export const procStat = (pid) => readFileSync(`/proc/${pid}/stat`, 'utf8').split(') ')[1].split(' ');
 
 /** A box that always works, `render(job)` making its reply, `config.seconds` long at most; `renders` counts. */
 export function stubBox(render, seconds = 2) {

@@ -3,12 +3,13 @@
 // stops every run at that check, so none gets as far as a checkout or a unit.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { chmodSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { beforeEach, describe, test } from 'vitest';
+
+import { tmpDir } from './fixtures/tmp.js';
 
 const SCRIPT = fileURLToPath(new URL('../deploy/host.sh', import.meta.url));
 const STOPPED = /no systemd user session/;
@@ -27,14 +28,13 @@ describe('npm run host: the instances', () => {
     return r.stderr;
   };
   beforeEach(() => {
-    home = mkdtempSync(path.join(tmpdir(), 'host-'));
+    home = tmpDir('host');
     settings = path.join(home, '.config', 'folly-studio');
     bin = path.join(home, 'bin');
     mkdirSync(settings, { recursive: true });
     mkdirSync(bin);
     writeFileSync(path.join(bin, 'systemctl'), '#!/bin/sh\nexit 1\n');
     chmodSync(path.join(bin, 'systemctl'), 0o755);
-    return () => rmSync(home, { recursive: true, force: true });
   });
 
   test('two instances on their own ports and data pass the checks', () => {

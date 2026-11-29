@@ -4,16 +4,17 @@ import assert from 'node:assert/strict';
 
 import { describe, test } from 'vitest';
 
-import { compileLayer, prepareLayer, prepareScene, renderFrame } from '../core/pattern-core.ts';
+import { prepareScene, renderFrame } from '../core/pattern-core.ts';
 import { folly } from './fixtures/rigs.js';
 import { libraryCode } from './fixtures/patterns.js';
+import { prepared } from './fixtures/layers.js';
 
 const code = libraryCode('noise');
 const scene = prepareScene(folly);
 function field(params, t = 1.5) {
   const mods = [{ id: 'n', kind: 'source', code, params: { colours: '#000000 #ffffff', ...params } }];
   const layer = { id: 'l', modules: mods };
-  const L = prepareLayer(scene, layer, compileLayer(layer));
+  const L = prepared(scene, layer);
   assert.deepEqual(renderFrame(scene, [L], t).errors, []);
   return { L, v: Array.from(L.idx, (_, j) => L.buf[4 * j]), a: Array.from(L.idx, (_, j) => L.buf[4 * j + 3]) };
 }

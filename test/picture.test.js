@@ -8,12 +8,12 @@ import { fileURLToPath } from 'node:url';
 import { describe, test } from 'vitest';
 
 import {
-  compileLayer, normalizeParams, pictureProblem, prepareLayer, prepareLook, prepareScene, readPicture, renderFrame,
-  resolveParams,
+  normalizeParams, pictureProblem, prepareLook, prepareScene, readPicture, renderFrame, resolveParams,
 } from '../core/pattern-core.ts';
 import { normaliseParam } from '../public/js/ui/params/bindings.ts';
 import { keyColour } from '../public/js/ui/params/picture-row.tsx';
 import { libraryCode } from './fixtures/patterns.js';
+import { prepared } from './fixtures/layers.js';
 
 const STUDIO = fileURLToPath(new URL('../', import.meta.url));
 const read = (f) => fs.readFileSync(path.join(STUDIO, f), 'utf8');
@@ -61,7 +61,7 @@ describe('the picture source on the rose', () => {
   function draw(p, { t = 0, speed = 4, palette = 'chapel' } = {}) {
     const layer = { id: 'l', groups: [rose.id], modules: [{ id: 'm', kind: 'source', code: CODE,
       params: { picture: p, speed } }] };
-    const L = prepareLayer(scene, layer, compileLayer(layer));
+    const L = prepared(scene, layer);
     const look = prepareLook({ globals: { palette: PALETTES.find((x) => x.name === palette) } });
     const out = renderFrame(scene, [L], t, null, look);
     assert.deepEqual(out.errors, []);

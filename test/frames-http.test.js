@@ -3,9 +3,8 @@
 // bake is encoded, the .fseq download through the light settings, and folders pruned when their bake goes.
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { mkdtemp, mkdir, readFile, rm, unlink, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, unlink, writeFile } from 'node:fs/promises';
 import http from 'node:http';
-import { tmpdir } from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 
@@ -21,6 +20,7 @@ import { glowLayer, writeLibrary } from './fixtures/library.js';
 import { lineRig } from './fixtures/rigs.js';
 import { serve, signup } from './fixtures/app.js';
 import { stubBox } from './fixtures/box.js';
+import { tmpDir } from './fixtures/tmp.js';
 
 const FRAMES = 170; // three chunks, the last one short
 const C = 6;
@@ -35,7 +35,8 @@ function bakedData(seed) {
 }
 const seeded = (seed) => glowLayer({ seed });
 
-let tmp, app, alice, bob, carol, anon;
+const tmp = tmpDir('folly-wire');
+let app, alice, bob, carol, anon;
 
 async function startApp() {
   const publicDir = path.join(tmp, 'public');
@@ -90,14 +91,12 @@ async function bakedLook(seed, extra = {}) {
 }
 
 beforeAll(async () => {
-  tmp = await mkdtemp(path.join(tmpdir(), 'folly-wire-'));
   await startApp();
   [alice, bob, carol] = [await account('alice'), await account('bob'), await account('carol')];
   anon = { cookie: '' };
 });
 afterAll(async () => {
   await app?.close();
-  await rm(tmp, { recursive: true, force: true });
 });
 
 describe('streaming frames', () => {

@@ -11,10 +11,11 @@ import {
 import { fade } from './fixtures/oklab.js';
 import { folly as rig } from './fixtures/rigs.js';
 import { oneSource, sourceLayer } from './fixtures/layers.js';
+import { near } from './fixtures/near.js';
 
 const S = STDLIB;
-const near = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) <= eps, `${a} ≉ ${b}`);
-const nearC = (a, b, eps = 1e-6) => { assert.equal(a.length, b.length); a.forEach((v, i) => near(v, b[i], eps)); };
+/** Colours, to a colour's tolerance. */
+const nearC = (a, b, eps = 1e-6) => near(a, b, eps);
 
 describe('stdlib', () => {
   test('shaping', () => {

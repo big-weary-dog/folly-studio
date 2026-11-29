@@ -4,14 +4,15 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
-  chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync,
+  chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync, rmSync,
   writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { afterAll, beforeAll, beforeEach, describe, test } from 'vitest';
+import { beforeAll, beforeEach, describe, test } from 'vitest';
+
+import { tmpDir } from './fixtures/tmp.js';
 
 const SCRIPT = fileURLToPath(new URL('../deploy/host.sh', import.meta.url));
 const GIT_ENV = { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't',
@@ -29,9 +30,9 @@ const STUBS = {
 };
 
 describe('npm run host: releases', () => {
-  let origin, before, commits, home, checkout, log;
+  const origin = tmpDir('host-origin');
+  let before, commits, home, checkout, log;
   beforeAll(() => {
-    origin = mkdtempSync(path.join(tmpdir(), 'host-origin-'));
     git(origin, 'init', '--quiet');
     mkdirSync(path.join(origin, 'deploy'));
     copyFileSync(fileURLToPath(new URL('../.gitignore', import.meta.url)), path.join(origin, '.gitignore'));
@@ -51,9 +52,8 @@ describe('npm run host: releases', () => {
       return git(origin, 'rev-parse', 'HEAD');
     });
   });
-  afterAll(() => rmSync(origin, { recursive: true, force: true }));
   beforeEach(() => {
-    home = mkdtempSync(path.join(tmpdir(), 'host-'));
+    home = tmpDir('host');
     checkout = path.join(home, 'folly');
     log = path.join(home, 'log');
     git(home, 'clone', '--quiet', origin, checkout);
@@ -65,7 +65,6 @@ describe('npm run host: releases', () => {
     mkdirSync(path.join(home, 'bin'));
     for (const [name, body] of Object.entries(STUBS))
       writeFileSync(path.join(home, 'bin', name), `#!/bin/bash\n${body}\n`, { mode: 0o755 });
-    return () => rmSync(home, { recursive: true, force: true });
   });
 
   const host = (args, extra = {}, wrap = []) => {

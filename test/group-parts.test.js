@@ -1,12 +1,12 @@
-// Groups by tag on any rig: a tag's parts (p.part, p.parts), the modules that take turns by them, and every tag
-// choice in the library naming a conventional tag.
+// Groups by tag on any rig: a tag's parts (p.part, p.parts, p.partUp), the modules that take turns by them, and every
+// tag choice in the library naming a conventional tag.
 import assert from 'node:assert/strict';
 
 import { describe, test } from 'vitest';
 
 import { tagParts } from '../core/scene.ts';
-import { compileLayer, prepareLayer, prepareScene, renderFrame } from '../core/pattern-core.ts';
-import { at, layerOf } from './fixtures/layers.js';
+import { prepareScene, renderFrame } from '../core/pattern-core.ts';
+import { at, layerOf, prepared } from './fixtures/layers.js';
 import { cog, folly } from './fixtures/rigs.js';
 
 const COG = prepareScene(cog), FOLLY = prepareScene(folly);
@@ -32,10 +32,20 @@ describe('a tag\'s parts', () => {
   test('the pixel reads them: part and parts', () => {
     const code = 'function pixel(p) { return [(p.part("tower") + 1) / 4, p.parts("tower") / 4, 0]; }';
     const layer = { id: 'l', modules: [{ id: 's', kind: 'source', code }] };
-    const L = prepareLayer(COG, layer, compileLayer(layer));
+    const L = prepared(COG, layer);
     assert.deepEqual(renderFrame(COG, [L], 0).errors, []);
     const { of } = tagParts(COG, 'tower');
     L.idx.forEach((k, j) => assert.deepEqual([L.buf[4 * j], L.buf[4 * j + 1]], [(of[k] + 1) / 4, 0.5], `LED ${k}`));
+  });
+});
+
+describe('p.partUp', () => {
+  test('each part runs 0 at its own foot to 1 at its own top', () => {
+    const { of, n, up } = tagParts(COG, 'arch'), lo = new Array(n).fill(1), hi = new Array(n).fill(0);
+    for (let k = 0; k < COG.count; k++) {
+      if (of[k] >= 0) { lo[of[k]] = Math.min(lo[of[k]], up[k]); hi[of[k]] = Math.max(hi[of[k]], up[k]); }
+    }
+    assert.ok(lo.every((v) => v < 1e-6) && hi.every((v) => v > 1 - 1e-6), `${lo} ${hi}`);
   });
 });
 

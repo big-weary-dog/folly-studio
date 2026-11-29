@@ -4,9 +4,10 @@ import assert from 'node:assert/strict';
 
 import { describe, test } from 'vitest';
 
-import { compileLayer, prepareLayer, prepareScene, renderFrame } from '../core/pattern-core.ts';
+import { prepareScene, renderFrame } from '../core/pattern-core.ts';
 import { cog, folly, lineRig } from './fixtures/rigs.js';
 import { libraryCode as lib, libraryIndex } from './fixtures/patterns.js';
+import { prepared } from './fixtures/layers.js';
 
 const index = libraryIndex();
 const WARPS = index.filter((e) => e.kind === 'warp').map((e) => e.name);
@@ -24,7 +25,7 @@ for (const [rigName, rig] of Object.entries({ cog, folly })) {
   const scene = prepareScene(rig);
   const frame = (modules, t = 1.3) => {
     const layer = { id: 'l', modules };
-    const L = prepareLayer(scene, layer, compileLayer(layer)), { rgb, errors } = renderFrame(scene, [L], t);
+    const L = prepared(scene, layer), { rgb, errors } = renderFrame(scene, [L], t);
     assert.deepEqual(errors, []);
     return rgb.slice();
   };
@@ -71,7 +72,7 @@ test('the LED fields a source reads follow every move above it, through a stack 
   const none = { id: 'n', kind: 'source', code: 'function pixel() { return null; }', blend: 'over' };
   const want = (k) => Math.round(8 * (((k / 8 + 0.25) % 1 + 0.25) % 1)) / 8;
   for (const modules of [[probe, shift('a'), shift('b')], [probe, shift('a'), none, shift('b')]]) {
-    const layer = { id: 'l', modules }, L = prepareLayer(scene, layer, compileLayer(layer));
+    const layer = { id: 'l', modules }, L = prepared(scene, layer);
     const { rgb, errors } = renderFrame(scene, [L], 0);
     assert.deepEqual(errors, []);
     for (let k = 0; k < 9; k++) assert.ok(Math.abs(rgb[3 * k] - want(k)) < 1e-6, `${modules.length}: LED ${k}`);
@@ -84,7 +85,7 @@ test('a warp that reads an LED field sees the LED nearest its point, however its
   const shift = { id: 's', kind: 'warp', code: 'function warp(q) { move(q, q.lx, fract(q.ly + 0.25), q.lz); }' };
   for (const read of ['q.k', '(() => { const { k } = q; return k; })()', "q[['k'][0]]"]) {
     const goes = { id: 'g', kind: 'warp', code: `function warp(q) { move(q, q.lx, (${read}) / 8, q.lz); }` };
-    const layer = { id: 'l', modules: [probe, goes, shift] }, L = prepareLayer(scene, layer, compileLayer(layer));
+    const layer = { id: 'l', modules: [probe, goes, shift] }, L = prepared(scene, layer);
     const { rgb } = renderFrame(scene, [L], 0);
     for (let k = 0; k < 9; k++) assert.ok(Math.abs(rgb[3 * k] - ((k / 8 + 0.25) % 1)) < 1e-6, `${read}: LED ${k}`);
   }
@@ -95,7 +96,7 @@ test('a module that reads no LED field pays no lookup; toward() and region() set
   const shift = { id: 's', kind: 'warp', code: 'function warp(q) { move(q, q.lx, fract(q.ly + 0.25), q.lz); }' };
   const render = (code) => {
     const layer = { id: 'l', modules: [{ id: 'p', kind: 'source', code }, shift] };
-    const L = prepareLayer(scene, layer, compileLayer(layer)), near = L.near;
+    const L = prepared(scene, layer), near = L.near;
     let looked = false;
     L.near = (X, Y, Z) => { looked = true; return near(X, Y, Z); };
     const { rgb, errors } = renderFrame(scene, [L], 0);
@@ -119,7 +120,7 @@ test('a chain that moves pixels gets its grid at prepare, shared by every layer 
   const shift = { id: 's', kind: 'warp', code: 'function warp(q) { move(q, q.lx, fract(q.ly + 0.25), q.lz); }' };
   const prep = (modules, groups) => {
     const layer = { id: 'l', modules, groups };
-    return prepareLayer(scene, layer, compileLayer(layer));
+    return prepared(scene, layer);
   };
   const a = prep([src, shift]), b = prep([src, shift]);
   assert.ok(a.near, 'built at prepare');
