@@ -2,9 +2,9 @@
 // LED (wildfire, waves). Each strand is a chain; strands that come close link where they do; a strand links to the
 // next strand of its zone every metre where they run side by side, so the main arches neighbour each other. Pieces
 // far apart stay apart. Found once per scene from the rig's positions; links() hands pattern code a layer's share.
+import { rand } from './maths.ts';
 import { PLACE } from './place.ts';
 import { groupsByTag, pixelsForGroups, type Scene, tagCentres, tagParts } from './scene.ts';
-import { rand } from './stdlib.ts';
 import { MAX_RADIUS, neighbourGraph } from './spatial.ts';
 
 /** Metres: a strand's next LED further than this is a separate piece (floods); other strands this close touch. */

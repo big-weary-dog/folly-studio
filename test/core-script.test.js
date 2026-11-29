@@ -21,13 +21,28 @@ const write = (rel, text) => {
 test('the core as one script: its modules, dependencies first, with no relative imports left', () => {
   const { text, files } = bundle(CORE);
   assert.equal(files.at(-1), CORE);
-  assert.ok(files.some((f) => f.endsWith(path.join('core', 'stdlib.ts'))));
+  assert.ok(files.some((f) => f.endsWith(path.join('core', 'maths.ts'))));
   assert.ok(!files.some((f) => f.includes(`${path.sep}shared${path.sep}`)), 'type-only imports name no module');
   assert.ok(!/^(?:import|export)\b[^;]*\bfrom\s*'\./m.test(text));
   const script = text.replace(/^export\s+(?=(?:const|let|var|function|class|async)\b)/gm, '');
   const ctx = vm.createContext({});
   vm.runInContext(`${script}\nglobalThis.out = typeof renderFrame + typeof prepareScene;`, ctx);
   assert.equal(ctx.out, 'functionfunction');
+});
+
+test('the core has no import cycle: each module runs after all it imports, in the script as in Node', () => {
+  const dir = path.dirname(CORE), FROM = /^(?:import|export)(?!\s+type\b)\b[^;]*?\bfrom\s*'\.\/([^']+)'/gm;
+  const imports = (f) => [...fs.readFileSync(path.join(dir, f), 'utf8').matchAll(FROM)].map((m) => m[1]);
+  const done = new Set(), trail = [];
+  const visit = (f) => {
+    assert.ok(!trail.includes(f), `a cycle: ${[...trail.slice(trail.indexOf(f)), f].join(' → ')}`);
+    if (done.has(f)) return;
+    trail.push(f);
+    for (const g of imports(f)) visit(g);
+    trail.pop();
+    done.add(f);
+  };
+  for (const f of fs.readdirSync(dir).filter((n) => n.endsWith('.ts'))) visit(f);
 });
 
 test('TypeScript modules: types stripped for the realm', () => {

@@ -3,33 +3,19 @@
 // "Composites"), each with its warps placed, its pixel slots, its colour and the LEDs it plays on. A source with
 // warps or filters attached to it (`on`) runs as a composite of one sub-layer: the source, then them.
 import type { Module, SubLayer } from '../shared/schemas/look.ts';
-import type { Compiled, ParamSchema } from './compile.ts';
-import type { Stages } from './render.ts';
-import { paramMods, resolveParams } from './globals.ts';
+import type { Compiled } from './compile.ts';
 import type { Values } from './globals.ts';
+import { ADD, BLEND, COMPOSITE, FILTER, isSourceBlend, KIND, OVER, SOURCE, SPATIAL, WARP } from './kinds.ts';
+import type { Stages } from './layer.ts';
+import { paramMods } from './modulate.ts';
+import { type ParamSchema, resolveParams, upgradeParams } from './params.ts';
 import type { Picks } from './picks.ts';
 import { makePixel, type Pixel } from './pixel.ts';
 import { readsLed } from './place.ts';
 import { pixelsForGroups, type Scene } from './scene.ts';
+import { isStageEnd, placeSlots } from './slots.ts';
 import { normalizeClips } from './timeline.ts';
-import { upgradeParams } from './compile.ts';
-import { isStageEnd, placeWarps } from './warps.ts';
 
-export const MODULE_KINDS = Object.freeze(['source', 'warp', 'filter'] as const);
-export type ModuleKind = (typeof MODULE_KINDS)[number];
-/** What a chain may hold: the library's kinds, and a composite of sub-layers. */
-export const CHAIN_KINDS = Object.freeze([...MODULE_KINDS, 'composite'] as const);
-export const BLENDS = Object.freeze(['add', 'over', 'max', 'multiply'] as const);
-export type Blend = (typeof BLENDS)[number];
-/** How a source combines into its chain: a layer's blends, and `under` (beneath what is above it). */
-export const SOURCE_BLENDS = Object.freeze([...BLENDS, 'under'] as const);
-export type SourceBlend = (typeof SOURCE_BLENDS)[number];
-// SPATIAL: a filter the core runs over the layer at once; COMPOSITE: sub-layers, a source to the chain round it.
-export const SOURCE = 0, WARP = 1, FILTER = 2, SPATIAL = 3, COMPOSITE = 4;
-export const OVER = 0, ADD = 1, MAX = 2, MULTIPLY = 3, UNDER = 4;
-const BLEND = { over: OVER, add: ADD, max: MAX, multiply: MULTIPLY, under: UNDER };
-const KIND: Record<string, number> = { source: SOURCE, warp: WARP, filter: FILTER, composite: COMPOSITE };
-const isSourceBlend = (b: unknown): b is SourceBlend => SOURCE_BLENDS.includes(b as SourceBlend);
 /** How deep composites nest: a composite may hold one, which may not. */
 const MAX_DEPTH = 2;
 
@@ -62,23 +48,6 @@ const newLink = (kind: number, over: Partial<Link>): Link => ({ id: null, title:
   P: {}, mods: [], picks: null, blend: OVER, hidden: false, input: -1, src: null, fixed: false, schema: {}, saved: {},
   out: [0.5, 0, 0, 0], keep: null, end: false, ix: 0, at: 0, from: -1, to: -1, led: false, bright: false, ring: null,
   op: null, subs: null, ...over });
-
-/** A chain's modules compiled by compileOne (null where switched off), a composite's sub-layers too (none for one
- * switched off: it plays nothing). compileOne sees every module, depth first as the sandbox reports them, a
- * composite before its sub-layers (what it gives for one is unused); off: it sits in a switched-off composite or
- * sub-layer. */
-export function compileChain(modules: readonly Partial<Module>[],
-  compileOne: (m: Partial<Module>, off: boolean) => Compiled | null, off = false): (CompiledLink | null)[] {
-  return modules.map((m) => {
-    const c = compileOne(m, off), out = off || !isOn(m);
-    if (m.kind !== 'composite') return out ? null : c;
-    const subs = (m.layers ?? []).map((s) => {
-      const list = compileChain(s.modules, compileOne, out || !isOn(s));
-      return isOn(s) ? list : [];
-    });
-    return out ? null : { kind: 'composite', subs };
-  });
-}
 
 /** What a chain needs from its layer: the scene (sub-layers' places and slots), its clips (clocks); outer: the
  * sources of the chain round an attached run, which its filters' inputs may name. */
@@ -147,7 +116,7 @@ function attachRun(modules: Partial<Module>[], list: readonly (CompiledLink | nu
   for (let j = i; j < end; j++) if (on(j)) js.push(j);
   const run = js.map((j) => (j === i ? { ...m, blend: undefined, as: undefined } : { ...modules[j], on: undefined }));
   const chain = prepareChain(run, js.map((j) => list[j]), { ...ctx, outer: at });
-  const bent = placeWarps(chain, WARP, SPATIAL), S = ctx.scene;
+  const bent = placeSlots(chain), S = ctx.scene;
   const sub: Sub = { chain, warps: bent.order, qs: Array.from({ length: bent.slots }, () => makePixel(S)),
     c: [0, 0, 0, 0], blend: OVER, level: 1, mask: null, attach: true, pre: null, stages: null };
   return newLink(COMPOSITE, { id: m.id ?? null, title: m.title || m.id || '', hidden: m.as === 'input',
@@ -166,7 +135,7 @@ function prepareSubs(layers: SubLayer[], c: CompiledComposite, ctx: Ctx, title: 
     const chain = prepareChain(s.modules, c.subs[i], inner);
     const end = chain.find((M) => M.end) ?? chain.find((M) => M.fixed)?.subs![0].chain.find((M) => M.end);
     if (end) throw new Error(`${title}: ${end.title} holds real LED colours, so it cannot go in a composite`);
-    const bent = placeWarps(chain, WARP, SPATIAL), S = ctx.scene;
+    const bent = placeSlots(chain), S = ctx.scene;
     const blend = isSourceBlend(s.blend) ? BLEND[s.blend] : shown ? ADD : OVER;
     shown++;
     let mask: Uint8Array | null = null;

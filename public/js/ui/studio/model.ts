@@ -1,10 +1,10 @@
 // Shared data: the rig (SPEC "Rig"), the pattern library, group membership, layer and module helpers.
 import { api, fetchJSON } from '../../api.ts';
 import { pixelsForGroups, prepareScene } from '../../../../core/scene.ts';
-import { isStageEnd } from '../../../../core/warps.ts';
+import { isStageEnd } from '../../../../core/slots.ts';
 import type { Globals, Layer as Saved, Module, Palette, SubLayer } from '../../../../shared/schemas/look.ts';
 import type { LibraryEntry, ModuleEntry, PresetEntry, Rig, RigGroup, RigName } from '../../../../shared/schemas/rig.ts';
-import { flatModules, mapEvery } from '../../../../core/tree.ts';
+import { flatModules, mapEvery } from '../../../../shared/tree.ts';
 import { randomId } from '../kit.tsx';
 import { rig } from '../session.ts';
 

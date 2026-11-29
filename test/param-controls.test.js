@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 
 import { test } from 'vitest';
 
-import { normalizeParams } from '../core/compile.ts';
-import { applyMods, lookFrame, paramMods, prepareLook, resolveParams } from '../core/globals.ts';
+import { normalizeParams, resolveParams } from '../core/params.ts';
+import { lookFrame, prepareLook } from '../core/globals.ts';
+import { applyMods, paramMods } from '../core/modulate.ts';
 import { compileLayer, prepareLayer, prepareScene, renderFrame } from '../core/pattern-core.ts';
 import { normaliseParam, visibleParams } from '../public/js/ui/params/bindings.ts';
 import { folly } from './fixtures/rigs.js';

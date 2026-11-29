@@ -2,10 +2,11 @@
 // moved things in pattern time, so modulating a speed never makes the motion jump. A fixed value is that value × T. A
 // bound one is summed over show time on a fixed grid from 0 (the trapezoid rule), so a frame reached by playing and
 // the same frame sought to read the same clock, to the bit.
-import { type Mod, modValue, type Values } from './globals.ts';
+import type { Clip } from '../shared/schemas/look.ts';
+import type { Values } from './globals.ts';
+import { type Mod, modValue } from './modulate.ts';
 import { RUN } from './stdlib.ts';
 import { layerEnvelope } from './timeline.ts';
-import type { Clip } from '../shared/schemas/look.ts';
 
 const CLOCK_STEP = 1 / 128;      // seconds: a power of two, so every grid time is exact
 

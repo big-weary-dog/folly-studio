@@ -39,8 +39,8 @@
             { "name": "node:child_process", "message": "processes only run the render box" }
           ],
           "patterns": [{ "group": ["**/public/**", "!**/public/**/*.json", "**/core/**", "!**/core/pattern-core.*",
-            "!**/core/fseq.*", "!**/core/scrub.*"],
-            "message": "server code takes only data from public/, and pattern-core, fseq and scrub from core/" }]
+            "!**/core/fseq.*"],
+            "message": "server code takes only data from public/, and pattern-core and fseq from core/" }]
         }]
       }
     },
@@ -53,8 +53,8 @@
             { "name": "node:vm", "message": "code generation lives only in the pattern compiler and the render box" }
           ],
           "patterns": [{ "group": ["**/public/**", "!**/public/**/*.json", "**/core/**", "!**/core/pattern-core.*",
-            "!**/core/fseq.*", "!**/core/scrub.*"],
-            "message": "server code takes only data from public/, and pattern-core, fseq and scrub from core/" }]
+            "!**/core/fseq.*"],
+            "message": "server code takes only data from public/, and pattern-core and fseq from core/" }]
         }]
       }
     },
@@ -70,9 +70,10 @@
             { "regex": "^\\.{1,2}/(?:.*/)?(?:src|render-box|tools|test)/|^\\.{1,2}/(?:.*/)?server\\.[jt]s$",
               "message": "browser code imports only from public/ and packages" },
             { "regex": "^(?:[a-z]+:)?//", "message": "remote URL: the app runs offline under a self-only CSP" },
-            // All of shared/ but plays.ts, policy.ts and standard-modules.ts, which are pure.
-            { "group": ["**/shared/**", "!**/shared/plays.ts", "!**/shared/policy.ts", "!**/shared/standard-modules.ts"], "allowTypeImports": true,
-              "message": "browser code takes shared/ schemas as types (import type), so zod is not shipped by accident; shared/plays.ts, shared/policy.ts and shared/standard-modules.ts are pure" }
+            // All of shared/ but plays.ts, policy.ts, standard-modules.ts, tree.ts and scrub.ts, which are pure.
+            { "group": ["**/shared/**", "!**/shared/plays.ts", "!**/shared/policy.ts", "!**/shared/standard-modules.ts",
+                "!**/shared/tree.ts", "!**/shared/scrub.ts"], "allowTypeImports": true,
+              "message": "browser code takes shared/ schemas as types (import type), so zod is not shipped by accident; shared/plays.ts, shared/policy.ts, shared/standard-modules.ts, shared/tree.ts and shared/scrub.ts are pure" }
           ]
         }]
       }

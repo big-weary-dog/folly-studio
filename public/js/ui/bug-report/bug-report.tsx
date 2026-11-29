@@ -5,7 +5,7 @@
 import { effect } from '@preact/signals';
 import { useState } from 'preact/hooks';
 
-import { piece, scrub } from '../../../../core/scrub.ts';
+import { piece, scrub } from '../../../../shared/scrub.ts';
 import { api, statusOf } from '../../api.ts';
 import type { User } from '../../../../shared/schemas/api.ts';
 import { openDialog, toast, toastHistory } from '../kit.tsx';

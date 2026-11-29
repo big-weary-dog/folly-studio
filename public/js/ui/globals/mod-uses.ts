@@ -1,8 +1,8 @@
 // What each macro drives (SPEC "Composition"): the params bound to it (a colour's rotate too), the LFOs it swings or
 // paces, and the modulators that follow it. The Look panel's chips and the timeline's modulator lanes read it.
 import type { Binding } from '../../../../shared/schemas/look.ts';
-import { flatModules } from '../../../../core/tree.ts';
-import { isBinding } from '../../../../core/globals.ts';
+import { flatModules } from '../../../../shared/tree.ts';
+import { isBinding } from '../../../../core/modulate.ts';
 import { bindingText } from '../params/bindings.ts';
 
 /** A use of a macro: a param on a layer's module (follows it, or its LFO's swing or pace), or another macro. */

@@ -1,6 +1,6 @@
 // Spatial modules (SPEC "Spatial modules"): the rig's neighbours, found once per scene, and the native blur a chain
 // runs between its stages, over one layer's pixels. Nothing here allocates per frame.
-import { toLight, toValue } from './light.ts';
+import { toLight, toValue } from './oklab.ts';
 import type { Scene } from './scene.ts';
 
 /** Metres: how far the neighbour lists reach, so the most a blur's radius can be. */

@@ -5,10 +5,11 @@ import { z } from 'zod';
 
 import PALETTES from '../../public/data/palettes.json' with { type: 'json' };
 import {
-  BLENDS, DIRECTIONS, macroNameOk, MAX_CLIPS, MAX_DURATION, MAX_LANES, MAX_MACROS, MAX_POINTS,
-  attachedTo, CHAIN_KINDS, flatModules, OLD_DIRECTIONS, OLD_GLOBALS, PALETTE_ROLES, type Picture, pictureProblem,
+  BLENDS, CHAIN_KINDS, DIRECTIONS, macroNameOk, MAX_CLIPS, MAX_DURATION, MAX_LANES, MAX_MACROS, MAX_POINTS,
+  OLD_DIRECTIONS, OLD_GLOBALS, PALETTE_ROLES, type Picture, pictureProblem,
   SOURCE_BLENDS, TRANSITIONS, upgradeGlobals,
 } from '../../core/pattern-core.ts';
+import { attachedTo, flatModules } from '../tree.ts';
 
 export * from '../plays.ts';
 export {

@@ -90,7 +90,7 @@ from before unless the camera moved meanwhile). It draws only when something cha
 `setMode('playa' | 'points')` (resolves to the mode shown; the Studio remembers it in `studio.render`, default
 Playa; the view's LEDs button is Points):
 
-Both modes show light, through one preview transform (`previewChannels`, core/light.ts), applied once before either
+Both modes show light, through one preview transform (`previewChannels`, core/preview-light.ts), applied once before either
 draws: each value's light on the LEDs (`v^gamma` × `balance`, unquantised; off where the LEDs round to off; the
 `floor`; no trims), through the `calibration`, × the `gain` × a highlight's dim outside it, all linear as Export's
 Brightness is, × `exposure` (full drive's screen light).

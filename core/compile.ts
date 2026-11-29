@@ -1,24 +1,16 @@
 // Compiling pattern and module source: the stdlib as locals, browser globals shadowed, readable errors.
 import { type Clocks, newClocks } from './clocks.ts';
+import type { G, Values } from './globals.ts';
 import { HISTORY_MAX, type History, newHistory } from './history.ts';
-import { type G, readText, TEXT_MAX, type Values } from './globals.ts';
-import { newPicks, type PickBlend, type Picks, pickText, readPick } from './picks.ts';
-import { EMPTY_PICTURE, type Picture, pictureProblem, readPicture } from './picture.ts';
-import type { ModuleKind, Pixel } from './render.ts';
-import { isNum, STDLIB, STDLIB_NAMES } from './stdlib.ts';
-import { STAGES } from './warps.ts';
-import { paramControls, type ParamControls } from './param-controls.ts';
+import type { ModuleKind } from './kinds.ts';
+import { isNum } from './maths.ts';
+import { normalizeParams, type ParamSchema, withSourceParams } from './params.ts';
+import { newPicks, type Picks } from './picks.ts';
+import type { Pixel } from './pixel.ts';
+import { STAGES } from './slots.ts';
+import { STDLIB, STDLIB_NAMES } from './stdlib.ts';
 
-/** A pattern's params as its controls show them (SPEC "Pattern code"). */
-type ParamSpec = { label?: string, help?: string } & ParamControls & (
-  { type: 'number', value: number, min: number, max: number, soft?: [number, number], step?: number, unit?: 'minute' }
-  | { type: 'toggle', value: boolean } | { type: 'color', value: string, blend?: PickBlend }
-  | { type: 'choice', value: string, options: string[] } | { type: 'picture', value: Picture }
-  | { type: 'text', value: string, lines?: true, petals?: true, cells?: true });
-export type ParamSchema = Record<string, ParamSpec>;
 type RGBA = number[];
-/** The longest `help` a param keeps (SPEC "Pattern code"). */
-const HELP_MAX = 300;
 /** What each kind defines (SPEC "Modules"); a module compiled: its function, `frame`, params, colours (picks), and
  * for a spatial filter its op (SPEC "Spatial modules"); for one that keeps the frames above it, their buffer. */
 export type Compiled = { kind: ModuleKind, params: ParamSchema, frame?: (t: number, P: Values, G: G) => void,
@@ -26,15 +18,6 @@ export type Compiled = { kind: ModuleKind, params: ParamSchema, frame?: (t: numb
   pixel?: (p: Pixel, t: number, P: Values, G: G) => unknown, warp?: (q: Pixel, t: number, P: Values, G: G) => void,
   filter?: (c: RGBA, q: Pixel, t: number, P: Values, G: G, x?: RGBA) => unknown, picks: Picks, clocks: Clocks,
   bright?: boolean, upgrade?: (saved: Record<string, unknown>) => unknown };
-/** The params every source has, which the core applies to what pixel() returns (SPEC "Pattern code"); a source that
- * declares one of its own name applies its own. */
-export const SOURCE_PARAMS: Readonly<ParamSchema> = Object.freeze({ brightness: { type: 'number', value: 1, min: 0,
-  max: 1, step: 0.01, label: 'Brightness',
-  help: 'How bright the source is, its colours scaled toward black. 1 is as drawn; lower dims it under the rest.' } });
-/** A source's params and then the SOURCE_PARAMS it does not declare itself. */
-export const withSourceParams = <T extends object>(params: T): T & ParamSchema => ({ ...params, ...Object.fromEntries(
-  Object.entries(SOURCE_PARAMS).filter(([n]) => !(n in params)).map(([n, d]) => [n, { ...d }])) });
-
 // Browser globals hidden from pattern code as undefined locals: defence in depth (the sandbox is the boundary).
 const SHADOWED = [
   'fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'importScripts', 'self', 'window',
@@ -49,7 +32,6 @@ const scopeOf = (picks: Picks, clocks: Clocks, frames: History) => Object.freeze
 const SCOPE = scopeOf(newPicks(), newClocks(), newHistory());
 // What `const spatial = …` may name (SPEC "Spatial modules")
 const SPATIAL_OPS = Object.freeze(['blur', 'sort'] as const);
-const CHOICE = /^[a-z][a-z0-9-]{0,31}$/;
 const PRELUDE =
   '"use strict";\n' +
   `const { ${[...STDLIB_NAMES, 'swatch', 'clock', 'past'].join(', ')} } = __stdlib;\n` +
@@ -90,65 +72,6 @@ export function describeError(err: unknown) {
   const msg = message ? `${name || 'Error'}: ${message}` : name || 'Error';
   const line = patternLine(err);
   return line ? `${msg} (line ${line})` : msg;
-}
-
-/** A pattern's `params` as a JSON-safe schema: { name: { type, value, min?, max?, step?, label?, help? } }. */
-export function normalizeParams(raw: unknown): ParamSchema {
-  const out: ParamSchema = {};
-  if (raw === undefined || raw === null) return out;
-  if (typeof raw !== 'object' || Array.isArray(raw)) throw new Error('params must be an object of { value, ... }');
-  for (const [key, v] of Object.entries(raw as Record<string, unknown>)) {
-    const d = (typeof v === 'number' ? { value: v } : typeof v === 'boolean' ? { value: v, type: 'toggle' }
-      : typeof v === 'string' ? { value: v, type: 'color' } : v) as Record<string, unknown> | null;
-    if (!d || typeof d !== 'object') throw new Error(`param "${key}" must be { value, ... }`);
-    let type = String(d.type || '').toLowerCase();
-    if (type === 'colour') type = 'color';
-    if (type === 'bool' || type === 'boolean' || type === 'checkbox') type = 'toggle';
-    if (!type || type === 'range' || type === 'slider') {
-      type = typeof d.value === 'boolean' ? 'toggle'
-        : typeof d.value === 'string' || Array.isArray(d.value) ? 'color' : 'number';
-    }
-    let p: ParamSpec;
-    if (type === 'color') {
-      const pick = readPick(d.value === undefined ? '#ffffff' : d.value);
-      if (!pick) throw new Error(`param "${key}": not a colour or a pick: ${JSON.stringify(d.value)?.slice(0, 40)}`);
-      const blend = d.blend ?? pick.blend;
-      p = { type, value: pickText(pick.groups), ...(blend === 'smooth' || blend === 'step' ? { blend } : {}) };
-    } else if (type === 'toggle') {
-      p = { type, value: !!d.value };
-    } else if (type === 'choice') {
-      const options = (Array.isArray(d.options) ? d.options : [])
-        .filter((o): o is string => typeof o === 'string' && CHOICE.test(o)).slice(0, 16);
-      if (!options.length) throw new Error(`param "${key}": a choice needs options, short lowercase names`);
-      p = { type, value: options.find((o) => o === d.value) ?? options[0], options };
-    } else if (type === 'picture') {
-      const value = d.value === undefined ? EMPTY_PICTURE : readPicture(d.value);
-      if (!value) throw new Error(`param "${key}": ${pictureProblem(d.value)}`);
-      p = { type, value };
-    } else if (type === 'text') {
-      const value = d.value === undefined ? '' : readText(d.value);
-      if (value === null) throw new Error(`param "${key}": text is at most ${TEXT_MAX} printable characters`);
-      p = { type, value, ...(d.lines === true ? { lines: true as const } : {}),
-        ...(d.petals === true && { petals: true as const }), ...(d.cells === true && { cells: true as const }) };
-    } else if (type === 'number') {
-      const value = d.value === undefined ? 0 : Number(d.value);
-      if (!Number.isFinite(value)) throw new Error(`param "${key}": value must be a number`);
-      p = { type, value, min: isNum(d.min) ? d.min : Math.min(0, value),
-        max: isNum(d.max) ? d.max : Math.max(1, value) };
-      if (!(p.min <= value && value <= p.max)) throw new Error(`param "${key}": value must be within min..max`);
-      if (isNum(d.step) && d.step > 0) p.step = d.step;
-      if (Array.isArray(d.soft) && d.soft.length === 2 && d.soft.every(isNum)
-        && d.soft[0] >= p.min && d.soft[1] <= p.max && d.soft[0] < d.soft[1]) p.soft = [d.soft[0], d.soft[1]];
-      if (d.unit === 'minute') p.unit = d.unit;
-    } else {
-      throw new Error(`param "${key}": unknown type "${d.type}" (number, toggle, color, choice, picture or text)`);
-    }
-    if (typeof d.label === 'string') p.label = d.label;
-    Object.assign(p, paramControls(d));
-    if (typeof d.help === 'string' && d.help.trim()) p.help = d.help.trim().slice(0, HELP_MAX);
-    out[key] = p;
-  }
-  return out;
 }
 
 const syntax = (...args: string[]) => {
@@ -211,23 +134,3 @@ export function compileModule(code: string | undefined, kind: string = 'source')
     ...(made.upgrade ? { upgrade: made.upgrade } : {}) } as Compiled;
 }
 
-/** A module's saved params as its code reads them now: its upgrade() of a copy (SPEC "Pattern code"), or as saved
- * when it has none, or it throws or returns no object. */
-export function upgradeParams(c: Compiled, saved: unknown) {
-  if (!c.upgrade || !saved || typeof saved !== 'object') return saved;
-  try {
-    const v = c.upgrade({ ...saved as Record<string, unknown> });
-    return v && typeof v === 'object' && !Array.isArray(v) ? v : saved;
-  } catch {
-    return saved;
-  }
-}
-
-/** The params a module's upgrade() changes, each as [saved, upgraded] (none without one): the Settings panel shows,
- * and edits from, the upgraded value while the saved one is still what it changed. */
-export function upgradedParams(c: Compiled, saved: unknown): Record<string, [unknown, unknown]> | undefined {
-  const s = saved && typeof saved === 'object' ? saved as Record<string, unknown> : {};
-  const up = upgradeParams(c, s) as Record<string, unknown>, json = (v: unknown) => JSON.stringify(v);
-  const changed = Object.keys(up).filter((k) => up[k] !== undefined && json(up[k]) !== json(s[k]));
-  return changed.length ? Object.fromEntries(changed.map((k) => [k, [s[k], up[k]]])) : undefined;
-}

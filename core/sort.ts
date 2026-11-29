@@ -2,7 +2,7 @@
 // sorted, so the bright (or the hues in order) gather toward one end, a glitch-art pixel sort. Over a layer's stage
 // buffer, between its stages; scratch grows with the layer and nothing is allocated per frame after.
 import type { Scene } from './scene.ts';
-import { luma } from './stdlib.ts';
+import { luma } from './colour.ts';
 
 const SORT_TOWARD = Object.freeze(['up', 'down', 'start', 'end'] as const);
 // A key in 2^-16 steps, then a place in the run (< 2^23): one sortable number, exact in a double, ties by place.

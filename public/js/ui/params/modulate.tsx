@@ -8,7 +8,7 @@ import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 
 import type { Binding, ParamValue } from '../../../../shared/schemas/look.ts';
-import { isBinding } from '../../../../core/globals.ts';
+import { isBinding } from '../../../../core/modulate.ts';
 import {
   type BindingForm, bindingForm, bindingText, fmt, GLYPHS, makeBinding, type Param, SHAPES, shareLfo,
 } from './bindings.ts';

@@ -1,7 +1,7 @@
 // Looks from before the one rule, when a warp bent the modules after it (and on through blurs and trails), converted
 // so they render as they did (SPEC "Looks" > chain). Pure: it reads module code as text, never runs it.
 //
-// Old: module i reads the pixel bent by every warp before it, the first applied first. New (warps.ts): by the warps
+// Old: module i reads the pixel bent by every warp before it, the first applied first. New (slots.ts): by the warps
 // below it up to the next stage end, the bottom-most first. So a run of modules that read the same warps stays in
 // order with those warps after it, reversed, and is exact to the bit: the same warps run in the same order on the same
 // fields. A stage that needs two runs, bent differently, is split by a warp stop (a blur of radius 0: the stage buffer

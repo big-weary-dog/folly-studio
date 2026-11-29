@@ -176,7 +176,7 @@ size; `sources.live` the stage's rev, driver, look and blackout.
 **Report this look** (spec/http "Moderation") sends the same report from the same form, without a screenshot or
 freeze, asking "What is wrong with this look?" (a note is needed), and `sources.look = { id, title, owner, ownerName }`; the Reports
 tab names the look and opens it. A reader that throws gives `{ unreadable }`; each
-piece is cut at 64,000 characters. Everything is scrubbed (`core/scrub.ts`): keys naming secrets blanked, IPs
+piece is cut at 64,000 characters. Everything is scrubbed (`shared/scrub.ts`): keys naming secrets blanked, IPs
 masked, URLs without query or fragment; the path has no query or hash; no cookies.
 
 The server stores `<STUDIO_DATA>/reports/<stamp>-<id>/report.json` (adding `server: { user: { id, username },

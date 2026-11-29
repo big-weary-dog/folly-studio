@@ -4,11 +4,13 @@
 // ramp), `range` (a stretch of the walk) and `rotate` (a shift along the stops, wrapping). Picks resolve to stops when
 // a module is bound and again when the palette changes; per pixel, pal() and swatch() walk them. A bare role in pal()
 // (code from before one colour param per source) reads the look palette's role.
-import type { ParamSchema } from './compile.ts';
+import { hex, hexOfRgb, hsv, type RGB } from './colour.ts';
 import type { Values } from './globals.ts';
+import { clamp, isNum, isObj, smooth } from './maths.ts';
 import { fadeInto } from './oklab.ts';
-import { clamp, hex, isNum, PALETTE_ROLES, ramp, RUN, STDLIB } from './stdlib.ts';
-import type { PaletteColours, PaletteRole, RGB } from './stdlib.ts';
+import { PALETTE_ROLES, type PaletteColours, type PaletteRole, ramp } from './palette.ts';
+import type { ParamSchema } from './params.ts';
+import { RUN } from './stdlib.ts';
 
 export type PickBlend = 'smooth' | 'step';
 /** A token: a role, a slot, all, rainbow or '#rrggbb'; or an [r, g, b] given as a param's value. */
@@ -23,7 +25,7 @@ const PICK_SLOT = /^(low|body|accent|high)(\d+)$/;
 const MAX_TOKENS = 64, MAX_STOPS = 256;
 // Seven hsv stops round the wheel, red to red: smooth fades between them in OKLab, as every ramp does; step takes the
 // first six, so red is one band.
-const RAINBOW: Stops = Object.freeze([0, 1, 2, 3, 4, 5, 6].map((k) => Object.freeze(STDLIB.hsv(k / 6))));
+const RAINBOW: Stops = Object.freeze([0, 1, 2, 3, 4, 5, 6].map((k) => Object.freeze(hsv(k / 6))));
 
 /** A param's value as a pick: a string of tokens, { pick, blend?, range?, rotate? }, '#hex' or
  * [r, g, b]. Unknown tokens are ignored; null when nothing is left. */
@@ -32,7 +34,7 @@ export function readPick(v: unknown): PickSpec | null {
     return v.length >= 3 ? { groups: [[[+v[0] || 0, +v[1] || 0, +v[2] || 0]]], blend: null, range: null, rotate: 0 }
       : null;
   }
-  const o = v && typeof v === 'object' ? v as Record<string, unknown> : null, text = o ? o.pick : v;
+  const o = isObj(v) ? v : null, text = o ? o.pick : v;
   if (typeof text !== 'string') return null;
   const groups: Token[][] = [];
   let count = 0;
@@ -50,9 +52,6 @@ export function readPick(v: unknown): PickSpec | null {
     rotate: o && isNum(o.rotate) ? o.rotate : 0 };
 }
 
-/** An [r, g, b] colour (0..1) as '#rrggbb'. */
-export const hexOfRgb = (c: readonly number[]) => `#${c.slice(0, 3).map((v) => Math.round(clamp(Number(v) || 0) * 255)
-  .toString(16).padStart(2, '0')).join('')}`;
 /** A pick's tokens as text: 'body/accent', 'low2 #ff8000'. */
 export const pickText = (groups: readonly (readonly Token[])[]) => groups.map((g) => g
   .map((t) => (typeof t === 'string' ? t : hexOfRgb(t))).join(' ')).join('/');
@@ -106,7 +105,7 @@ function newSlot(stops: Stops, step: boolean, range: Range | null, rotate: numbe
  * crossfades to the next over the last fifth of it, so a turning pick never cuts. `plain`: exactly the old ramp. */
 function turnSlot(s: Slot, r: number) {
   const f = r - Math.floor(r), x = (f >= 0 ? f : 0) * s.stops.length, k = Math.floor(x), e = (x - k - 0.8) / 0.2;
-  s.turn = r; s.shift = x; s.k = k; s.w = e > 0 ? e * e * (3 - 2 * e) : 0;
+  s.turn = r; s.shift = x; s.k = k; s.w = e > 0 ? smooth(e) : 0;
   s.plain = !s.step && x === 0 && s.lo === 0 && s.span === 1;
 }
 

@@ -4,7 +4,7 @@
 // Loaded when the Look tab first shows.
 import { useId } from 'preact/hooks';
 
-import { PALETTE_ROLES } from '../../../../core/stdlib.ts';
+import { PALETTE_ROLES } from '../../../../core/palette.ts';
 import type { Globals, Palette } from '../../../../shared/schemas/look.ts';
 import { Field, humanize, onSpan, Scrub } from '../kit.tsx';
 import { freeName, modulatorEdits, renameMacro } from './look-globals-edit.ts';

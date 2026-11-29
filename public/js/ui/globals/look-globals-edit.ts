@@ -2,8 +2,9 @@
 // bound to it and the modulators that follow it; sharing a param's LFO adds a modulator, which its card edits and
 // renames.
 import type { Binding, Globals, ParamValue } from '../../../../shared/schemas/look.ts';
-import { isBinding, macroNameOk } from '../../../../core/globals.ts';
-import { mapEvery } from '../../../../core/tree.ts';
+import { macroNameOk } from '../../../../core/globals.ts';
+import { isBinding } from '../../../../core/modulate.ts';
+import { mapEvery } from '../../../../shared/tree.ts';
 import type { Draft, Studio } from '../studio/store.ts';
 
 type Macro = NonNullable<Globals['macros']>[string];
