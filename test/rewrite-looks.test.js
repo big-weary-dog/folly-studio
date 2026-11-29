@@ -226,3 +226,12 @@ test('a full chain in a version leaves the look\'s own bake kept', async () => {
   const { rewrites } = await rewriteLooks({ dataDir: folder('vfull', [was]), publicDir });
   assert.equal(rewrites[0].bake, 'kept');
 });
+
+test('a soften\'s blur takes an id no module of its layer has, composites\' and their sub-layers\' too', async () => {
+  const was = stored('ids'), bars = was.layers[0].modules[0];
+  Object.assign(was.layers[0], { soften: { radius: 0.3, mode: 'wire' }, modules: [bars, { id: 'soften',
+    kind: 'composite', title: 'C', layers: [{ modules: [{ ...bars, id: 'soften-2' }] }] }] });
+  const dir = folder('ids', [was]);
+  await rewriteLooks({ dataDir: dir, publicDir, apply: true });
+  assert.equal(looksIn(dir)[0].layers[0].modules.at(-1).id, 'soften-3');
+});

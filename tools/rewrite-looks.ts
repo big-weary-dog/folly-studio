@@ -17,6 +17,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { upgradeParams } from '../core/compile.ts';
+import { flatModules } from '../core/tree.ts';
 import { BLUR_MODES, compileModule, MAX_RADIUS, upgradeGlobals } from '../core/pattern-core.ts';
 import { eachModule, type Node } from '../shared/look-modules.ts';
 import { MAX_MODULES } from '../shared/schemas/look.ts';
@@ -68,8 +69,7 @@ function softenToBlur(layers: unknown) {
       changed.push(`soften dropped, no room for a blur: ${title}`);
       continue;
     }
-    const ids = new Set<unknown>();
-    eachModule([l], (m) => { ids.add(m.id); });
+    const ids = new Set(flatModules(modules).map((m) => m.id));    // composites' own ids and their sub-layers'
     let id = 'soften';
     for (let n = 2; ids.has(id); n++) id = `soften-${n}`;
     l.modules = [...modules, { id, kind: 'filter', title: 'Blur', ref: 'blur', params: { radius, mode, amount: 1 } }];
