@@ -51,8 +51,6 @@ export function createStudio(me: User | null) {
   const server = signal<Look | null>(null);   // as the server last sent it (bake, reviewed, …); null until saved
   const saved = signal(''), ready = signal(false), saving = signal(false), sharing = signal(false);
   const copyOnSave = signal(false);
-  /** A saved version playing instead of the work, which is held until "Back to my work" (or a restore). */
-  const previewing = signal<{ n: number, label: string, held: Draft } | null>(null);
   const history = createSteps();
   const selectedId = signal<string | null>(null), picked = signal<Record<string, string>>({});
   const muted = signal<ReadonlySet<string>>(new Set()), solo = signal<ReadonlySet<string>>(new Set());
@@ -85,8 +83,7 @@ export function createStudio(me: User | null) {
   const layerById = (id: string) => look.peek().layers.find((l) => l.id === id) || null;
   const silent = (id: string) => muted.value.has(id) || (solo.value.size > 0 && !solo.value.has(id));
   const status = createLayerStatus(layerById, (id) => silent(id));
-  const work = computed(() => previewing.value?.held ?? look.value);   // the look as edited, even while previewing
-  const body = computed(() => saveBody(work.value));
+  const body = computed(() => saveBody(look.value));
   const dirty = computed(() => ready.value && JSON.stringify(body.value) !== saved.value);
   const selected = computed(() => look.value.layers.find((l) => l.id === selectedId.value) || null);
   const module = computed(() => {
@@ -117,7 +114,7 @@ export function createStudio(me: User | null) {
     look, server, saved, ready, saving, sharing, copyOnSave, selectedId, picked, muted, solo, heavy, hoverGroup,
     pinnedGroup, groupsFor, newGroups, focusKey, narrow, dock, tab, folded, side, data, clock, playing,
     speed, baked, status, body, dirty, selected, module, sandboxLook, layerById, silent, groupNames, problem,
-    lookId, previewing, work, history,
+    lookId, history,
     /** The work's revision now (rev above). */
     rev: () => rev,
     /** A request of `kind` starts → whether its reply still counts: no newer one of its kind and the Studio open. */
@@ -132,10 +129,6 @@ export function createStudio(me: User | null) {
     /** Change the look; every edit of the content goes through here, and each is a step (`o.step` names it, else
      * what it changed does; `o.merge` folds edits that share it into one). */
     edit(fn: (l: Draft) => Partial<Draft>, o?: EditOptions) {
-      if (previewing.peek()) {
-        toast('You are previewing a version. Go back to your work to edit.', { kind: 'warn' });
-        return;
-      }
       const before = look.value, after = { ...before, ...fn(before) };
       look.value = after;
       rev++;
@@ -146,7 +139,6 @@ export function createStudio(me: User | null) {
     jump(i: number) {
       const s = history.list.peek()[i];
       if (!s || i === history.at.peek()) return;
-      if (previewing.peek()) st.back();
       const L = { ...look.peek(), ...Object.fromEntries(CONTENT.map((k) => [k, s.look[k]])) };
       rev++;
       batch(() => {
@@ -217,7 +209,6 @@ export function createStudio(me: User | null) {
         L.layers = [first ? layerFromPattern(first, rig) : makeLayer({ title: 'Rising band' }, rig)];
       }
       batch(() => {
-        previewing.value = null;
         look.value = L;
         saved.value = JSON.stringify(saveBody(L));    // untouched: even a brand-new look only nags once edited
         selectedId.value = L.layers.at(-1)?.id ?? null;
@@ -226,33 +217,23 @@ export function createStudio(me: User | null) {
       history.start(L);
     },
 
-    /** Plays version `v` in place of the work, which is held, untouched, until back() or restore(). */
-    preview(v: Version, label: string) {
-      const held = previewing.peek()?.held ?? look.peek();
-      batch(() => {
-        previewing.value = { n: v.n, label, held };
-        look.value = { ...held, title: v.title, summary: v.summary,
-          layers: normaliseLayers(v.layers, data.rig as Rig), duration: cleanDuration(v.duration),
-          bpm: cleanBpm(v.bpm), globals: copy(v.globals) || {}, automation: copy(v.automation) };
-      });
-      st.onEdit();
-    },
-    /** Back to the work as it was before the preview. */
-    back() {
-      const p = previewing.peek();
-      st.request('preview');   // a preview still on its way no longer counts
-      if (!p) return;
-      batch(() => { look.value = p.held; previewing.value = null; });
-      st.onEdit();
-    },
-    /** The version previewed becomes the work, as an edit, and is saved: a new version that names it. */
-    async restore() {
-      const p = previewing.peek(), L = look.peek();
-      if (!p) return false;
-      st.back();
-      st.edit(() => Object.fromEntries(CONTENT.map((k) => [k, L[k]])),
-        { step: `Restored version ${p.n}`, kind: 'restore' });
-      return st.save({ restoredFrom: p.n });
+    /** Version `n` becomes the work (its words too), as one step, and is saved: a new version that names it. Its
+     * reply is dropped after an edit, a newer restore or the Studio closing. */
+    async restore(n: number) {
+      const id = look.peek().id, since = rev, live = st.request('restore');
+      if (!id) return false;
+      let v: Version;
+      try { ({ version: v } = await api.version(id, n)); }
+      catch (err) {
+        if (live()) toast((err as Error).message, { kind: 'error' });
+        return false;
+      }
+      if (!live() || rev !== since) return false;
+      st.edit(() => ({ title: v.title, summary: v.summary, layers: normaliseLayers(v.layers, data.rig as Rig),
+        duration: cleanDuration(v.duration), bpm: cleanBpm(v.bpm), globals: copy(v.globals) || {},
+        automation: copy(v.automation) }), { step: `Restored version ${n}`, kind: 'restore' });
+      setTitle(look.peek().title);
+      return st.save({ restoredFrom: n });
     },
 
     /** The server sent a newer copy of this look (after a save, a bake, a review). */
@@ -265,10 +246,6 @@ export function createStudio(me: User | null) {
     async save(extra: Pick<LookPatch, 'restoredFrom' | 'versionName'> = {}) {
       if (!ready.value || saving.value) return false;
       if (!me) return guestSave(st);   // a visitor
-      if (previewing.value) {
-        toast('You are previewing a version: restore it, or go back to your work, to save.', { kind: 'warn' });
-        return false;
-      }
       const b = body.value, snap = JSON.stringify(b), L = look.value, create = !L.id || copyOnSave.value;
       const step = history.at.peek(), steps = history.list.peek();   // edits made while it saves are not saved
       const since = rev, live = st.request('save');

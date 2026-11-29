@@ -1,6 +1,6 @@
 // Replies that land after the Studio moved on (studio-store's rev and request): a save's reply keeps a title typed
-// after Save, and a reply after a newer request of its kind
-// (a version's preview) or after the Studio closed (a failed load's redirect, a save's toast) is ignored.
+// after Save, and a reply after a newer request of its kind, after an edit (a version to restore) or after the Studio
+// closed (a failed load's redirect, a save's toast) is ignored.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
@@ -67,12 +67,26 @@ describe('a save reply', () => {
 
 describe('request', () => {
   test('a reply counts only while it is the newest of its kind and the Studio is open', () => {
-    const st = studio(), first = st.request('preview'), load = st.request('load');
-    const second = st.request('preview');
+    const st = studio(), first = st.request('restore'), load = st.request('load');
+    const second = st.request('restore');
     assert.deepEqual([first(), second(), load()], [false, true, true]);
-    st.back();   // Back to my work overrules a preview on its way
-    assert.equal(second(), false);
     st.dispose();
     assert.equal(load(), false);
+  });
+});
+
+describe('a restore', () => {
+  const version = (n: number, title: string) => ({ version: { ...LOOK, n, title } });
+
+  test('a version that lands after an edit does not overwrite it', async () => {
+    const st = studio(), reply = held<ReturnType<typeof version>>();
+    const saved = vi.fn<typeof api.updateLook>();
+    Object.assign(api, { version: () => reply.promise, updateLook: saved });
+    const restoring = st.restore(1);
+    st.edit(() => ({ title: 'Typed meanwhile' }));
+    reply.resolve(version(1, 'Old'));
+    assert.equal(await restoring, false);
+    assert.equal(st.look.peek().title, 'Typed meanwhile');
+    assert.equal(saved.mock.calls.length, 0);
   });
 });

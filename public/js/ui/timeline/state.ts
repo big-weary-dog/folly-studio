@@ -1,10 +1,10 @@
 // The timeline's state, shared by its view (timeline.tsx) and its tools (timeline/tools.tsx): the zoom, the
-// selected clip, snapping, a clip being dragged, and the edits (SPEC "Timeline"; the maths in timeline/model.ts).
+// selected clip, a clip being dragged, and the edits (SPEC "Timeline"; the maths in timeline/model.ts).
 import { computed, signal } from '@preact/signals';
 
 import type { Clip } from '../../../../shared/schemas/look.ts';
 import type { Look } from '../../../../shared/schemas/api.ts';
-import { pref, randomId, toast } from '../kit.tsx';
+import { randomId, toast } from '../kit.tsx';
 import { type Layer, normaliseLayers } from '../studio/model.ts';
 import type { Preview } from '../studio/preview.ts';
 import type { Studio } from '../studio/store.ts';
@@ -18,7 +18,6 @@ const MAX_WIDTH = 120000;             // and never wider than this
 
 export function createTimeline(st: Studio, pv: Preview) {
   const sel = signal<{ id: string; index: number } | null>(null);
-  const snap = signal(pref('studio.snap') || 'grid');
   const fit = signal(true), zoomPps = signal(1), viewW = signal(0);
   /** A clip being dragged, shown before the look catches up (it does every LIVE_MS, and on release). */
   const drag = signal<{ id: string; clips: Clip[] } | null>(null);
@@ -41,10 +40,10 @@ export function createTimeline(st: Studio, pv: Preview) {
   let scroller: HTMLElement | null = null;      // the view's scrolling element, for zoom and focus
 
   const tl = {
-    sel, snap, fit, zoomPps, viewW, drag, duration, namesW: NAMES_W, span, pps, contentW, selected, clipsOf,
+    sel, fit, zoomPps, viewW, drag, duration, namesW: NAMES_W, span, pps, contentW, selected, clipsOf,
     setScroller(el: HTMLElement | null) { scroller = el; },
-    /** The snap step (s; 0: none). */
-    step: () => snapStep(snap.peek(), st.look.peek().bpm),
+    /** The snap step (s): a beat when the look has a tempo, else the grid. */
+    step: () => snapStep('beat', st.look.peek().bpm),
     /** How far an edit may push clip c: the look's end, or c's if past it. */
     limit: (c?: Clip) => Math.max(duration.peek(), c ? c.end : 0),
     layer: (id: string) => st.layerById(id),
@@ -105,11 +104,7 @@ export function createTimeline(st: Studio, pv: Preview) {
       st.edit(() => ({ duration: cleanDuration(d) }));
       st.clock.t %= duration.peek();
     },
-    setBpm(bpm: number | null) {
-      st.edit(() => ({ bpm }));
-      if (!bpm && snap.peek() === 'beat') tl.setSnap('grid');
-    },
-    setSnap(mode: string) { snap.value = mode; pref('studio.snap', mode); },
+    setBpm(bpm: number | null) { st.edit(() => ({ bpm })); },
 
     /** Play another look after this one → an error, or ''. */
     importLook(other: Pick<Look, 'title' | 'duration' | 'layers'>) {

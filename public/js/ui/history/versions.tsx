@@ -1,6 +1,6 @@
-// The Versions tab: the look's saved versions, newest first (GET /api/looks/:id/versions), each with a strip of its
-// palette, to preview, restore or name (named.tsx). Only the owner sees them; the gallery and curators see only the
-// look as saved.
+// The saved versions, under the steps: newest first (GET /api/looks/:id/versions), each with a strip of its palette,
+// to restore (one step) or name (named.tsx). Only the owner sees them; the gallery and curators see only the look as
+// saved.
 import { useEffect, useState } from 'preact/hooks';
 
 import type { VersionListed } from '../../../../shared/schemas/api.ts';
@@ -12,16 +12,9 @@ import { rename, saveNamed } from './named.tsx';
 /** A version's name: its own, or how it was made. */
 export const nameOf = (v: VersionListed) => v.name
   ?? (v.how === 'restore' ? `Restored version ${v.from ?? ''}` : v.how === 'import' ? 'Imported' : 'Saved');
-const ROLES = ['low', 'body', 'accent', 'high'] as const;
-/** Up to 8 of a palette's colours, a role at a time. */
-function colours(palette: unknown) {
-  const p = (palette ?? {}) as Record<string, unknown>;
-  const lists = ROLES.map((r) => (Array.isArray(p[r]) ? p[r] as string[] : []));
-  return Array.from({ length: 8 }, (_, i) => lists.map((l) => l[i])).flat().filter(Boolean).slice(0, 8);
-}
 
 export function Versions({ st, open }: { st: Studio, open: boolean }) {
-  const id = st.look.value.id, saved = st.server.value?.version, pv = st.previewing.value;
+  const id = st.look.value.id, saved = st.server.value?.version;
   const [list, setList] = useState<VersionListed[] | null>(null), [busy, setBusy] = useState(0);
   const [asked, setAsked] = useState(0);   // a named save: the list again, even when no version was made
   useEffect(() => {
@@ -34,45 +27,19 @@ export function Versions({ st, open }: { st: Studio, open: boolean }) {
     const now = await rename(st, v);
     if (now) setList((l) => l?.map((x) => (x.n === now.n ? now : x)) ?? null);
   };
-  const show = async (v: VersionListed) => {
-    if (!id) return;
-    if (pv?.n === v.n) { st.back(); return; }
-    const live = st.request('preview');   // a newer preview, Back or leaving the Studio overrules it
+  const restore = async (v: VersionListed) => {
     setBusy(v.n);
-    try {
-      const { version } = await api.version(id, v.n);
-      if (live()) st.preview(version, nameOf(v));
-    } catch (err) {
-      if (live()) toast((err as Error).message, { kind: 'error' });
-    } finally { setBusy((b) => (b === v.n ? 0 : b)); }
+    try { await st.restore(v.n); } finally { setBusy((b) => (b === v.n ? 0 : b)); }
   };
-  const work = colours(st.work.value.globals?.palette);
-  if (st.copyOnSave.value) {
-    return <p class="history-hint">Versions are the owner's.</p>;
-  }
-  if (!id) return <p class="history-hint">Save the look, and each save that changes what plays keeps a version.</p>;
+  if (st.copyOnSave.value || !id) return null;
   return <>
-    {pv ? <div class="version-preview" role="status">
-      <p><strong>Previewing version {pv.n}</strong>{` · ${pv.label}. Your work is kept; editing is off until you `
-        + 'go back.'}</p>
-      <div class="version-actions">
-        <button type="button" class="btn small primary" disabled={st.saving.value} onClick={() => st.restore()}>
-          Restore this version</button>
-        <button type="button" class="btn small" onClick={() => st.back()}>Back to my work</button>
-      </div></div>
-      : <div class="version-top"><p class="pane-hint">Each Save that changes what plays keeps a version.</p>
-        <button type="button" class="btn small" disabled={st.saving.value} onClick={async () => {
-          if (await saveNamed(st)) setAsked((n) => n + 1);
-        }}>
-          Save a named version…</button></div>}
+    <div class="version-top"><p class="pane-hint">Saved versions</p>
+      <button type="button" class="btn small" disabled={st.saving.value} onClick={async () => {
+        if (await saveNamed(st)) setAsked((n) => n + 1);
+      }}>
+        Save a named version…</button></div>
     <ul class="version-list" aria-label="Saved versions, newest first">
-      {(st.dirty.value || pv) && <li class={cx('version', 'is-work', !pv && 'is-current')}>
-        <Strip colours={work.length ? work : list?.[0]?.palette ?? []} />
-        <div class="version-text"><span class="version-name-t">Your work</span>
-          <span class="version-meta">{st.dirty.value ? 'now · not saved' : 'now'}</span></div>
-        {pv && <button type="button" class="btn small" onClick={() => st.back()}>Back</button>}</li>}
-      {list?.map((v) => <li class={cx('version', `h-${v.how === 'ai' ? 'auto' : v.how}`, v.name && 'is-named',
-        v.n === pv?.n && 'is-current')}>
+      {list?.map((v) => <li class={cx('version', `h-${v.how === 'ai' ? 'auto' : v.how}`, v.name && 'is-named')}>
         <Strip colours={v.palette} />
         <div class="version-text">
           <span class="version-name-t" title={nameOf(v)}>{nameOf(v)}</span>
@@ -88,12 +55,11 @@ export function Versions({ st, open }: { st: Studio, open: boolean }) {
         <div class="version-btns">
           <button type="button" class="icon-btn" aria-label={`Name version ${v.n}`} title="Name it (keeps it)"
             onClick={() => named(v)}>✎</button>
-          <button type="button" class="btn small" aria-pressed={v.n === pv?.n} disabled={busy === v.n}
-            onClick={() => show(v)}>{v.n === pv?.n ? 'Previewing' : 'Preview'}</button></div>
+          <button type="button" class="btn small" aria-label={`Restore version ${v.n}`}
+            title="Make this version your work (Undo takes it back)" disabled={!!busy || st.saving.value}
+            onClick={() => restore(v)}>Restore</button></div>
       </li>)}</ul>
-    {list && !list.length && <p class="pane-hint">No versions yet.</p>}
-    <p class="history-hint">Versions are yours alone: the gallery shows only what you share, and a curator reviews one
-      version. Kept: every named one (up to 50), and the last 20 others.</p></>;
+    {list && !list.length && <p class="pane-hint">No versions yet.</p>}</>;
 }
 
 /** A version's thumbnail: a strip of LEDs in its colours. */
