@@ -104,9 +104,9 @@ describe('modulation', () => {
   test('the beat clock: on speeds, spins and rates a minute, per beat at the look\'s tempo', () => {
     const clouds = normaliseParam('speed', { value: 0.15, min: 0, max: 1 }) as Param;
     const often = normaliseParam('often', { value: 36, min: 0, max: 1200, unit: 'minute' }) as Param;
-    const tempo = normaliseParam('rate', { value: 120, min: 10, max: 240 }) as Param;
-    assert.deepEqual([keepsTime('speed', clouds), keepsTime('often', often), keepsTime('rate', tempo)],
-      [true, true, false], 'heartbeat\'s own tempo is a tempo, not a speed');
+    const size = normaliseParam('size', { value: 0.5, min: 0, max: 1 }) as Param;
+    assert.deepEqual([keepsTime('speed', clouds), keepsTime('often', often), keepsTime('size', size)],
+      [true, true, false], 'a size is not a speed');
     assert.equal(keepsTime('speed', normaliseParam('speed', { value: true, type: 'toggle' }) as Param), false);
     assert.equal(keepsTime('spin', normaliseParam('spin', { value: 0, min: -1, max: 1 }) as Param), true,
       'a spin, turns a second, is a speed too');

@@ -44,8 +44,7 @@ test('an account plays Getting around in Simple, each step by its control', asyn
   await expect(page.locator('li.layer')).toHaveCount(1, { timeout: 60_000 });
   await page.locator('#user-menu-btn').click();
   await page.getByRole('button', { name: 'Tutorials' }).click();
-  await page.locator('.tour-path', { hasText: 'Getting around' }).click();
-  const card = page.locator('.tour-step'), at = (name) => page.locator(`[data-tour~="${name}"]`);
+  const card = page.locator('.tour-card'), at = (name) => page.locator(`[data-tour~="${name}"]`);
   const open = (title) => expect(card.locator('h2')).toHaveText(title, { timeout: 30_000 });
 
   await open('Pause and play');
@@ -66,7 +65,7 @@ test('an account plays Getting around in Simple, each step by its control', asyn
   await open('Save');
   await at('save').click();
   await card.getByRole('button', { name: /^(Next|Finish)$/, disabled: false }).click();
-  await expect(page.getByRole('dialog', { name: 'Getting around: done' })).toBeVisible();
+  await expect(page.locator('#tour')).toHaveCount(0);   // Finish closes it
   await expect(page.locator('.dock-tab[data-dock=timeline]')).toHaveCount(0);   // still Simple
   expect(errors).toEqual([]);
 });

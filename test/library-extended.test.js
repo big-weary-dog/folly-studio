@@ -1,5 +1,5 @@
 // What the extended modules gained, where a slip is easy and shows: bars' bands as true swatches with no seam round
-// the circle, rotate's planes, the layer's middle, life's colour by age, heartbeat's tempo and shape.
+// the circle, rotate's planes, the layer's middle, life's colour by age, heartbeat's beat and shape.
 import assert from 'node:assert/strict';
 
 import { describe, test } from 'vitest';
@@ -101,10 +101,10 @@ describe('heartbeat', () => {
     near(at({}, 0), 1); near(at({}, 0.24), 0.7); near(at({}, 0.5), 0); near(at({}, 1), 1);
   });
 
-  test('its own tempo, every, shape and sharpness', () => {
-    const own = { tempo: 'own', rate: 60, every: 'four' };
-    near(at(own, 0), 1); near(at(own, 0.96), 0.7); near(at(own, 2), 0); near(at(own, 4), 1);
-    near(at({ tempo: 'own', rate: 30, every: 'half' }, 1), 1);
+  test('every, shape and sharpness; an old own tempo beats with the look', () => {
+    const four = { every: 'four' };
+    near(at(four, 0), 1); near(at(four, 0.48), 0.7); near(at(four, 1), 0); near(at(four, 2), 1);
+    near(at({ tempo: 'own', rate: 30, every: 'half' }, 0.25), 1);
     near(at({ every: 'one' }, 0.5), 1);
     near(at({ shape: 'single' }, 0.24), 0); near(at({ second: 0.4 }, 0.24), 0.4);
     assert.ok(at({}, 0.05) > 0.5); near(at({ sharpness: 0.9 }, 0.05), 0);

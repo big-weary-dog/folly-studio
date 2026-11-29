@@ -5,7 +5,7 @@ import path from 'node:path';
 import { expect, signIn, signup, test } from './studio.js';
 import { libraryCode as code } from '../fixtures/patterns.js';
 
-const names = { bars: 'source', mask: 'filter', 'in-turn': 'warp', heartbeat: 'source', lightning: 'source',
+const names = { bars: 'source', 'in-turn': 'warp', heartbeat: 'source', lightning: 'source',
   anchor: 'warp', mirror: 'warp', 'hue-shift': 'filter', 'petal-repeat': 'warp', noise: 'source', delay: 'filter',
   fireworks: 'source', 'petal-mask': 'filter', replay: 'filter', 'single-strand': 'source', streaks: 'source',
   reorder: 'warp', strobe: 'source', recolour: 'filter', 'ring-turn': 'warp', picture: 'source', waves: 'source',
@@ -71,17 +71,6 @@ for (const [device, settings] of Object.entries(DEVICES)) {
           await shot('bars-smooth');
           await select('Profile', 'step');
           await expect(row('Duty').locator('input').first()).toHaveValue('0.37');
-        } else if (name === 'mask') {
-          await expect(row('Region rule')).toHaveCount(0);
-          await select('Mask by', 'region');
-          await expect(row('Brightness where it opens')).toHaveCount(0);
-          await expect(row('Scatter')).toHaveCount(0);
-          await expect(row('Petals a region')).toHaveCount(0);
-          await select('Region rule', 'checker');
-          await expect(row('Petals a region')).toBeVisible();
-          await select('Show regions', 'every');
-          await expect(row('Region index')).toBeVisible();
-          await shot('mask-region');
         } else if (name === 'in-turn') {
           await expect(row('Drops at once')).toHaveCount(0);
           await select('Each', 'drops');
@@ -91,12 +80,10 @@ for (const [device, settings] of Object.entries(DEVICES)) {
           await expect(row('Direction')).toHaveCount(0);
           await shot('in-turn-drops');
         } else if (name === 'heartbeat') {
-          await expect(row('Own tempo')).toHaveCount(0);
-          await select('Tempo', 'own');
-          await expect(row('Own tempo')).toBeVisible();
+          await expect(row('Second beat')).toBeVisible();
           await select('Shape', 'single');
           await expect(row('Second beat')).toHaveCount(0);
-          await shot('heartbeat-own');
+          await shot('heartbeat-single');
         } else if (name === 'noise') {
           await expect(row('Detail')).toHaveCount(0);
           await select('Kind', 'static');

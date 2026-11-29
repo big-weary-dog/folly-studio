@@ -67,7 +67,7 @@ module's saved params before resolving them, in a layer and in `use()`, and uses
 params as they are if it throws or returns no object). A module whose params were renamed or re-ranged maps the old
 ones there, so a look that plays it from the library (a preset) plays as it did, with no
 migration. Sparkle maps its old `mode`, `length`, `sharp` and `rate` so; bars and edge-fade a
-`round` direction (and bars an `orbit`). The sandbox reports each param `upgrade` changed as `[saved, upgraded]`
+`round` direction (and bars an `orbit`); heartbeat drops its old `tempo` and `rate`, beating with the look's bpm. The sandbox reports each param `upgrade` changed as `[saved, upgraded]`
 (`upgraded`, SPEC "Sandbox protocol"), and the Settings panel shows the upgraded value, and writes it with the first
 edit, while the saved one is still what it changed, so a slider starts where the look plays and a stale report never
 undoes an edit.
@@ -99,7 +99,7 @@ undoes an edit.
 of `centre`, else 0, each edge a `soft` one `softness` wide), `tri(x)`, `pulse(x, width)`
 (1 near 0 falling to 0 at ±width, wrapping), `hash(n)` and `rand(a, b?, c?)` (stable 0..1),
 `noise(x, y?, z?, w?)` (smooth 0..1), `fbm(x, y, z, octaves=4)`, `hsv(h, s, v)`,
-`rgb(r, g, b)`, `hex('#rrggbb')`, `scale(c, k)`, `add(c1, c2)`, `gradient(t, [c0, c1, ...])`,
+`rgb(r, g, b)`, `hex('#rrggbb')`, `luma(c)` (Rec. 709 luminance, 0.2126 r + 0.7152 g + 0.0722 b, alpha aside), `scale(c, k)`, `add(c1, c2)`, `gradient(t, [c0, c1, ...])`,
 `cosPalette(t, a, b, c, d)` (Inigo Quilez), `beat(t, bpm)` (phase 0..1 from the downbeat), `dist(x1,y1,z1,x2,y2,z2)`,
 `pal(name, t = 0)` (t 0..1 along colour param `name`'s pick; a bare role `low|body|accent|high` walks the look
 palette's role, "Palettes" below; unknown or empty → `body`), `swatch(name, i)` (the same
@@ -108,7 +108,7 @@ pick's or role's i-th colour, floored and wrapping),
 `tag`: its `centre` as `[X, Y, Z]`, `[]` when none; call it in `frame` or `pixel`), `extent()` (the running layer's
 pixels' bounds in metres, `[[X0, Y0, Z0], [X1, Y1, Z1]]`, which `lx ly lz` map to 0..1: so a pattern can burst from
 a `centres()` point and still fill its layer; `extent('rig')` the whole rig's, which `x y z` map), `clock(name)` (how far number param `name`, a speed, has moved
-things: "Integrated clocks" below), `DIRECTIONS` and `toward(p, direction)`, `region(q, rule, size = 1, seed = 0)` and `regions(rule, size = 1)` ("Directions" below), and
+things: "Integrated clocks" below), `DIRECTIONS` and `toward(p, direction)` ("Directions" below), and
 `move(q, lx, ly, lz)`, `turn(q, a, r)` and `slide(q, u)` (the warp contract below), `past(ago)` (in a filter that
 keeps history: what was above it at this LED `ago` seconds back, "History" below), `use(name, params?)` → `(p, t) → colour` (`[0, 0, 0, 0]` for null), library source `name` as its own instance (its
 `frame` runs once per new t; throws `unknown library pattern`, or for a name in `RETIRED`, "Library" below, names
@@ -134,10 +134,7 @@ coordinate, 0..1 across the layer: `up` ly, `down` 1 − ly, `right` lz (the vie
 a, `along` u, `petal` (sector + 0.5) / 16 and `ring` (ring − 0.5) / 7: a step a petal (clockwise) or a ring (heart to
 rim) on the rose, `clockwise` and `out` off it. A clip's wipe reads them too. `round` (`OLD_DIRECTIONS`) is read as
 `clockwise` by `toward`, a clip's wipe and a choice whose options have `clockwise`, and never offered; a library
-module's `upgrade` maps it. On the rose,
-`region(q, rule, size, seed)` is q's pane group by a rule (`petal`, `alternate`, `ring`, `rings`, `centre`, `spiral`,
-`wedges`, `checker` or `random`; size is petals a group for spiral, wedges and checker; seed picks random's), 0 up to
-`regions(rule, size)`, or −1 off the rose: mask's `by: region` uses it. A free angle off it, where one makes sense, is an `angle` param in turns.
+module's `upgrade` maps it. A free angle off it, where one makes sense, is an `angle` param in turns.
 A centre is a location, not an orientation: the `anchor` warp moves it.
 
 ## Modules: a layer is a chain
@@ -161,7 +158,7 @@ round the point's cell and round that cell's nearest, ties to the lowest index);
 `slide` sets them all from that LED. The LED fields are looked up when next read, so a stack of warps pays for one
 lookup, and a module that reads none pays nothing: before a module whose code may read one (names it as `.field` or a
 string, or `attr`, `is`, `part`, `partUp`; destructures an object; reads a computed key; calls `use`), and inside
-`slide`, `region` and `toward` on `along`, `petal` or `ring`. A warp that re-frames (anchor: a new middle and
+`slide` and `toward` on `along`, `petal` or `ring`. A warp that re-frames (anchor: a new middle and
 reach, or with lineup the rig's) sets `ox oy oz sx sy sz sr cy cz` and recomputes `lx ly lz a r` from `X Y Z`, so the moves after it agree. A warp writes no position field any other way.
 A warp that times instances (in-turn) adds to `dt` and multiplies `gate`, never sets them outright; the modules
 above it, warps too, then run at `T + dt`, and a module's `frame()` still runs once a frame at `T`.
@@ -196,13 +193,13 @@ is `[colour-wash, element with blend: 'over']`, the bed scaled toward the elemen
 as `over` blends; with filters that should rework the element alone, `[element, filters…, colour-wash with blend:
 'under']`. Alone on a layer an element shows over black, as one that painted black would. A filter that hides or fades
 (mask, edge-fade, trails) does so by alpha too: what it hides is transparent, never black. `mask` reads the brightness
-of its input, or with `by: 'self'` the luminance of what is above it (so it keeps what is bright), against a cutoff
+of its input, or with `by: 'self'` the luminance (`luma`) of what is above it (so it keeps what is bright), against a cutoff
 that `scatter` moves per LED by `(rand(k, seed) − 0.5) × scatter` (0: one cutoff). `petal-mask` is mask by the petals its `petals` text
 names and the cells its `cells` text names, in every petal: an LED shows when both its petal and its cell are named.
 Its petal is its sector; its cell its ring and its side of the petal's centre line, by its angle round the rose's
 centre (`centres('rose')`) less the petal's, o in petals (−½..½): in a ring of two, o < 0 the first; of three, o < −⅙
 the first and o > ⅙ the last. Off the rose, the sixteenth of a turn its angle round the layer's centre falls in, the
-ring by its radius in seven bands (as by region).
+ring by its radius in seven bands.
 
 ## Composites
 

@@ -91,7 +91,7 @@ test('a warp that reads an LED field sees the LED nearest its point, however its
   }
 });
 
-test('a module that reads no LED field pays no lookup; toward() and region() settle what they read', () => {
+test('a module that reads no LED field pays no lookup; toward() settles what it reads', () => {
   const scene = prepareScene(lineRig(9));
   const shift = { id: 's', kind: 'warp', code: 'function warp(q) { move(q, q.lx, fract(q.ly + 0.25), q.lz); }' };
   const render = (code) => {
@@ -110,8 +110,6 @@ test('a module that reads no LED field pays no lookup; toward() and region() set
   const along = 'function pixel(q) { const d = "along", c = [toward(q, d), 0, 0]; return c; }';
   assert.deepEqual(render(along).rgb,
     read.rgb.map((v, i) => (i % 3 ? 0 : v)), 'toward along: u of the LED nearest the point');
-  const pane = render('function pixel(q) { const c = [region(q, "checker") + 1, 0, 0]; return c; }');
-  assert.equal(pane.looked, true, 'region reads the ring and sector');
 });
 
 test('a chain that moves pixels gets its grid at prepare, shared by every layer on the same LEDs', () => {
