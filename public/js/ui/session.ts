@@ -3,6 +3,7 @@
 import { computed, signal } from '@preact/signals';
 
 import { onSignedOut } from '../api.ts';
+import { flag } from './kit/prefs.ts';
 import type { FlashSettings, User } from '../../../shared/schemas/api.ts';
 import type { RigName } from '../../../shared/schemas/rig.ts';
 
@@ -13,15 +14,12 @@ export const flash = signal<FlashSettings | null>(null);
 /** The rig the server shows, bakes and boxes (SPEC "Rig", GET /api/me's `rig`): the views load the same one. */
 export const rig = signal<RigName>('folly');
 /** The Studio's Advanced editing on a laptop (spec/studio "Simple"), as this browser chose it; null: not chosen. */
-const ADVANCED = 'studio.advanced';
-const chosen = signal<boolean | null>((() => {
-  try { return { 1: true, 0: false }[localStorage.getItem(ADVANCED) ?? ''] ?? null; } catch { return null; }
-})());
+const kept = flag('studio.advanced', null), chosen = signal(kept.get());
 /** Whether the Studio shows Advanced editing: as chosen, else off. */
 export const advanced = computed(() => chosen.value ?? false);
 export function setAdvanced(on: boolean) {
   chosen.value = on;
-  try { localStorage.setItem(ADVANCED, on ? '1' : '0'); } catch { /* private mode: kept for this visit */ }
+  kept.set(on);
 }
 /** Where a signed-in visitor starts: the gallery (spec/http "Moderation"). */
 export const HOME = '/gallery';

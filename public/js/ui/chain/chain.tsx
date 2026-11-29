@@ -88,14 +88,9 @@ function Chain({ st, pv }: Props) {
     const next = removeModule(mods, m.id);
     if (!next || !l) return;
     setMods(() => next);
-    const step = st.step();
     const count = flatModules(mods).length - flatModules(next).length - 1;
     const title = standardTitle(m, st.data.library) ?? m.title;
-    toast(`Deleted ${removalTitle(title, count)}.`,
-      { action: { label: 'Undo', onClick: () => {
-      st.undoStep(step);
-      st.pickModule(m.id);
-    } } });
+    st.toastUndo(`Deleted ${removalTitle(title, count)}.`, () => st.pickModule(m.id));
   }
   const resub = (comp: string, k: number, i: number) => setMods((list) => moveSub(list, comp, k, i));
   const move = (id: string, box: Box, i: number, on?: string) => setMods((list) => moveModule(list, id, box, i, on),

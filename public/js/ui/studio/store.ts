@@ -1,5 +1,5 @@
 // The Studio's state as signals: the look being edited (replaced, never mutated, on each edit), what the server last
-// sent, the selection, mute and solo, the panels' layout, and what is derived from them (dirty, the selected layer
+// sent, the selection, mute and solo, the panels (panels.ts), and what is derived from them (dirty, the selected layer
 // and module, what the sandbox runs). Edits go through edit*(); save() talks to the server.
 import { batch, computed, signal } from '@preact/signals';
 
@@ -10,28 +10,21 @@ import type { Look, LookPatch, User, Version } from '../../../../shared/schemas/
 import type { LibraryEntry, ModuleEntry, Rig } from '../../../../shared/schemas/rig.ts';
 import { keepStandardTitles } from '../../../../shared/standard-modules.ts';
 import { replaceUrl, setTitle } from '../session.ts';
-import { pref } from '../kit/prefs.ts';
 import { reducedMotion, UNTITLED } from '../kit/format.ts';
 import { toast } from '../kit/toast.ts';
-import { changes, CONTENT, createSteps, type EditOptions, type Step } from '../history/steps.ts';
+import { changes, CONTENT, createSteps, type EditOptions } from '../history/steps.ts';
 import { createLayerStatus } from './layer-status.ts';
 import { flatModules, mapModule } from '../../../../shared/tree.ts';
-import {
-  buildGroupIndex, cleanLayer, type GroupIndex, type Layer, layerFromPattern, makeLayer, normaliseLayers,
-} from './model.ts';
+import { cleanLayer, type Layer, layerFromPattern, makeLayer, normaliseLayers } from './model.ts';
+import { buildGroupIndex, type GroupIndex } from '../shelf/group-index.ts';
 import { cleanBpm, cleanDuration } from '../timeline/model.ts';
 import { guestSave } from './guest-work.ts';
-import { phoneQuery } from '../phone/viewport.ts';
+import { createPanels } from './panels.ts';
 
 /** The look as edited: what saves (saveBody), and where it came from. */
 export interface Draft { id: string | null; title: string; summary: string; layers: Layer[]; duration: number;
   bpm: number | null; globals?: Globals | null; automation?: Automation | null; shared: boolean;
   owner?: string; ownerName?: string }
-export const TABS = ['layers', 'look', 'more'] as const;
-export type Tab = typeof TABS[number];
-export type Dock = 'timeline' | 'look';
-/** The side column, wide: Layers over Settings (split), or one taking it all and the other down to its head. */
-export type SideView = 'split' | 'layers' | 'params';
 const copy = <T>(v: T): T => (v == null ? v : JSON.parse(JSON.stringify(v)));
 const some = <T extends object>(o?: T | null) => (o && Object.keys(o).length ? copy(o) : null);
 
@@ -46,6 +39,13 @@ export function saveBody(l: Draft) {
   const plays = Object.fromEntries(PLAYS.map((k) => [k, (CLEAN[k] as (v: unknown) => unknown)(l[k])])) as Saved;
   return { title: l.title.trim() || UNTITLED, summary: l.summary || '', ...plays, chain: 2 as const };
 }
+
+type Content = Pick<Version, 'layers'> & Partial<Pick<Version, 'title' | 'summary' | 'duration' | 'bpm' | 'globals'
+  | 'automation'>>;
+/** A saved look's or version's content as the Studio edits it: its words and what plays. */
+export const contentOf = (src: Content, rig: Rig | null) => ({ title: src.title || UNTITLED,
+  summary: src.summary || '', layers: normaliseLayers(src.layers, rig), duration: cleanDuration(src.duration),
+  bpm: cleanBpm(src.bpm), globals: copy(src.globals) || {}, automation: copy(src.automation) });
 
 export function createStudio(me: User | null) {
   const look = signal<Draft>({ id: null, title: UNTITLED, summary: '', layers: [], duration: 30, bpm: null,
@@ -64,14 +64,7 @@ export function createStudio(me: User | null) {
     const l = groupsFor.value && look.value.layers.find((x) => x.id === groupsFor.value);
     return l ? JSON.stringify([l.groups ?? null, l.tags ?? null]) : null;
   });
-  const narrow = signal(phoneQuery().matches);
-  const knownDock = (d: string | null): Dock => (d === 'look' ? d : 'timeline');
-  const dock = signal(knownDock(pref('studio.dock'))), wasFolded = pref('studio.dockFolded');
-  const knownTab = (id: string | null): Tab => (TABS.includes(id as Tab) ? id as Tab : 'layers');
-  const tab = signal(knownTab(pref('studio.tab')));
-  const folded = signal(wasFolded === '1');
-  const side = signal<SideView>(['layers', 'params'].includes(pref('studio.side') ?? '')
-    ? pref('studio.side') as SideView : 'split');
+  const { disposePanels, ...panels } = createPanels();
   const data = { rig: null as Rig | null, index: null as GroupIndex | null, library: [] as LibraryEntry[] };
   const clock = { t: 0 };       // show time (per frame, not a signal)
   const playing = signal(!reducedMotion()), speed = signal(1), baked = signal(false);
@@ -111,10 +104,9 @@ export function createStudio(me: User | null) {
   };
 
   const st = {
-    look, server, saved, ready, saving, copyOnSave, selectedId, picked, muted, solo, heavy, hoverGroup,
-    pinnedGroup, groupsFor, focusKey, narrow, dock, tab, folded, side, data, clock, playing,
-    speed, baked, status, body, dirty, selected, module, sandboxLook, layerById, silent, groupNames, problem,
-    lookId, history,
+    ...panels, look, server, saved, ready, saving, copyOnSave, selectedId, picked, muted, solo, heavy, hoverGroup,
+    pinnedGroup, groupsFor, focusKey, data, clock, playing, speed, baked, status, body, dirty, selected, module,
+    sandboxLook, layerById, silent, groupNames, problem, lookId, history,
     /** The work's revision now (rev above). */
     rev: () => rev,
     /** A request of `kind` starts → whether its reply still counts: no newer one of its kind and the Studio open. */
@@ -151,13 +143,16 @@ export function createStudio(me: User | null) {
     },
     undo() { st.jump(history.at.peek() - 1); },
     redo() { st.jump(history.at.peek() + 1); },
-    /** A toast's Undo: back to before `step`, if it is still the step now (else History has it). */
-    undoStep(step?: Step) {
-      if (step && history.list.peek()[history.at.peek()]?.look === step.look) st.undo();
-      else toast('Other edits came after it: History (Ctrl+Z) walks back through them.', { kind: 'warn' });
+    /** A toast saying what the last edit did, with Undo: back to before it if it is still the step now (else
+     * History has it), then `then` (say, select what it brings back). */
+    toastUndo(text: string, then?: () => void) {
+      const step = history.list.peek()[history.at.peek()];
+      toast(text, { action: { label: 'Undo', onClick: () => {
+        if (step && history.list.peek()[history.at.peek()]?.look === step.look) st.undo();
+        else toast('Other edits came after it: History (Ctrl+Z) walks back through them.', { kind: 'warn' });
+        then?.();
+      } } });
     },
-    /** The step the last edit made or folded into. */
-    step: () => history.list.peek()[history.at.peek()],
     editLayer(id: string, fn: (l: Layer) => Partial<Layer>, o?: EditOptions) {
       st.edit((L) => ({ layers: L.layers.map((l) => (l.id === id ? { ...l, ...fn(l) } : l)) }), o);
     },
@@ -179,27 +174,14 @@ export function createStudio(me: User | null) {
       if (!next.delete(id)) next.add(id);
       set.value = next;
     },
-    setTab(id: Tab) {
-      tab.value = id;
-      pref('studio.tab', tab.value);
-    },
-    showDock(id: Dock, unfold = true) {
-      dock.value = id;
-      pref('studio.dock', id);
-      if (unfold) st.fold(false);
-    },
-    fold(on: boolean) { folded.value = on; pref('studio.dockFolded', on ? '1' : '0'); },
-    showSide(v: SideView) { side.value = v; pref('studio.side', v); },
 
     /** The rig, the library and the look are here: set the look up. */
     setup(rig: Rig, library: LibraryEntry[], from: Look | null) {
       Object.assign(data, { rig, index: buildGroupIndex(rig), library });
       const L = { ...look.peek() };
       if (from) {
-        Object.assign(L, { id: from.id, title: from.title || UNTITLED, summary: from.summary || '',
-          shared: !!from.shared, layers: normaliseLayers(from.layers, rig),
-          owner: from.owner, ownerName: from.ownerName, duration: cleanDuration(from.duration),
-          bpm: cleanBpm(from.bpm), globals: copy(from.globals) || {}, automation: copy(from.automation) });
+        Object.assign(L, { id: from.id, shared: !!from.shared, owner: from.owner, ownerName: from.ownerName },
+          contentOf(from, rig));
         copyOnSave.value = !!from.owner && from.owner !== me?.id;   // never a visitor's own
         server.value = from;
         setTitle(L.title);
@@ -230,9 +212,7 @@ export function createStudio(me: User | null) {
         return false;
       }
       if (!live() || rev !== since) return false;
-      st.edit(() => ({ title: v.title, summary: v.summary, layers: normaliseLayers(v.layers, data.rig as Rig),
-        duration: cleanDuration(v.duration), bpm: cleanBpm(v.bpm), globals: copy(v.globals) || {},
-        automation: copy(v.automation) }), { step: `Restored version ${n}`, kind: 'restore' });
+      st.edit(() => contentOf(v, data.rig), { step: `Restored version ${n}`, kind: 'restore' });
       setTitle(look.peek().title);
       const applied = rev;
       if (saving.peek()) await new Promise<void>((done) => {
@@ -261,13 +241,13 @@ export function createStudio(me: User | null) {
           ({ look: from } = await api.createLook({ ...b, bpm: b.bpm || undefined }));
           if (live()) {
             replaceUrl(`/studio/${encodeURIComponent(from.id)}`);
-            if (narrow.peek()) toast('Saved.', { kind: 'ok' });   // a laptop's bar says so
+            if (panels.narrow.peek()) toast('Saved.', { kind: 'ok' });   // a laptop's bar says so
           }
         } else {
           const hadBake = !!server.value?.bake;
           ({ look: from } = await api.updateLook(L.id as string, { ...b, ...extra }));
           const cleared = hadBake && !from.bake;
-          if (live() && (cleared || narrow.peek())) {
+          if (live() && (cleared || panels.narrow.peek())) {
             toast(cleared ? 'Saved. The old bake was cleared: bake again to check it.' : 'Saved.',
               { kind: cleared ? 'info' : 'ok' });
           }
@@ -290,11 +270,9 @@ export function createStudio(me: User | null) {
       }
     },
   };
-  const onNarrow = () => { narrow.value = phoneQuery().matches; };
-  phoneQuery().addEventListener('change', onNarrow);
   return Object.assign(st, { dispose: () => {
     open = false;
-    phoneQuery().removeEventListener('change', onNarrow);
+    disposePanels();
   } });
 }
 export type Studio = ReturnType<typeof createStudio>;

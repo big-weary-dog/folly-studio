@@ -13,13 +13,14 @@ import { lazy, useLazy } from '../kit/lazy.ts';
 import { HistoryButton } from '../history/button.tsx';
 import { LayersPane } from '../layers/layers.tsx';
 import { closeOnPick, placeMenu, useMenuId } from './menu.ts';
-import { loadPalettes } from './model.ts';
+import { loadPalettes } from './data.ts';
 import type { Preview } from './preview.ts';
 import { PreviewPane } from './preview-view.tsx';
 import { advanced, navigate, user } from '../session.ts';
 import { SideDivider } from './side-panels.tsx';
 import { Splitter } from './splitter.tsx';
-import type { Dock, Studio } from './store.ts';
+import { DOCKS } from './panels.ts';
+import type { Studio } from './store.ts';
 import { Timeline } from '../timeline/timeline.tsx';
 import type { TimelineState } from '../timeline/state.ts';
 import { TimelineTools } from '../timeline/tools.tsx';
@@ -131,8 +132,6 @@ function ExportMenu({ st, pv }: { st: Studio; pv: Preview }) {
       {mayBake(st) && <button type="button" role="menuitem" onClick={() => openBake(st, pv)}>Check & bake…</button>}
     </div></>);
 }
-
-const DOCKS: Dock[] = ['timeline', 'look'];
 
 function DockPane({ st, pv, tl }: Props) {
   const narrow = st.narrow.value, simple = !narrow && !advanced.value, ids = [useId(), useId()];

@@ -1,8 +1,8 @@
 // A divider that sizes a pane as a share of its box, dragged by any pointer or moved with the arrows, kept per
-// browser (`pref`) and set on the box's style as `prop`.
+// browser (`persisted`) and set on the box's style as `prop`.
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 
-import { pref } from '../kit/prefs.ts';
+import { persisted } from '../kit/prefs.ts';
 
 type Props = {
   box: { current: HTMLElement | null }; pane: string; prop: string; keep: string; min: number; max: number;
@@ -18,11 +18,13 @@ type Props = {
 
 export function Splitter({ box, pane, prop, keep, min, max, rest, grows, class: cls, label, title, reset,
   onResizing }: Props) {
-  const [now, setNow] = useState(() => { const v = Number(pref(keep)); return v >= min && v <= max ? v : 0; });
+  const [kept] = useState(() => persisted(keep, (s) => (Number(s) >= min && Number(s) <= max ? Number(s) : undefined),
+    0, { text: (pct) => (pct ? pct.toFixed(1) : '') }));
+  const [now, setNow] = useState(kept.get);
   const drag = useRef<{ y: number; h: number; total: number } | null>(null);
   const set = (pct: number) => {
     setNow(pct);
-    pref(keep, pct ? pct.toFixed(1) : '');
+    kept.set(pct);
   };
   const within = (pct: number) => Math.min(max, Math.max(min, pct));
   useLayoutEffect(() => {

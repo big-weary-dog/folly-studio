@@ -1,7 +1,8 @@
 // The side column on a wide screen: Layers over Settings, each folding to its head by its title, and the divider
 // sizing the split.
 import { Splitter } from './splitter.tsx';
-import type { SideView, Studio } from './store.ts';
+import type { SideView } from './panels.ts';
+import type { Studio } from './store.ts';
 
 type Panel = 'layers' | 'params';
 const NAMES: Record<Panel, string> = { layers: 'Layers', params: 'Settings' };

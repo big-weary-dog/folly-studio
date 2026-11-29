@@ -1,66 +1,49 @@
 // The Studio's preview: the 3D view (viewer.ts) and the sandbox runtime (runtime.ts), both imperative, driven by one
-// clock that plays the look, the flash guard on every frame shown, and baked playback. One rAF loop advances the
-// clock and pumps the sandbox (which computes at its own rate), only while playing or owed a frame, never while
-// hidden or off screen; per frame it touches only the sinks (the timeline's playhead) and the time readout's signal,
-// at most 8 times a second while playing.
+// clock that plays the look, the flash guard on every frame shown (flash-dim.ts), and baked playback. One rAF loop
+// advances the clock and pumps the sandbox (which computes at its own rate), only while playing or owed a frame, never
+// while hidden or off screen; per frame it touches only the sinks (the timeline's playhead) and the time readout's
+// signal, at most 8 times a second while playing.
 import { computed, effect, signal } from '@preact/signals';
 
 import type { LibraryEntry, Rig } from '../../../../shared/schemas/rig.ts';
 import { api, fetchJSON } from '../../api.ts';
 import { LIGHT, lightOf } from '../../../../core/light.ts';
-import { FlashGuard } from '../../flash-guard.ts';
 import { openFrameStream } from '../../frames-stream.ts';
 import type { Venue } from '../../playa/venue.ts';
 import { Runtime } from '../../runtime.ts';
 import { isPhone, Viewer } from '../../viewer.ts';
 import { flash } from '../session.ts';
-import { pref } from '../kit/prefs.ts';
+import { choice, flag } from '../kit/prefs.ts';
 import { toast } from '../kit/toast.ts';
+import { createFlashDim } from './flash-dim.ts';
 import type { Studio } from './store.ts';
 
 type Frames = Awaited<ReturnType<typeof openFrameStream>>;
 export const QUALITY = ['auto', 'full', 'lite', 'low'];     // the tiers a bug report names
-const REDUCE = matchMedia('(prefers-reduced-motion: reduce)');
-const DIM = 0.15;
-const seenFlashing = new Set<string>();     // looks whose flashing someone chose to see, this session
+const MODES = ['playa', 'points'] as const;
 
 export function createPreview(st: Studio) {
   const msg = signal<{ text: string; error?: boolean } | null>({ text: 'Loading the rig…' });
   const views = signal<string[]>([]), view = signal<string | null>(null);
   const mode = signal<'playa' | 'points'>('points'), tier = signal<string | undefined>(undefined);
   const quality = signal('auto');     // Auto, but for a bug report's replay
-  const ghost = signal((pref('studio.ghost') ?? (isPhone() ? '0' : '1')) !== '0');   // phones start without
-  const venue = signal(pref('studio.venue') !== '0');
-  const dimmed = signal(false), stats = signal('');
-  const flashing = signal(false);
+  const kept = { ghost: flag('studio.ghost', !isPhone()), venue: flag('studio.venue', true),   // phones start unlit
+    mode: choice('studio.render', MODES, 'playa') };
+  const ghost = signal(kept.ghost.get()), venue = signal(kept.venue.get()), stats = signal('');
   const bakedInfo = signal<{ seconds: number } | null>(null);
   const time = signal(0);
   const duration = computed(() => bakedInfo.value?.seconds ?? st.look.value.duration);
   const sinks: ((t: number, playing: boolean) => void)[] = [];    // an array: walking it allocates nothing
   const c = st.clock;
-  let viewer: Viewer | null = null, runtime: Runtime | null = null, guard: FlashGuard | null = null;
+  let viewer: Viewer | null = null, runtime: Runtime | null = null;
   let baked: { frames: Frames; rgb: Float32Array; index: number } | null = null;
-  let raf = 0, last = 0, statsAt = 0, clockAt = 0, onScreen = true, everReady = false, guarded = false;
-  let heavyKey = '', bakedLoad = 0, alive = true, frozen = false, io: IntersectionObserver | null = null;
+  let raf = 0, last = 0, statsAt = 0, clockAt = 0, onScreen = true, everReady = false;
+  let heavyKey = '', alive = true, frozen = false, io: IntersectionObserver | null = null;
   const disposers: (() => void)[] = [];
-
-  // Every frame shown goes through show(): the view dims, with a banner, while a large area flashes over the
-  // server's limit (flash-guard.ts) or the look's bake says it does, unless the check is off on this server. "Show it
-  // anyway" lasts the session; reduced motion keeps it dimmed.
-  const flashKey = () => `studio.flash.${st.look.peek().id || 'new'}`;
-  const remembered = () => { try { return sessionStorage.getItem(flashKey()) === '1'; } catch { return false; } };
-  // Reads no signal (only peeks), so the effects below that call it follow only what they mean to.
-  function setGuard(on: boolean) {
-    const dim = on && (REDUCE.matches || !(seenFlashing.has(flashKey()) || remembered()));
-    flashing.value = guarded = on;
-    dimmed.value = dim;
-    viewer?.setOption('gain', dim ? DIM : 1);
-  }
+  const dim = createFlashDim(st, () => viewer);
+  /** Every frame shown goes through here, past the flash guard. */
   function show(rgb: Float32Array, now: number) {
-    const checked = flash.peek()?.check !== false;
-    const on = !!guard?.observe(rgb, now) || (checked && st.server.peek()?.bake?.analysis?.flicker?.ok === false
-      && !st.dirty.peek());
-    if (on !== guarded) setGuard(on);
+    dim.observe(rgb, now);
     viewer?.setColors(rgb);
   }
 
@@ -101,8 +84,8 @@ export function createPreview(st: Studio) {
   }
 
   const p = {
-    msg, views, view, mode, tier, quality, ghost, venue, dimmed, flashing, stats, bakedInfo, time, duration,
-    kick, push,
+    msg, views, view, mode, tier, quality, ghost, venue, dimmed: dim.dimmed, flashing: dim.flashing, stats, bakedInfo,
+    time, duration, kick, push, showAnyway: dim.showAnyway,
     get runtime() { return runtime; },
     get viewer() { return viewer; },
     /** Per frame: fn(t, playing). Returns its removal. */
@@ -120,24 +103,19 @@ export function createPreview(st: Studio) {
       viewer?.freeze(on);
       kick();
     },
-    showAnyway() {
-      seenFlashing.add(flashKey());
-      try { sessionStorage.setItem(flashKey(), '1'); } catch { /* private mode: this page only */ }
-      setGuard(guarded);
-    },
     setGhost(on: boolean) {
       ghost.value = on;
       viewer?.setOption('ghost', on ? 0.14 : 0);
-      pref('studio.ghost', on ? '1' : '0');
+      kept.ghost.set(on);
     },
     /** The venue's props (walls, walkways, ground) round the rig, or not. */
     setVenue(on: boolean) {
       venue.value = on;
       viewer?.showVenue(on);
-      pref('studio.venue', on ? '1' : '0');
+      kept.venue.set(on);
     },
-    async setMode(m: string) {
-      pref('studio.render', m);
+    async setMode(m: typeof MODES[number]) {
+      kept.mode.set(m);
       mode.value = (await viewer?.setMode(m)) || 'points';
       tier.value = viewer?.playa?.tier;
     },
@@ -146,16 +124,11 @@ export function createPreview(st: Studio) {
       const v = viewer = new Viewer(canvas, { views: rig.views || {}, defaultView: 'fit',
         onError: (text: string) => { msg.value = { text, error: true }; } });
       v.setRig(rig);
-      // The guard takes the server's limits; with the check off there (local use), there is none. It and the view
-      // take the light settings (the defaults until they come).
+      // The flash guard and the view take the server's limits and light settings (the defaults until they come).
       if (!flash.peek()) api.me().then((m) => { flash.value = m.flash ?? null; }, () => {});
       const light = signal(LIGHT);
       api.light().then((l) => { light.value = lightOf(l); v.setLight(light.value); }, () => {});
-      disposers.push(effect(() => {
-        const f = flash.value;
-        guard = f?.check === false ? null : new FlashGuard(rig, f, light.value);
-        setGuard(false);
-      }));
+      disposers.push(dim.follow(rig, light));
       views.value = ['fit', ...Object.keys(rig.views || {})];
       v.onViewChange = (name) => { view.value = name; };
       view.value = v.currentView ?? null;
@@ -164,7 +137,7 @@ export function createPreview(st: Studio) {
       p.setVenue(venue.value);
       fetchJSON<Venue>(new URL('../../../data/venue.json', import.meta.url).href)
         .then((d) => { if (alive) void v.setVenue(d); }, () => {});     // none: the rig alone
-      p.setMode(pref('studio.render') === 'points' ? 'points' : 'playa');
+      p.setMode(kept.mode.get());
       runtime = new Runtime({
         onFrame: (rgb: Float32Array) => show(rgb, performance.now()),
         time: () => (last ? (c.t + ((performance.now() - last) / 1000) * st.speed.peek()) % duration.peek() : c.t),
@@ -210,7 +183,7 @@ export function createPreview(st: Studio) {
 
     /** Baked playback: the server's frames, no pattern code. */
     async playBaked(on: boolean) {
-      const token = ++bakedLoad, id = st.look.peek().id, rig = st.data.rig;
+      const live = st.request('baked'), id = st.look.peek().id, rig = st.data.rig;
       if (!on) {
         if (!baked) return;
         baked = null;
@@ -228,7 +201,7 @@ export function createPreview(st: Studio) {
         // A chunk that was still on its way when its frame came up has arrived: redraw it.
         const onChunk = () => { if (frames && baked?.frames === frames) { baked.index = -1; kick(); } };
         frames = await openFrameStream(id, rig, { onChunk });
-        if (!alive || token !== bakedLoad) return;
+        if (!alive || !live()) return;
         baked = { frames, rgb: new Float32Array(rig.count * 3), index: -1 };
         runtime?.hold();
         c.t = 0;
@@ -238,7 +211,7 @@ export function createPreview(st: Studio) {
         st.baked.value = true;
         kick();
       } catch (err) {
-        if (!alive || token !== bakedLoad) return;
+        if (!alive || !live()) return;
         msg.value = null;
         toast.fail(err);
       }
@@ -249,7 +222,6 @@ export function createPreview(st: Studio) {
       stop();
       for (const d of disposers) d();
       document.removeEventListener('visibilitychange', onVisibility);
-      bakedLoad++;
       baked = null;
       io?.disconnect();
       runtime?.destroy();

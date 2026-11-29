@@ -3,7 +3,9 @@
 import { computed, type ReadonlySignal, signal } from '@preact/signals';
 
 import type { User } from '../../../../shared/schemas/api.ts';
+import { flag } from '../kit/prefs.ts';
 import { toast } from '../kit/toast.ts';
+import { phoneQuery } from '../phone/viewport.ts';
 import type { Studio } from '../studio/store.ts';
 
 type TourModule = { id: string; title: string; kind: string; ref?: string };
@@ -21,7 +23,7 @@ export const tourView = signal<TourView | null>(null);
 export const tourName = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 /** The tutorial is for a laptop's screen or wider: on a phone it neither opens nor is offered. */
-const tourFits = () => matchMedia('(min-width: 900px)').matches;
+const tourFits = () => !phoneQuery().matches;
 /** Start the tutorial (loaded on first use) at step 1. */
 export function openTour() {
   if (!tourFits()) { toast('The tutorial needs a wider screen: open the Studio on a laptop.'); return; }
@@ -29,11 +31,10 @@ export function openTour() {
     .catch((err) => toast.fail(err, 'Could not load the tutorial: '));
 }
 /** Set once this browser has started the tutorial for anyone: a second account here is the same person, mostly. */
-export const SHOWN = 'studio.tour.welcomed';
-const shown = () => { try { return !!localStorage.getItem(SHOWN); } catch { return false; } };
+export const shown = flag('studio.tour.welcomed', false);
 /** First visit on a wide screen, by an account that has not seen it: the tutorial starts by itself. */
 export function startOnce(u: User | null) {
-  if (u && !u.tour && !shown() && tourFits()) openTour();
+  if (u && !u.tour && !shown.get() && tourFits()) openTour();
 }
 
 /** The Studio shows itself to the tour while open: the returned function hides it again. */

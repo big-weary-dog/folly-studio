@@ -5,16 +5,17 @@ import { useMemo, useState } from 'preact/hooks';
 
 import { prepareLook } from '../../../../core/globals.ts';
 import { cx } from '../kit/format.ts';
-import { pref } from '../kit/prefs.ts';
+import { flag } from '../kit/prefs.ts';
 import { macroUses, moveText } from '../globals/mod-uses.ts';
 import { openCard } from '../globals/open-card.ts';
 import type { Studio } from '../studio/store.ts';
 import type { TimelineState } from './state.ts';
 
 const H = 30, PAD = 3, MAX_PTS = 3000;   // lane height, the room above and below the line (px), samples a lane
+const lanes = flag('studio.modLanes', true);
 
 export function ModLanes({ st, tl }: { st: Studio; tl: TimelineState }) {
-  const L = st.look.value, [open, setOpen] = useState(pref('studio.modLanes') !== '0');
+  const L = st.look.value, [open, setOpen] = useState(lanes.get);
   const mods = Object.entries(L.globals?.macros ?? {}).filter(([, m]) => m.mod);
   const w = tl.contentW.value || 1, pps = tl.pps.value;
   // The curves, sampled about a pixel apart across what scrolls: again only when the look or the zoom changes.
@@ -27,7 +28,7 @@ export function ModLanes({ st, tl }: { st: Studio; tl: TimelineState }) {
     }).join(' ')]));
   }, [L.globals, L.automation, L.bpm, w, pps]);
   if (!mods.length) return null;
-  const uses = macroUses(L), fold = () => { setOpen(!open); pref('studio.modLanes', open ? '0' : '1'); };
+  const uses = macroUses(L), fold = () => { setOpen(!open); lanes.set(!open); };
   return (
     <div class={cx('tl-mods', !open && 'folded')}>
       <div class="tl-auto-head"><button type="button" class="tl-corner tl-auto-corner tl-mods-fold" aria-expanded={open}

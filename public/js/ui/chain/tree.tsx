@@ -15,7 +15,8 @@ import { type Box, MAX_SUBLAYERS, removable } from './composite-model.ts';
 import { Drawer, useDrawer } from '../studio/drawer.tsx';
 import { GroupsTree } from '../shelf/groups-drawer.tsx';
 import { cx, plural } from '../kit/format.ts';
-import { blendOptions, chainWires } from '../studio/model.ts';
+import { blendOptions } from '../studio/model.ts';
+import { chainWires } from './chain-wires.ts';
 import type { Studio } from '../studio/store.ts';
 import { slotKey, type TreeDrag } from './tree-drag.ts';
 

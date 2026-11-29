@@ -1,31 +1,13 @@
-// Shared data: the rig (SPEC "Rig"), the pattern library, group membership, layer and module helpers.
-import { api, fetchJSON } from '../../api.ts';
-import { pixelsForGroups, prepareScene } from '../../../../core/scene.ts';
-import { isStageEnd } from '../../../../core/slots.ts';
-import type { Globals, Layer as Saved, Module, Palette, SubLayer } from '../../../../shared/schemas/look.ts';
-import type { LibraryEntry, ModuleEntry, PresetEntry, Rig, RigGroup, RigName } from '../../../../shared/schemas/rig.ts';
+// Layers and modules as the Studio holds them: making them, from the library and presets, and cleaning them to save.
+import type { Globals, Layer as Saved, Module, SubLayer } from '../../../../shared/schemas/look.ts';
+import type { LibraryEntry, ModuleEntry, PresetEntry, Rig } from '../../../../shared/schemas/rig.ts';
 import { flatModules, mapEvery } from '../../../../shared/tree.ts';
 import { randomId } from '../kit/format.ts';
-import { rig } from '../session.ts';
 
 /** A layer as the Studio holds it (SPEC "Modules"): a chain, never code and params; `enabled: false` when silent. */
 export type Layer = Extract<Saved, { modules: unknown }> & { enabled?: boolean };
 type Kind = Module['kind'];
 type Blend = Layer['blend'];
-
-/** load() once: its promise is shared, and forgotten if it fails so the next call tries again. */
-const once = <T>(load: () => Promise<T>) => {
-  let p: Promise<T> | null = null;
-  return () => (p ||= load().catch((err) => { p = null; throw err; }));
-};
-/** Each rig's file (SPEC "Rig"), both built under their content hashes; the session's `rig` picks one. */
-const RIG_URLS: Record<RigName, string> = { folly: new URL('../../../data/rig-folly.json', import.meta.url).href,
-  cog: new URL('../../../data/rig.json', import.meta.url).href };
-export const loadRig = once(() => fetchJSON<Rig>(RIG_URLS[rig.peek()]));
-/** [{ name, theme, low, body, accent, high }] from data/palettes.json (td/palettes, by tools/build_palettes.py). */
-export const loadPalettes = once(() => fetchJSON<{ palettes?: (Palette & { theme: string })[] }>(
-  new URL('../../../data/palettes.json', import.meta.url).href).then((d) => d.palettes || []));
-export const loadLibrary = once(() => api.library().then((r) => r.patterns || []));
 
 export const BLEND_MODES: { value: Blend; label: string; help: string }[] = [
   { value: 'over', label: 'Over', help: 'Replaces what is below, by alpha × level' },
@@ -63,7 +45,6 @@ export function makeLayer({ title = 'Layer', groups, tags, blend = 'add', level 
     ...(tags?.length ? { tags: [...tags] } : {}), blend, level,
     ...(clips?.length ? { clips: clips.map((c) => ({ ...c })) } : {}) };
 }
-
 
 /** Copies of the whole module tree with fresh ids; inputs and attachments follow the copies. */
 function cloneModules(modules: Module[]) {
@@ -136,32 +117,6 @@ export function insertModule(mods: Module[], m: Module, selectedId?: string) {
   return [...mods.slice(0, at), m, ...mods.slice(at)];
 }
 
-/** A module that holds real LED colours (blur, trails): what is below it reaches up to it, no higher. The core's. */
-export { isStageEnd };
-
-export type Reach = { kind: Kind | 'input'; from: number; to: number; lane?: number };
-/** How a chain is drawn (chain.tsx): each module's joint on the came (how a source combines, 'input' if it only feeds
- * a filter; else its kind), and the reaches, rows `from` to `to`: each enabled warp or filter not attached to one
- * module over everything above it up to a stage's end (isStageEnd), and a filter's input feed. Lane 0 is outermost;
- * one inside a longer one, lane 1. */
-export function chainWires(mods: Module[]) {
-  const on = (m: Module) => m.enabled !== false, isSrc = (m: Module) => m.kind === 'source' || m.kind === 'composite';
-  const size = (r: Reach) => r.to - r.from, reaches: Reach[] = [];
-  const first = mods.findIndex((m) => on(m) && isSrc(m) && m.as !== 'input');
-  let top = 0;
-  mods.forEach((m, i) => {
-    if (!on(m) || isSrc(m) || m.on) return;       // an attached module works on its own module alone
-    if (i > top) reaches.push({ kind: m.kind, from: top, to: i });
-    const src = m.kind === 'filter' ? mods.findIndex((s) => s.id === m.input && on(s)) : -1;
-    if (src >= 0 && src < i) reaches.push({ kind: 'input', from: src, to: i });
-    if (isStageEnd(m)) top = i;
-  });
-  reaches.forEach((r, i) => { r.lane = reaches.some((o, j) => o.from <= r.to && r.from <= o.to
-    && (size(o) > size(r) || (size(o) === size(r) && j < i))) ? 1 : 0; });
-  return { first, reaches, joins: mods.map((m, i) => (!isSrc(m) ? m.kind : m.as === 'input' ? 'input'
-    : m.blend || (i === first ? 'over' : 'add'))) };
-}
-
 /** Only the fields a saved look keeps (SPEC "Looks"). */
 export function cleanLayer(l: Partial<Layer>): Layer {
   return {
@@ -187,35 +142,4 @@ export function normaliseLayers(layers: unknown, rig: Rig | null) {
     c.groups ??= c.tags ? [] : [rootId(rig)];      // none given: the whole rig; [] stays: nothing
     return c;
   });
-}
-
-export type GroupIndex = ReturnType<typeof buildGroupIndex>;
-/** Each group's LEDs (the core's membership rule) as masks, its tree and its ancestors. */
-export function buildGroupIndex(rig: Rig) {
-  const scene = prepareScene(rig), byId = scene.groupById;
-  const masks = new Map<string, Uint8Array>(), counts = new Map<string, number>();
-  const children = new Map<string | null, RigGroup[]>();
-  for (const g of scene.groups) {
-    const idx = pixelsForGroups(scene, [g.id]), mask = new Uint8Array(scene.count);
-    for (const k of idx) mask[k] = 1;
-    masks.set(g.id, mask);
-    counts.set(g.id, idx.length);
-    const p = g.parent ?? null;
-    children.set(p, [...(children.get(p) || []), g]);
-  }
-  return {
-    masks, counts, children, byId, root: scene.root?.id ?? '',
-    /** Where a layer plays (its groups, else its tags; neither: the whole rig) as a mask, with `also`'s groups lit. */
-    layerMask(groups?: readonly string[], tags?: readonly string[], ...also: (string | null)[]) {
-      const mask = new Uint8Array(scene.count);
-      for (const k of pixelsForGroups(scene, groups, tags)) mask[k] = 1;
-      for (const id of also) if (id) masks.get(id)?.forEach((on, k) => { if (on) mask[k] = 1; });
-      return mask;
-    },
-    ancestors(id: string) {
-      const out: string[] = [];
-      for (let g = byId.get(id); g?.parent; g = byId.get(g.parent)) out.push(g.parent);
-      return out;
-    },
-  };
 }
