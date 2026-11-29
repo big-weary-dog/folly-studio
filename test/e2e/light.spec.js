@@ -18,7 +18,7 @@ for (const [name, device] of Object.entries(SIZES)) {
       await signupIn(request, studio.origin, `member-${name}`);
       const writes = [];
       page.on('request', (r) => { if (r.method() === 'PUT') writes.push(r.url()); });
-      for (const tab of ['light', 'baking']) {
+      for (const [tab, api, data] of [['light', 'light', { gamma: 1 }], ['stats', 'baking', { mode: 'off' }]]) {
         await page.goto(`${studio.origin}/admin/${tab}`);
         await expect(page.getByRole('heading', { name: 'Admin access required' })).toBeVisible();
         await expect(page.getByText('You need an admin account to view or change these settings.')).toBeVisible();
@@ -27,10 +27,10 @@ for (const [name, device] of Object.entries(SIZES)) {
         await page.screenshot({ fullPage: true, path: process.env.ADMIN_SHOTS
           ? path.join(process.env.ADMIN_SHOTS, `${device.viewport.width}-${tab}-member.png`)
           : info.outputPath(`${tab}-member.png`) });
-        expect((await request.put(`${studio.origin}/api/admin/${tab}`, {
-          data: tab === 'light' ? { gamma: 1 } : { mode: 'off' },
-        })).status()).toBe(403);
+        expect((await request.put(`${studio.origin}/api/admin/${api}`, { data })).status()).toBe(403);
       }
+      await page.goto(`${studio.origin}/admin/baking`);   // gone: it leads home, as any unknown page does
+      await expect(page.getByRole('heading', { name: 'Gallery' })).toBeVisible();
       expect(writes).toEqual([]);
     });
 
@@ -41,10 +41,10 @@ for (const [name, device] of Object.entries(SIZES)) {
       await signupIn(page.request, studio.origin, `light-${name}`);
       await page.goto(`${studio.origin}/admin/light`);
       if (name === 'phone') {
-        await expect(page.getByText('Light calibration and file tools are available on a laptop.')).toBeVisible();
+        await expect(page.getByText('Open Light on a laptop.')).toBeVisible();
         await expect(page.getByRole('spinbutton')).toHaveCount(0);
         await expect(page.getByRole('button', { name: 'Download light.json' })).toHaveCount(0);
-        await page.getByRole('combobox', { name: 'Admin page' }).selectOption('baking');
+        await page.getByRole('combobox', { name: 'Admin page' }).selectOption('stats');
         await expect(page.getByRole('group', { name: 'Baking', exact: true })).toBeVisible();
         expect(errors).toEqual([]);
         return;
@@ -74,7 +74,7 @@ for (const [name, device] of Object.entries(SIZES)) {
       await expect(response).toHaveValue(/^2\.00/);
       await expect(gamma).toHaveValue(/^1\.00/);
       await expect(page.getByRole('button', { name: 'Download light.json' })).toBeDisabled();
-      await page.locator('.admin-tabs').getByRole('link', { name: 'Baking' }).click();
+      await page.locator('.admin-tabs').getByRole('link', { name: 'People' }).click();
       const leave = page.getByRole('dialog', { name: 'Unsaved changes' });
       await expect(leave).toBeVisible();
       await leave.getByRole('button', { name: 'Cancel' }).click();

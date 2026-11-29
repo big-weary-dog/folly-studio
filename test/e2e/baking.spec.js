@@ -1,5 +1,5 @@
 // npm run smoke, too: where bakes run (spec/frames "Where bakes run"), on a real render box. An admin sees on Admin →
-// Baking that it runs and throttles baking; with baking off, Check & bake (1366) says an admin turned it off.
+// Stats that it runs and throttles baking; with baking off, Check & bake (1366) says an admin turned it off.
 // Screenshots land in BAKING_SHOTS when set, else the test's output folder.
 import path from 'node:path';
 
@@ -24,13 +24,8 @@ for (const width of [390, 1366]) {
       duration: 2, layers: [{ id: 'l1', title: 'Sea', groups: ['cathedral'],
         modules: [{ id: 'm1', kind: 'source', ref: 'colour-wash' }] }] } })).json();
 
-    await page.goto(`${studio.origin}/admin/baking`);
-    const runs = page.getByText('The render box runs on this server.');
-    if (width < 900) {
-      await expect(runs).toBeHidden();
-      await page.getByText('Baking details', { exact: true }).click();
-    }
-    await expect(runs).toBeVisible();
+    await page.goto(`${studio.origin}/admin/stats`);
+    await expect(page.getByText('The render box runs on this server.')).toBeVisible();
     await page.getByRole('button', { name: 'Throttled' }).click();
     await expect(page.getByText('Baking is throttled.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Throttled' })).toHaveAttribute('aria-pressed', 'true');

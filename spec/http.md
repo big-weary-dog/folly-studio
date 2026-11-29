@@ -157,7 +157,8 @@ no email, so a forgotten password cannot be reset or recovered: Account and sign
 
 - **Changing the password** takes the current one and a new one (sign-up's rules). It ends the account's other
   sessions; this one stays.
-- **Deleting the account** takes its password and a confirm saying how many looks go, and how many are shared. It
+- **Deleting the account** takes its password, beside a note saying how many looks go, and how many are shared;
+  Delete waits until they are counted, and there is no second confirm. It
   deletes the account, its sessions, and every look it owns: shared ones leave the gallery too, with
   their frames and previews. A copy someone else saved of one is theirs and stays. The browser is signed out, on
   sign-in. The username is free again.
@@ -197,10 +198,10 @@ Anyone with an account may **Report this look** on a card someone else shared: a
 
 Phone Admin keeps quick operator tasks; see [spec/studio "Phones"](studio.md#phones).
 
-Admins' header has one more item, **Admin** (`/admin`, which opens its first tab, a phone's Baking), where everyone else's has none.
-Its tabs are pages of their own: Light (`/admin/light`, SPEC "Light and output"), Baking (`/admin/baking`,
-spec/frames "The bake setting"), People (`/admin/people`, People below), Reports (`/admin/reports`, SPEC "Bug
-reports") and Stats (`/admin/stats`, Stats below). Anyone else who opens one sees an explanation that Admin pages require an admin
+Admins' header has one more item, **Admin** (`/admin`, which opens its first tab, a phone's Stats), where everyone else's has none.
+Its tabs are pages of their own: Light (`/admin/light`, SPEC "Light and output"), People (`/admin/people`, People
+below), Reports (`/admin/reports`, SPEC "Bug reports") and Stats (`/admin/stats`, Stats below). Light and Reports
+are a laptop's: on a phone they say so. Anyone else who opens one sees an explanation that Admin pages require an admin
 account, without the page's controls.
 The browser uses the same admin permission as the server; admin API calls remain refused (403).
 Leaving a Light draft asks before discarding it, including switching Admin tabs.
@@ -245,6 +246,8 @@ The page has no controls; a signed-out visitor gets a link back to sign in.
 
 ### Stats
 
+Stats' "The server" panel holds the bake setting (On, Throttled, Off; spec/frames "The bake setting"), saved as it
+is picked, and whether the render box runs here.
 The server counts in memory, from its start (a restart starts again; nothing is written), and Stats shows the counts:
 the server's uptime, memory (RSS and heap) and 1-minute load; bakes finished in the last 24
 hours, failed, and waiting now; each day's counts (the server's local days, the last 7 with requests); and the 10

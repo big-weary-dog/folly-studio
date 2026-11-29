@@ -2,23 +2,22 @@
 // an admin changes another's role, disables or enables it, or deletes it after a confirm; their own row only shows.
 import '../../../css/people.css';
 
-import { useEffect, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 
 import { ROLES, type Role } from '../../../../shared/policy.ts';
 import type { Account } from '../../../../shared/schemas/api.ts';
 import { api } from '../../api.ts';
+import { deleteAccountQuestion } from '../account/delete.ts';
 import { confirmDialog, cx, Pending, timeAgo, toast } from '../kit.tsx';
-import { setTitle, user } from '../session.ts';
+import { useAction, useLoad } from '../kit/load.ts';
+import { user } from '../session.ts';
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 const ROLE_NAMES: Record<Role, string> = { member: 'Member', curator: 'Curator', admin: 'Admin' };
 
 export function PeoplePage() {
-  const [list, setList] = useState<Account[] | null>(null), [error, setError] = useState(''), [q, setQ] = useState('');
-  useEffect(() => {
-    setTitle('People');
-    api.accounts().then((r) => setList(r.accounts), (err) => setError((err as Error).message));
-  }, []);
+  const { data: list, error, set: setList } = useLoad(() => api.accounts().then((r) => r.accounts));
+  const [q, setQ] = useState('');
   const put = (next: Account) => setList((l) => l && l.map((a) => (a.id === next.id ? next : a)));
   const drop = (id: string) => setList((l) => l && l.filter((a) => a.id !== id));
   const shown = list?.filter((a) => a.username.toLowerCase().includes(q.trim().toLowerCase()));
@@ -35,17 +34,11 @@ export function PeoplePage() {
 }
 
 function Person({ a, put, drop }: { a: Account, put: (a: Account) => void, drop: (id: string) => void }) {
-  const [busy, setBusy] = useState(false), mine = a.id === user.value?.id;
-  const run = async (work: () => Promise<unknown>) => {
-    setBusy(true);
-    try { await work(); } catch (err) { toast((err as Error).message, { kind: 'error' }); } finally { setBusy(false); }
-  };
+  const { busy, run } = useAction(), mine = a.id === user.value?.id;
   const change = (body: { role?: Role, disabled?: boolean }) => run(async () =>
     put((await api.changeAccount(a.id, body)).account));
   const remove = () => run(async () => {
-    const looks = a.looks ? ` and ${a.looks === 1 ? 'its look' : `its ${a.looks} looks`}${a.shared
-      ? ` (${a.shared} shared in the gallery)` : ''}` : '';
-    if (!await confirmDialog(`Delete the account ${a.username}${looks}? This cannot be undone.`,
+    if (!await confirmDialog(deleteAccountQuestion(a.username, { all: a.looks, shared: a.shared }),
       { title: 'Delete account', ok: 'Delete account', danger: true })) return;
     await api.removeAccount(a.id);
     drop(a.id);

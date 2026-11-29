@@ -16,13 +16,13 @@ for (const width of [1366, 390, 360]) {
       const cookie = await signup(studio.origin, `pages-admin-${width}`);
       await signIn(page.context(), studio.origin, cookie);
       await page.goto(`${studio.origin}/admin`);
-      await expect(page).toHaveURL(width < 900 ? /\/admin\/baking$/ : /\/admin\/light$/);
+      await expect(page).toHaveURL(width < 900 ? /\/admin\/stats$/ : /\/admin\/light$/);
       if (width < 900) {
         const picker = page.getByRole('combobox', { name: 'Admin page' });
-        await expect(picker.getByRole('option')).toHaveText(['Baking', 'People', 'Stats']);
+        await expect(picker.getByRole('option')).toHaveText(['People', 'Stats']);
         await page.goto(`${studio.origin}/admin/reports`);
-        await expect(page.getByRole('button', { name: 'Report a problem', exact: true })).toBeVisible();
-        await expect(page.locator('.report-list')).toHaveCount(0);
+        await expect(page.getByText('Open Reports on a laptop.')).toBeVisible();
+        await expect(page.locator('.reports-page')).toBeHidden();
         return;
       }
       const gamma = page.getByRole('spinbutton', { name: 'Output gamma' });
@@ -30,7 +30,7 @@ for (const width of [1366, 390, 360]) {
       await gamma.press('Enter');
       await expect(page.getByRole('button', { name: 'Download light.json' })).toBeDisabled();
       await shot(page, 'light-draft');
-      await page.locator('.admin-tabs a[data-tab=baking]').click();
+      await page.locator('.admin-tabs').getByRole('link', { name: 'People' }).click();
       const leave = page.getByRole('dialog', { name: 'Unsaved changes' });
       await expect(leave).toBeVisible();
       await leave.getByRole('button', { name: 'Cancel' }).click();
