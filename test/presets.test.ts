@@ -2,11 +2,10 @@
 // library (one that names a module the library lacks is dropped), made into the Studio's layers (fresh ids, inputs
 // followed, the globals they need merged), rendering cleanly on the Folly and the mini rig, played equal to sought.
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import os from 'node:os';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { describe, onTestFinished, test } from 'vitest';
+import { describe, test } from 'vitest';
 
 import { compileLayer, prepareLayer, prepareLook, prepareScene, renderFrame } from '../core/pattern-core.ts';
 import { compileModule } from '../core/compile.ts';
@@ -16,6 +15,7 @@ import { createLoaders } from '../src/static.ts';
 import { folly, mini } from './fixtures/rigs.js';
 import { quiet } from './fixtures/quiet.js';
 import { libraryIndex, withCode } from './fixtures/patterns.js';
+import { tmpDir } from './fixtures/tmp.js';
 
 const index = libraryIndex() as { name: string,
   kind: string }[];
@@ -49,8 +49,7 @@ test('the library\'s presets parse, name its modules, and the loader drops one t
       if (typeof v === 'number' && d?.type === 'number') assert.ok(v >= d.min && v <= d.max, `${p.name}: ${k} ${v}`);
     }
   }
-  const dir = mkdtempSync(path.join(os.tmpdir(), 'presets-')), lib = path.join(dir, 'patterns');
-  onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+  const dir = tmpDir('presets'), lib = path.join(dir, 'patterns');
   mkdirSync(lib);
   writeFileSync(path.join(lib, 'one.js'), 'function pixel() { return 1; }\n');
   const raw = index.find((e) => e.kind === 'preset');

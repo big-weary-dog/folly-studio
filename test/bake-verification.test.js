@@ -1,7 +1,6 @@
 // Trusted bake verification: fresh renders, reuse and restore share the same current checks.
 import assert from 'node:assert/strict';
 import { promises as fs } from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 
 import { afterEach, test, vi } from 'vitest';
@@ -13,6 +12,7 @@ import { checkFrames, cleanBoxStats, failedBake } from '../src/box-output.ts';
 import { lineRig } from './fixtures/rigs.js';
 import { stubBox } from './fixtures/box.js';
 import { quiet } from './fixtures/quiet.js';
+import { tmpDir } from './fixtures/tmp.js';
 
 const rig = lineRig(10), seconds = 3;
 const flash = { check: true, perSecond: 3, delta: 0.5, area: 0.25 };
@@ -22,15 +22,12 @@ function bytes({ frames = 120, stepMs = 25, ranges = ledRanges(rig), strobe = fa
   for (let f = 0; f < frames; f++) data.fill(strobe && Math.floor(f / 2) % 2 ? 26 : 179, f * cc, (f + 1) * cc);
   return writeFseq({ frames, stepMs, ranges, data, uniqueId: 0 });
 }
-const folders = [];
-afterEach(async () => {
+afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
-  await Promise.all(folders.splice(0).map((p) => fs.rm(p, { recursive: true, force: true })));
 });
 async function fixture({ render = async () => ({ bytes: bytes() }), light = () => LIGHT } = {}) {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'verify-bake-'));
-  folders.push(dir);
+  const dir = tmpDir('verify-bake');
   const rigFile = path.join(dir, 'rig.json');
   await fs.writeFile(rigFile, JSON.stringify(rig));
   const records = new Map([['a', look()]]);

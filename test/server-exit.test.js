@@ -2,16 +2,15 @@
 // (docs/HOSTING.md "Monitoring"). A preload throws once the server listens.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { afterAll, test } from 'vitest';
+import { test } from 'vitest';
+import { tmpDir } from './fixtures/tmp.js';
 
 const SERVER = fileURLToPath(new URL('../server.ts', import.meta.url));
-const tmp = mkdtempSync(path.join(tmpdir(), 'studio-exit-'));
-afterAll(() => rmSync(tmp, { recursive: true, force: true }));
+const tmp = tmpDir('studio-exit');
 
 test('an uncaught exception exits 1 after saving and closing', () => {
   const preload = path.join(tmp, 'boom.mjs');

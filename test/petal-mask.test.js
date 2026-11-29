@@ -5,9 +5,9 @@ import assert from 'node:assert/strict';
 
 import { describe, test } from 'vitest';
 
-import { compileLayer, prepareLayer, prepareScene, renderFrame } from '../core/pattern-core.ts';
+import { prepareScene, renderFrame } from '../core/pattern-core.ts';
 import { pickText, readPicks } from '../public/js/ui/params/bindings.ts';
-import { at, COG, layerOf, layerOn } from './fixtures/layers.js';
+import { at, COG, layerOf, layerOn, prepared } from './fixtures/layers.js';
 import { cog, folly } from './fixtures/rigs.js';
 import { libraryCode } from './fixtures/patterns.js';
 
@@ -64,7 +64,7 @@ describe('cells', () => {
         const layer = { id: 'l', groups: [rose.id], modules: [
           { id: 'a', kind: 'source', code: 'function pixel() { return 1; }', params: {} },
           { id: 'b', kind: 'filter', ref: 'petal-mask', code, params: { petals: '1-16', cells: `${k + 1}` } }] };
-        const L = prepareLayer(scene, layer, compileLayer(layer));
+        const L = prepared(scene, layer);
         assert.deepEqual(renderFrame(scene, [L], 0).errors, []);
         const lit = L.idx.filter((_, j) => L.buf[4 * j + 3] === 1);
         assert.equal(lit.length, 16, `cell ${k + 1}: one LED a petal`);

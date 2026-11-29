@@ -1,9 +1,6 @@
 // Who may do what (shared/policy.ts), and the routes that need a role: every /admin route declares one, or the
 // server does not start (http.ts's adminsDeclared); a member is refused each, and no session is asked to log in.
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
 
 import { afterAll, beforeAll, describe, test, vi } from 'vitest';
 
@@ -12,6 +9,7 @@ import { adminsDeclared } from '../src/http.ts';
 import * as http from '../src/http.ts';
 import { signup } from './fixtures/app.js';
 import { startApp, useFixture } from './fixtures/server.js';
+import { tmpDir } from './fixtures/tmp.js';
 
 useFixture();
 
@@ -62,12 +60,7 @@ describe('routes that need a role', () => {
   });
 
   let app, member, admin, curator;
-  const registered = [], dirs = [];
-  const dir = () => {
-    const d = mkdtempSync(path.join(tmpdir(), 'permissions-'));
-    dirs.push(d);
-    return d;
-  };
+  const registered = [], data = tmpDir('permissions');
   beforeAll(async () => {
     const check = http.adminsDeclared;
     const spy = vi.spyOn(http, 'adminsDeclared').mockImplementation((route) => {
@@ -77,13 +70,12 @@ describe('routes that need a role', () => {
       }
     });
     try {
-      app = await startApp({ admins: 'ada', curators: 'cat', dataDir: dir() });
+      app = await startApp({ admins: 'ada', curators: 'cat', dataDir: data });
     } finally { spy.mockRestore(); }
     [admin, member, curator] = [await signup(app, 'ada'), await signup(app, 'bob'), await signup(app, 'cat')];
   });
   afterAll(async () => {
     await app?.close();
-    for (const d of dirs) rmSync(d, { recursive: true, force: true });
   });
 
   const expected = {

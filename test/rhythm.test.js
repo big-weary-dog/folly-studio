@@ -6,12 +6,12 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'vitest';
 
 import {
-  compileLayer, FlashWatch, normalizeParams, pixelsForGroups, prepareLayer, prepareLook, prepareScene, renderFrame,
-  resolveParams,
+  FlashWatch, normalizeParams, pixelsForGroups, prepareLook, prepareScene, renderFrame, resolveParams,
 } from '../core/pattern-core.ts';
 import { normaliseParam } from '../public/js/ui/params/bindings.ts';
 import { cog, mini } from './fixtures/rigs.js';
 import { libraryCode as lib } from './fixtures/patterns.js';
+import { prepared } from './fixtures/layers.js';
 
 const CODE = lib('rhythm');
 const WHITE = { id: 'w', kind: 'source', code: 'function pixel() { return [1, 1, 1]; }' };
@@ -21,7 +21,7 @@ const near = (a, b, what) => assert.ok(Math.abs(a - b) < 1e-6, `${what}: ${a} â‰
 /** White through rhythm with `params` on all of mini at 120 bpm: t â†’ the red of LED k. */
 function play(params, bpm = 120) {
   const layer = { id: 'l', groups: ['all'], modules: [WHITE, { id: 'r', kind: 'filter', code: CODE, params }] };
-  const L = prepareLayer(scene, layer, compileLayer(layer)), look = prepareLook({ bpm });
+  const L = prepared(scene, layer), look = prepareLook({ bpm });
   return (t, k = 0) => {
     const { rgb, errors } = renderFrame(scene, [L], t, null, look);
     assert.deepEqual(errors, []);
@@ -87,7 +87,7 @@ describe('rhythm', () => {
     const layer = { id: 'l', groups: ['cathedral'], modules: [{ id: 'b', kind: 'source', code: lib('bars') },
       { id: 'r', kind: 'filter', code: CODE, params: { tag: 'tower arch rose', decay: 0.2,
         pattern: 'X.......X.X..... ....X.......X... x.x.x.x.x.x.x.x.' } }] };
-    const L = prepareLayer(cogScene, layer, compileLayer(layer)), look = prepareLook({ bpm: 120 });
+    const L = prepared(cogScene, layer), look = prepareLook({ bpm: 120 });
     const watch = new FlashWatch(cogScene, null, { record: true }), lum = new Float32Array(N);
     for (let f = 0; f < 160; f++) {
       const { rgb } = renderFrame(cogScene, [L], f / 40, null, look);

@@ -1,12 +1,12 @@
 // SPEC "HTTP API" lists every route the server has, and the server has every route it lists: the route table in
 // spec/http.md against the routes createServer registers (each path's 405 answer and Fastify's HEAD aside).
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
+import { readFileSync } from 'node:fs';
 
 import type { FastifyServerOptions } from 'fastify';
-import { afterAll, test, vi } from 'vitest';
+import { test, vi } from 'vitest';
+
+import { tmpDir } from './fixtures/tmp.js';
 
 const registered: string[] = [];
 vi.mock('fastify', async (original) => {
@@ -29,8 +29,7 @@ const table = spec.slice(spec.indexOf('## HTTP API'), spec.indexOf('\n## ', spec
 const listed = [...table.matchAll(/^(GET|POST|PUT|DELETE|PATCH) +(\/api\/[^\s?[]+)/gm)]
   .map(([, method, url]) => shape(`${method} ${url}`));
 
-const data = mkdtempSync(path.join(os.tmpdir(), 'spec-routes-'));
-afterAll(() => rmSync(data, { recursive: true, force: true }));
+const data = tmpDir('spec-routes');
 
 test('the routes SPEC "HTTP API" lists are the routes the server has', async () => {
   const app = await serve({ dataDir: data });

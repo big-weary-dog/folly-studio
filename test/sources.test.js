@@ -1,4 +1,5 @@
-// The effects audit's small fixes on City of Gods: what each source's params now promise.
+// What the library's sources promise on City of Gods: clouds' cover, chase's bounce, sparkle's glints and its
+// saved params, fire's embers, and lightning's bolts.
 import assert from 'node:assert/strict';
 
 import { describe, test } from 'vitest';
@@ -79,5 +80,26 @@ describe('fire', () => {
     const share = (embers) => [1, 2, 3].reduce((s, t) => s + litShare(at(layerOf(['fire', { embers }]), t), 0.1), 0);
     const none = share(0), full = share(1);
     assert.ok(full - none > 0.06, `embers 0: ${none / 3}, 1: ${full / 3}`);
+  });
+});
+
+describe('lightning', () => {
+  // Frames lit over 8 s at 40 fps: how much of the rig each lights, and how long each strike lasts.
+  function strikes(speed) {
+    const L = layerOf(['lightning', { speed }]), shares = [];
+    for (let f = 0; f < 320; f++) shares.push(litShare(at(L, f / 40), 0.2));
+    let longest = 0, run = 0;
+    for (const s of shares) { run = s > 0 ? run + 1 : 0; longest = Math.max(longest, run); }
+    return { most: Math.max(...shares), seconds: longest / 40 };
+  }
+
+  test('a bolt, not a flood: no strike lights more than a quarter of the rig', () => {
+    const { most } = strikes(0.4);
+    assert.ok(most > 0 && most < 0.25, `most lit ${most}`);
+  });
+
+  test('a strike fades in its own time, whatever the speed', () => {
+    const slow = strikes(0.1).seconds, fast = strikes(0.8).seconds;
+    assert.ok(slow > 0.3 && slow < 1.6 && Math.abs(slow - fast) < 0.5, `slow ${slow} s, fast ${fast} s`);
   });
 });

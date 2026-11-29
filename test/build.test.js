@@ -3,9 +3,7 @@
 // runs (its CSP loads nothing) and renders, and the gzipped budgets hold. Also the JSON API on the wire.
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
-import { mkdtemp, rm } from 'node:fs/promises';
 import http from 'node:http';
-import { tmpdir } from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
 import zlib from 'node:zlib';
@@ -17,11 +15,13 @@ import { builtApp, removeBuiltApp } from './fixtures/build.js';
 import { serve, signup } from './fixtures/app.js';
 import { libraryCode } from './fixtures/patterns.js';
 import { oneSource } from './fixtures/layers.js';
+import { tmpDir } from './fixtures/tmp.js';
 
 const KB = 1024;
 const BUDGET = { total: 350 * KB, login: 40 * KB }; // CONTRIBUTING "Performance budgets"
 const LOGIN_VIEW = 'js/ui/account/auth.tsx';                  // the shell imports it at once for a signed-out visitor
-let dist, manifest, dir, app, base;
+const dir = tmpDir('studio-build');
+let dist, manifest, app, base;
 
 /** GET with raw headers back and the body decoded. */
 function get(p, headers = {}) {
@@ -44,13 +44,11 @@ const kb = (n) => `${(n / KB).toFixed(1)} KB`;
 beforeAll(async () => {
   dist = await builtApp();
   manifest = JSON.parse(readFileSync(path.join(dist, '.vite/manifest.json'), 'utf8'));
-  dir = await mkdtemp(path.join(tmpdir(), 'studio-build-'));
   app = await serve({ dataDir: dir, distDir: dist, admins: 'wire' });
   base = app.base;
 });
 afterAll(async () => {
   await app.close();
-  await rm(dir, { recursive: true, force: true });
   await removeBuiltApp();
 });
 

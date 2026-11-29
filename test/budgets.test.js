@@ -2,25 +2,22 @@
 // and allowlist in .oxlintrc.jsonc, each firing where it should and nowhere else.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { afterAll, test } from 'vitest';
+import { test } from 'vitest';
 
 import { check, checkBudget } from '../tools/budgets.ts';
+import { tmpDir } from './fixtures/tmp.js';
 
 const STUDIO = fileURLToPath(new URL('..', import.meta.url));
 const OFF = `// ${'oxlint'}-disable-next-line`; // spelled apart, so budgets.ts does not read this file's own as one
 const json70k = `${JSON.stringify({ pad: 'x'.repeat(70 * 1024) })}\n`;
-const roots = [];
-afterAll(() => roots.forEach((dir) => rmSync(dir, { recursive: true, force: true })));
 
 /** A git work tree (budgets.ts lists files with git) holding these files. */
 function tree(files) {
-  const root = mkdtempSync(path.join(tmpdir(), 'studio-lint-'));
-  roots.push(root);
+  const root = tmpDir('studio-lint');
   execFileSync('git', ['init', '-q'], { cwd: root });
   for (const [rel, body] of Object.entries(files)) {
     mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });

@@ -3,16 +3,15 @@
 // save while saves overlap.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 
-import { afterAll, test } from 'vitest';
+import { test } from 'vitest';
 
 import { writeFileAtomic } from '../src/atomic-file.ts';
 import { settingsFile } from '../src/settings-file.ts';
+import { tmpDir } from './fixtures/tmp.js';
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-settings-'));
-afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));
+const tmp = tmpDir('studio-settings');
 
 test('overlapping writes land whole, the last one last, with no temporary left', async () => {
   const file = path.join(tmp, 'deep', 'users.json');

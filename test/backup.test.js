@@ -4,20 +4,19 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
 
-import { afterAll, test } from 'vitest';
+import { test } from 'vitest';
 
 import { createStore } from '../src/store.ts';
 import { backup, prune, snapshot } from '../tools/backup.ts';
+import { tmpDir } from './fixtures/tmp.js';
 
 const SCRIPT = fileURLToPath(new URL('../deploy/backup.sh', import.meta.url));
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-backup-'));
-afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));
+const tmp = tmpDir('studio-backup');
 
 /** A .tar.gz's regular files: { name: Buffer }. */
 function untar(file) {

@@ -4,16 +4,17 @@ import assert from 'node:assert/strict';
 
 import { test } from 'vitest';
 
-import { compileLayer, prepareLayer, prepareScene, renderFrame } from '../core/pattern-core.ts';
+import { prepareScene, renderFrame } from '../core/pattern-core.ts';
 import { lineRig } from './fixtures/rigs.js';
 import { libraryCode as lib } from './fixtures/patterns.js';
+import { prepared } from './fixtures/layers.js';
 
 const scene = prepareScene(lineRig(4));
 const src = (code) => ({ id: 's', kind: 'source', code: `function pixel(p, t) { ${code} }` });
 const filter = (name, params = {}) => ({ id: name, kind: 'filter', code: lib(name), params });
 /** The layer's rgba at LED 0 after playing frames at fps up to t. */
 function play(modules, t, fps = 40) {
-  const layer = { id: 'l', modules }, L = prepareLayer(scene, layer, compileLayer(layer));
+  const layer = { id: 'l', modules }, L = prepared(scene, layer);
   for (let f = 0; f <= Math.round(t * fps); f++) assert.deepEqual(renderFrame(scene, [L], f / fps).errors, []);
   return Array.from(L.buf.subarray(0, 4));
 }

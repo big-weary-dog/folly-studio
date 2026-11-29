@@ -4,11 +4,10 @@ import assert from 'node:assert/strict';
 
 import { describe, test } from 'vitest';
 
-import { compileLayer, prepareLayer, prepareScene, renderFrame, tagMask } from '../core/pattern-core.ts';
+import { prepareScene, renderFrame, tagMask } from '../core/pattern-core.ts';
 import { cog, folly } from './fixtures/rigs.js';
-import { libraryCode as lib } from './fixtures/patterns.js';
+import { mod, prepared } from './fixtures/layers.js';
 
-const mod = (name, kind, params = {}) => ({ id: name, kind, code: lib(name), params });
 // Each LED's sector, ring and index as its colour, so the output names the LED a warp read.
 const PROBE = { id: 'probe', kind: 'source',
   code: 'function pixel(p) { return [(p.sector + 1) / 17, p.ring / 8, (p.k + 1) / 10000]; }' };
@@ -35,7 +34,7 @@ for (const [rigName, rig] of Object.entries({ cog, folly })) {
   const rose = [...mask.keys()].filter((k) => mask[k]);
   const render = (modules, t = 1) => {
     const layer = { id: 'l', modules };
-    const { rgb, errors } = renderFrame(scene, [prepareLayer(scene, layer, compileLayer(layer))], t);
+    const { rgb, errors } = renderFrame(scene, [prepared(scene, layer)], t);
     assert.deepEqual(errors, []);
     return rgb.slice();
   };

@@ -5,11 +5,10 @@ import assert from 'node:assert/strict';
 
 import { describe, test } from 'vitest';
 
-import {
-  compileLayer, layerEnvelope, prepareLayer, prepareLook, prepareScene, renderFrame,
-} from '../core/pattern-core.ts';
+import { layerEnvelope, prepareLook, prepareScene, renderFrame } from '../core/pattern-core.ts';
 import { renderFields } from '../src/bake.ts';
 import { mini } from './fixtures/rigs.js';
+import { prepared } from './fixtures/layers.js';
 
 const scene = prepareScene(mini);
 // The first LED says the clock, the speed and the tempo, each scaled into 0..1.
@@ -17,7 +16,7 @@ const CLOCK = `const params = { speed: { value: 0.5, min: -4, max: 4 } };
 function pixel(p, t, P, G) { return [0.5 + clock('speed') / 64, P.speed / 8 + 0.5, G.bpm / 1000]; }`;
 const layerOf = (params, extra = {}) => {
   const layer = { id: 'l', modules: [{ id: 'm', code: CLOCK, params }], ...extra };
-  return prepareLayer(scene, layer, compileLayer(layer));
+  return prepared(scene, layer);
 };
 /** What the first LED says at show time t, its layer's clip envelope undone. */
 const out = new Float32Array(scene.count * 3);

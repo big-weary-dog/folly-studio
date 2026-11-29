@@ -2,18 +2,17 @@
 // TypeScript modules work as well: their types are stripped as Node strips them.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
-import { afterAll, test } from 'vitest';
+import { test } from 'vitest';
 
 import { bundle } from '../src/core-script.ts';
+import { tmpDir } from './fixtures/tmp.js';
 
 const CORE = fileURLToPath(new URL('../core/pattern-core.ts', import.meta.url));
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-core-script-'));
-afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));
+const tmp = tmpDir('studio-core-script');
 const write = (rel, text) => {
   fs.mkdirSync(path.dirname(path.join(tmp, rel)), { recursive: true });
   fs.writeFileSync(path.join(tmp, rel), text);

@@ -1,17 +1,16 @@
 // src/store-lock.ts: one store per data folder; a lock left by a stopped server is taken over.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 
-import { afterAll, test } from 'vitest';
+import { test } from 'vitest';
 
 import { createStore } from '../src/store.ts';
 import { DataLockedError, LOCK_FILE, lockDataDir } from '../src/store-lock.ts';
 import { quiet } from './fixtures/quiet.js';
+import { tmpDir } from './fixtures/tmp.js';
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-lock-'));
-afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));
+const tmp = tmpDir('studio-lock');
 
 test('a second store on the same folder refuses, naming it; after close() it opens', async () => {
   const dir = path.join(tmp, 'two');
