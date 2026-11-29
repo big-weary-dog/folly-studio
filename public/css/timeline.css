@@ -107,8 +107,6 @@ g:hover > .tl-auto-val { display: inline; }
 .tl-label { cursor: pointer; }
 .tl-tools input.tl-num { width: 62px; min-height: var(--hit, 26px); height: var(--hit, 26px); padding: 1px 6px;
   font-size: 12.5px; }
-.tl-tools select.tl-snap { min-height: var(--hit, 26px); height: var(--hit, 26px); padding: 1px 26px 1px 6px;
-  font-size: 12.5px; }
 .tl-zoom { display: inline-flex; gap: 2px; }
 .tl-btn { min-width: 26px; height: var(--hit, 26px); padding: 0 7px; font-size: 12.5px; color: var(--text-2);
   cursor: pointer; background: var(--night-3); border: var(--came-s) solid var(--lead); box-shadow: var(--bevel); }
@@ -118,7 +116,6 @@ g:hover > .tl-auto-val { display: inline; }
 .tl-clip-name { max-width: 170px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; }
 .tl-clip-name, .tl-btn { white-space: nowrap; }
 .tl-del { color: #ffb3c3; }
-.dock-tools .tl-inspector.none { display: none; }
 /* In the dock, a selected clip's numbers take the place of the other tools. */
 .dock-tools .tl-tools.has-clip > :not(.tl-inspector) { display: none; }
 /* The dock's head is narrow: labels go first, then the import button's words. */

@@ -8,7 +8,7 @@ import {
   BLEND_MODES, cleanLayer, isPreset, type Layer, layerFromPattern, makeLayer, presetLayers, withPresetGlobals,
 } from '../studio/model.ts';
 import type { Preview } from '../studio/preview.ts';
-import { SideExpand, SideFold } from '../studio/side-panels.tsx';
+import { SideFold } from '../studio/side-panels.tsx';
 import type { Entry } from '../shelf/shelf.tsx';
 import { STATE_TEXT } from '../studio/layer-status.ts';
 import type { Studio } from '../studio/store.ts';
@@ -97,7 +97,7 @@ export function LayersPane({ st, pv }: Props) {
           <button type="button" class="btn small primary" title="Add a layer from the library" onClick={add}
             data-tour="layers-add">
             + Add</button>
-        </div><SideExpand st={st} panel="layers" /></div>
+        </div></div>
       <div class="pane-body">
         <ol class="layer-list" aria-label="Layers, top first" ref={listRef}>
           {layers.map((x, k) => <LayerRow key={x.id} l={x} index={k} st={st} grip={order.grip(n - 1 - k)}

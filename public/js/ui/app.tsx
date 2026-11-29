@@ -11,7 +11,7 @@ import type { User } from '../../../shared/schemas/api.ts';
 import { confirmDialog, cx, toast, Toasts } from './kit.tsx';
 import { ADMIN } from './admin/pages.ts';
 import { canReport, fileBugReport } from './bug-report/bug-report.tsx';
-import { usePhone } from './phone/viewport.ts';
+import { phoneQuery, usePhone } from './phone/viewport.ts';
 import { Rose } from './rose.tsx';
 import { openTour, startOnce } from './tour/view.ts';
 import { advanced, HOME, here, leaveGuard, navigate, router, setAdvanced, setTitle, signedIn, user,
@@ -74,7 +74,7 @@ const current = signal<{ route: Route; props: ViewProps; View: ComponentType<Vie
 let renders = 0;
 
 async function show() {
-  const found = resolve(location.pathname, location.search, !!user.value, matchMedia('(max-width: 899px)').matches);
+  const found = resolve(location.pathname, location.search, !!user.value, phoneQuery().matches);
   if ('redirect' in found) { history.replaceState(null, '', found.redirect); return show(); }
   const { route, params } = found;
   const token = ++renders;

@@ -33,13 +33,13 @@ export function attachInput(sc: HTMLElement, tl: TimelineState) {
     const clipEl = t.closest('.tl-clip') as HTMLElement | null;
     if (!clipEl) return tl.selectClip(layer.id, null);
     const index = Number(clipEl.dataset.i);
-    tl.selectClip(layer.id, index, { focus: true });
-    const rect = clipEl.getBoundingClientRect(), handle = t.closest('.tl-fh');
+    tl.selectClip(layer.id, index, { focus: true });   // may commit a typed number to this layer: read it again
+    const now = tl.layer(layer.id) || layer, rect = clipEl.getBoundingClientRect(), handle = t.closest('.tl-fh');
     let kind: Kind = 'move';
     if (handle) kind = handle.classList.contains('tl-fh-in') ? 'in' : 'out';
     else if (e.clientX - rect.left <= EDGE_PX && rect.width > 3 * EDGE_PX) kind = 'start';
     else if (rect.right - e.clientX <= EDGE_PX) kind = 'end';
-    drag = { kind, id: layer.id, index, x0: e.clientX, clips: (layer.clips || []).slice(), moved: false };
+    drag = { kind, id: now.id, index, x0: e.clientX, clips: (now.clips || []).slice(), moved: false };
     clipEl.setPointerCapture(e.pointerId);
     e.preventDefault();          // no text selection; focus was set above
   }

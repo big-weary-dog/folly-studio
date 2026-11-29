@@ -13,8 +13,11 @@ what the Studio saves the API accepts.
   the same tree beside its list (on a phone, behind its "Plays on" button): it starts on the rig's root, the audition
   plays on the groups ticked, the view focuses them, and the layer (each of a preset's layers) is added on them;
   closing the picker forgets them.
-- **Timeline** (`ui/timeline/`): docked under the 3D view beside Look on a wide screen (drag, trim, fade, zoom,
-  snap to ¼ s or beats), unavailable on phone. Its edits (`ui/timeline/model.ts`,
+- **Timeline** (`ui/timeline/`): docked under the 3D view beside Look on a wide screen (drag, trim, fade, zoom),
+  unavailable on phone. Edits snap to beats when the look has a tempo, else to ¼ s; Alt while dragging places freely.
+  "Add a look as a clip…" sits beside + Clip: it plays another look's layers after this one's. A selected clip's
+  numbers take the head's place; with no clip selected they are hidden, and Esc or a click away from the clip closes
+  them. Its edits (`ui/timeline/model.ts`,
   pure) keep SPEC "Timeline". Under the layers, a lane per modulator (`ui/timeline/mods.tsx`): its
   value over the show (0..1 of its range, as it plays: pace, swing and lanes in), its name and what it drives in the
   lane's head, which opens it on the Look panel; the group folds to its head (kept per browser). Under those, a lane per
@@ -105,8 +108,8 @@ what the Studio saves the API accepts.
   the same panel (‹ Layers back, its name, mute, the layer menu, plays on, module selector and params).
   The light view hides
   blend, level, solo and moving up or down on the rows, the layer and module names in the settings, the
-  3D view's style buttons. More holds the 3D view's Show unlit, LEDs
-  and quality. On a phone the preview starts without
+  3D view's style buttons. More holds the 3D view's Show unlit and LEDs; the realistic view's quality is always
+  Auto (spec/rig "The 3D view"). On a phone the preview starts without
   Show unlit, the Playa view drops the scaffold lines, and Points draws at a pixel ratio of 1.
 - **Colours** (`ui/params/picks.tsx`, `ui/params/pick-model.ts`; spec/library "Palettes"): a colour param is one row like a number's: its pick in
   a field the size of a number's (`kit.tsx` Scrub), its text over the colours it plays (the field opens the pick

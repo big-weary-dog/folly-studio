@@ -13,28 +13,25 @@ import { openFrameStream } from '../../frames-stream.ts';
 import type { Venue } from '../../playa/venue.ts';
 import { Runtime } from '../../runtime.ts';
 import { isPhone, Viewer } from '../../viewer.ts';
-import { flash, user } from '../session.ts';
+import { flash } from '../session.ts';
 import { pref, toast } from '../kit.tsx';
 import type { Studio } from './store.ts';
 
 type Frames = Awaited<ReturnType<typeof openFrameStream>>;
-export const QUALITY = ['auto', 'full', 'lite', 'low'];
+export const QUALITY = ['auto', 'full', 'lite', 'low'];     // the tiers a bug report names
 const REDUCE = matchMedia('(prefers-reduced-motion: reduce)');
 const DIM = 0.15;
 const seenFlashing = new Set<string>();     // looks whose flashing someone chose to see, this session
-// "Dim fast-flashing previews": each person's choice on this browser, on unless they turned it off (even with reduced
-// motion, which otherwise keeps a flashing look dimmed).
-const dimKey = () => `studio.flashDim.${user.peek()?.id || 'anyone'}`;
 
 export function createPreview(st: Studio) {
   const msg = signal<{ text: string; error?: boolean } | null>({ text: 'Loading the rig…' });
   const views = signal<string[]>([]), view = signal<string | null>(null);
   const mode = signal<'playa' | 'points'>('points'), tier = signal<string | undefined>(undefined);
-  const quality = signal(QUALITY.includes(pref('studio.quality') || '') ? pref('studio.quality') as string : 'auto');
+  const quality = signal('auto');     // Auto, but for a bug report's replay
   const ghost = signal((pref('studio.ghost') ?? (isPhone() ? '0' : '1')) !== '0');   // phones start without
   const venue = signal(pref('studio.venue') !== '0');
   const dimmed = signal(false), stats = signal('');
-  const flashing = signal(false), dimFlashes = signal(pref(dimKey()) !== '0');
+  const flashing = signal(false);
   const bakedInfo = signal<{ seconds: number } | null>(null);
   const time = signal(0);
   const duration = computed(() => bakedInfo.value?.seconds ?? st.look.value.duration);
@@ -47,13 +44,13 @@ export function createPreview(st: Studio) {
   const disposers: (() => void)[] = [];
 
   // Every frame shown goes through show(): the view dims, with a banner, while a large area flashes over the
-  // server's limit (flash-guard.ts) or the look's bake says it does, unless the check is off on this server or the
-  // person turned dimming off. "Show it anyway" lasts the session; reduced motion keeps it dimmed.
+  // server's limit (flash-guard.ts) or the look's bake says it does, unless the check is off on this server. "Show it
+  // anyway" lasts the session; reduced motion keeps it dimmed.
   const flashKey = () => `studio.flash.${st.look.peek().id || 'new'}`;
   const remembered = () => { try { return sessionStorage.getItem(flashKey()) === '1'; } catch { return false; } };
   // Reads no signal (only peeks), so the effects below that call it follow only what they mean to.
   function setGuard(on: boolean) {
-    const dim = on && dimFlashes.peek() && (REDUCE.matches || !(seenFlashing.has(flashKey()) || remembered()));
+    const dim = on && (REDUCE.matches || !(seenFlashing.has(flashKey()) || remembered()));
     flashing.value = guarded = on;
     dimmed.value = dim;
     viewer?.setOption('gain', dim ? DIM : 1);
@@ -103,7 +100,7 @@ export function createPreview(st: Studio) {
   }
 
   const p = {
-    msg, views, view, mode, tier, quality, ghost, venue, dimmed, flashing, dimFlashes, stats, bakedInfo, time, duration,
+    msg, views, view, mode, tier, quality, ghost, venue, dimmed, flashing, stats, bakedInfo, time, duration,
     kick, push,
     get runtime() { return runtime; },
     get viewer() { return viewer; },
@@ -127,12 +124,6 @@ export function createPreview(st: Studio) {
       try { sessionStorage.setItem(flashKey(), '1'); } catch { /* private mode: this page only */ }
       setGuard(guarded);
     },
-    /** Dim fast-flashing previews (this person, this browser), or not. */
-    setDimFlashes(on: boolean) {
-      dimFlashes.value = on;
-      pref(dimKey(), on ? '1' : '0');
-      setGuard(guarded);
-    },
     setGhost(on: boolean) {
       ghost.value = on;
       viewer?.setOption('ghost', on ? 0.14 : 0);
@@ -149,11 +140,6 @@ export function createPreview(st: Studio) {
       mode.value = (await viewer?.setMode(m)) || 'points';
       tier.value = viewer?.playa?.tier;
     },
-    nextQuality() {
-      quality.value = QUALITY[(QUALITY.indexOf(quality.value) + 1) % QUALITY.length];
-      pref('studio.quality', quality.value);
-      viewer?.setQuality(quality.value);
-    },
 
     start(canvas: HTMLCanvasElement, onScreenEl: HTMLElement, rig: Rig, library: LibraryEntry[]) {
       const v = viewer = new Viewer(canvas, { views: rig.views || {}, defaultView: 'fit',
@@ -168,10 +154,6 @@ export function createPreview(st: Studio) {
         const f = flash.value;
         guard = f?.check === false ? null : new FlashGuard(rig, f, light.value);
         setGuard(false);
-      }), effect(() => {
-        void user.value;
-        dimFlashes.value = pref(dimKey()) !== '0';
-        setGuard(guarded);
       }));
       views.value = ['fit', ...Object.keys(rig.views || {})];
       v.onViewChange = (name) => { view.value = name; };
@@ -181,7 +163,6 @@ export function createPreview(st: Studio) {
       p.setVenue(venue.value);
       fetchJSON<Venue>(new URL('../../../data/venue.json', import.meta.url).href)
         .then((d) => { if (alive) void v.setVenue(d); }, () => {});     // none: the rig alone
-      v.setQuality(quality.value);
       p.setMode(pref('studio.render') === 'points' ? 'points' : 'playa');
       runtime = new Runtime({
         onFrame: (rgb: Float32Array) => show(rgb, performance.now()),

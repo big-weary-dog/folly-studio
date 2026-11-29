@@ -3,15 +3,17 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { describe, test } from 'vitest';
+import { describe, test, vi } from 'vitest';
 
 import type { Look } from '../shared/schemas/api.ts';
 import type { Rig } from '../shared/schemas/rig.ts';
 
 Object.assign(globalThis, { matchMedia: () => ({ matches: false, addEventListener() {}, addListener() {} }),
   document: { title: '' } });
+const { api } = await import('../public/js/api.ts');
 const { createStudio } = await import('../public/js/ui/studio/store.ts');
 const { createSteps, named } = await import('../public/js/ui/history/steps.ts');
+const { hasVersions } = await import('../public/js/ui/history/versions.tsx');
 
 const RIG = JSON.parse(readFileSync(new URL('../public/data/rig.json', import.meta.url), 'utf8')) as Rig;
 const mod = (code = 'function pixel() { return [1, 0, 0]; }', params = {}) =>
@@ -118,23 +120,27 @@ describe('steps', () => {
     assert.equal(st.look.peek().layers[0].level, 0.7);
   });
 
-  test('previewing a version holds the work; restoring it is a step', () => {
-    const st = studio();
+  test('only a saved look of the visitor’s own lists versions', () => {
+    const me = { id: 'u', username: 'u', role: 'member' } as const, mine = studio();
+    const theirs = createStudio({ ...me, id: 'v' }), fresh = createStudio(me);
+    theirs.setup(RIG, [], LOOK);
+    fresh.setup(RIG, [], null);
+    assert.deepEqual([hasVersions(mine), hasVersions(theirs), hasVersions(fresh)], [true, false, false]);
+  });
+
+  test('restoring a version is one step, its words too, and Undo takes it back', async () => {
+    const st = studio(), { version, updateLook } = api;
     st.editLayer('a', () => ({ level: 0.4 }));
     const v = { ...LOOK, title: 'Earlier title', summary: 'Earlier description', n: 1,
-      layers: [{ ...LOOK.layers[0], level: 0.9 }] } as never;
-    st.preview(v, 'Saved');
-    assert.equal(st.look.peek().title, 'Earlier title');
-    assert.equal(st.look.peek().summary, 'Earlier description');
-    st.edit(() => ({ title: 'Blocked' }));
-    assert.equal(st.work.peek().title, 'Embers');
-    st.back();
-    assert.equal(st.look.peek().layers[0].level, 0.4);
-    st.preview(v, 'Saved');
-    void st.restore();   // the save fails here (no server): the step is made first
+      layers: [{ ...LOOK.layers[0], level: 0.9 }] };
+    const saved = vi.fn<typeof api.updateLook>(() => Promise.reject(new Error('offline')));
+    Object.assign(api, { version: async () => ({ version: v }), updateLook: saved });
+    try { await st.restore(1); } finally { Object.assign(api, { version, updateLook }); }
     assert.equal(st.history.list.peek().at(-1)!.label, 'Restored version 1');
-    assert.equal(st.look.peek().layers[0].level, 0.9);
-    assert.equal(st.look.peek().title, 'Earlier title');
-    assert.equal(st.look.peek().summary, 'Earlier description');
+    assert.deepEqual([st.look.peek().layers[0].level, st.look.peek().title, st.look.peek().summary],
+      [0.9, 'Earlier title', 'Earlier description']);
+    assert.equal(saved.mock.calls[0][1].restoredFrom, 1);
+    st.undo();
+    assert.deepEqual([st.look.peek().layers[0].level, st.look.peek().title], [0.4, 'Embers']);
   });
 });
