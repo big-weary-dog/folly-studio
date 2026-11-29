@@ -245,7 +245,7 @@ A toast's Undo (a deleted layer, module or clip) is ordinary undo: it undoes its
 and says so otherwise.
 
 **Versions**, under the steps, are the look's versions newest first (its own saved looks only), each with a strip of
-its palette's colours and tags (Saved, In gallery, Reviewed). Restore on one fetches it and makes it the work, its
+its palette's colours and tags (Saved, In gallery, Approved). Restore on one fetches it and makes it the work, its
 title and summary as well as what plays, as one step ("Restored version n", which Undo takes back), and saves.
 "Save a named version…" asks a name and saves; ✎ on a version names it, renames it, or (left empty) unnames it.
 Named ones are tagged Named.

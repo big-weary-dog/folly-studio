@@ -27,7 +27,7 @@ function upgrade(s) {
 const snap = (v, n) => (n < 2 ? v : min(n - 1, floor(clamp(v) * n)) / (n - 1));    // n flat bands (under 2: smooth)
 
 function filter(c, q, t, P) {
-  const n = round(P.steps), v = snap(0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2], n);  // luminance: which colour
+  const n = round(P.steps), v = snap(luma(c), n);   // luminance: which colour
   const m = pal('colours', tri(((v - 0.5) * P.contrast + 0.5 + P.shift + clock('drift')) / 2));
   const k = P.shade ? max(n < 2 ? 0 : 1 / (n - 1), snap(max(c[0], c[1], c[2]), n)) : 1;
   for (let i = 0; i < 3; i++) c[i] = mix(c[i], m[i] * k, P.amount);

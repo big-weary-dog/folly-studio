@@ -10,13 +10,16 @@
 // a chain from before the one rule converted (as the store's start-up upgrade does); the old globals gone, energy a
 // macro where it plays (upgradeGlobals); each module's params through its pattern's upgrade(); and the hash of the
 // code it was saved with (`codeHash`, from its stored code) before that code is dropped, refs alone kept; a layer's
-// `soften` a trailing `blur` module of its radius and mode, amount 1 (radius 0: dropped). What plays is unchanged, so
-// a bake current before stays current: its layersHash is written anew. Running it again changes nothing.
+// `soften` a trailing `blur` module of its radius and mode, amount 1 (radius 0: dropped); a `mask` by region a
+// `petal-mask` of the same panes, or where petals and cells cannot say them, the nearest (named in the dry run). Bar
+// that mask, what plays is unchanged, so a bake current before stays current: its layersHash is written anew; a look
+// whose mask changed loses its bake and review. Running it again changes nothing.
 import { promises as fsp } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { upgradeParams } from '../core/compile.ts';
+import { hash } from '../core/stdlib.ts';
 import { flatModules } from '../core/tree.ts';
 import { BLUR_MODES, compileModule, MAX_RADIUS, upgradeGlobals } from '../core/pattern-core.ts';
 import { eachModule, type Node } from '../shared/look-modules.ts';
@@ -78,6 +81,83 @@ function softenToBlur(layers: unknown) {
   return { changed, exact };
 }
 
+// The panes mask's old `by: 'region'` showed: pane (sector s 0–15, ring j 0–6) in a region by its rule, of `count`.
+type Rule = { at: (s: number, j: number, w: number, seed: number) => number, count: (w: number) => number };
+const RULES: Record<string, Rule> = {
+  petal: { at: (s) => s, count: () => 16 },
+  alternate: { at: (s) => s % 2, count: () => 2 },
+  ring: { at: (_, j) => j, count: () => 7 },
+  rings: { at: (_, j) => j % 2, count: () => 2 },
+  centre: { at: (_, j) => (j < 1 ? 0 : j < 4 ? 1 : 2), count: () => 3 },
+  spiral: { at: (s, j, w) => Math.floor(((s + j) % 16) / w), count: (w) => Math.ceil(16 / w) },
+  wedges: { at: (s, _, w) => Math.floor(s / w), count: (w) => Math.ceil(16 / w) },
+  checker: { at: (s, j, w) => (Math.floor(s / w) + j) % 2, count: () => 2 },
+  random: { at: (s, j, _, seed) => Math.floor(hash(s * 7 + j * 131 + seed * 977) * 64), count: () => 64 },
+};
+// Petal mask's cells in each ring (1–14, heart out).
+const RING_CELLS = [[1], [2, 3], [4], [5, 6], [7, 8, 9], [10, 11], [12, 13, 14]];
+/** The 1-based numbers `on` holds as the petal pickers write them: sorted, runs of three or more as a-b. */
+function pickText(on: readonly boolean[]) {
+  const out: string[] = [];
+  for (let i = 0; i < on.length; i++) {
+    if (!on[i]) continue;
+    let j = i;
+    while (j < on.length - 1 && on[j + 1]) j++;
+    out.push(j - i > 1 ? `${i + 1}-${j + 1}` : j > i ? `${i + 1} ${j + 1}` : `${i + 1}`);
+    i = j;
+  }
+  return out.join(' ');
+}
+const num = (v: unknown, d: number, lo: number, hi: number) =>
+  (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
+
+/** Old mask region params as petal-mask's: the petals and cells it shows (the product of petals and rings nearest the
+ * panes shown when they are not one), the params whose bindings it held at their defaults, and whether it is exact. */
+export function regionToPetals(params: Node) {
+  const rule = RULES[String(params.rule ?? 'alternate')] ?? RULES.random, pick = String(params.pick ?? 'odd');
+  const w = Math.round(num(params.size, 2, 1, 8)), n = Math.round(num(params.index, 0, 0, 15));
+  const seed = num(params.seed, 1, 0, 99), count = rule.count(w);
+  const shows = (i: number) => (pick === 'even' || pick === 'odd' ? i % 2 === (pick === 'odd' ? 1 : 0)
+    : pick === 'one' ? i === n % count : pick === 'every' ? i % Math.max(1, n) === 0 : true);
+  const rows = Array.from({ length: 16 }, (_, s) => Array.from({ length: 7 }, (_, j) => shows(rule.at(s, j, w, seed))));
+  // Every ring set, all rings first, against every row: a petal takes it when nearer it than nothing.
+  let best = { cost: Infinity, petals: [] as boolean[], rings: [] as boolean[] };
+  for (let set = 127; set > 0; set--) {
+    const rings = Array.from({ length: 7 }, (_, j) => (set >> j & 1) === 1);
+    let cost = 0;
+    const petals = rows.map((r) => {
+      const off = r.filter((v, j) => v !== rings[j]).length, on = r.filter(Boolean).length;
+      cost += Math.min(off, on);
+      return off < on;
+    });
+    if (cost < best.cost) best = { cost, petals, rings };
+  }
+  const cells = Array<boolean>(14).fill(false);
+  best.rings.forEach((on, j) => { if (on) for (const c of RING_CELLS[j]) cells[c - 1] = true; });
+  const bound = ['size', 'index', 'seed'].filter((k) => params[k] !== null && typeof params[k] === 'object');
+  return { petals: pickText(best.petals), cells: pickText(cells), bound, exact: best.cost === 0 && !bound.length };
+}
+
+/** Each `mask` by region of `layers` (changed in place) a `petal-mask`: what changed, nearest picks named. */
+function regionMasks(layers: unknown) {
+  const changed: string[] = [];
+  eachModule(layers, (m) => {
+    const params = (m.params && typeof m.params === 'object' ? m.params : {}) as Node;
+    if (m.ref !== 'mask' || params.by !== 'region') return;
+    const { petals, cells, bound, exact } = regionToPetals(params);
+    const title = String(m.title || m.ref);
+    m.ref = 'petal-mask';
+    if (m.title === 'Mask') m.title = 'Petal mask';
+    delete m.input;
+    m.params = { petals, cells, softness: params.softness ?? 0.3,
+      ...Object.fromEntries(['amount', 'invert'].filter((k) => k in params).map((k) => [k, params[k]])) };
+    changed.push(exact ? `mask by region a petal mask: ${title}`
+      : `mask by region the nearest petal mask (${String(params.rule ?? 'alternate')}: petals ${petals}, cells ${
+        cells}${bound.length ? `; ${bound.join(', ')} unbound, at the default` : ''}): ${title}`);
+  });
+  return changed;
+}
+
 /** `node`'s globals and automation as they play now (with its layers' code filled, so code reading G.energy counts),
  * Live Play's `live` dropped; true when they changed. */
 function upgradeNode(node: Node, filledLayers: unknown) {
@@ -105,11 +185,11 @@ export function rewriteLook(stored: Look, refs: Refs, upgraderOf: (ref: unknown)
   if (json(up) !== json(stored)) changes.push('chain or remaps converted');
   for (const [node, i] of [[up, -1], ...versionsOf(up).map((v, j) => [v, j] as const)] as [Node, number][]) {
     const before = structuredClone({ codeHash: node.codeHash, layers: node.layers });
-    const { changed, exact } = softenToBlur(node.layers);
-    if (changed.length) {
-      refs.carryHash(before, node);                // the blur has no code: its hash goes as the library's
-      changes.push(`${changed.join(', ')}${i < 0 ? '' : ` (version ${String(node.n ?? i + 1)})`}`);
-    }
+    const { changed, exact: blurs } = softenToBlur(node.layers);
+    if (changed.length) refs.carryHash(before, node);   // the blur has no code: its hash goes as the library's
+    const masks = regionMasks(node.layers), exact = blurs && !masks.length;     // a petal mask plays anew
+    changed.push(...masks);
+    if (changed.length) changes.push(`${changed.join(', ')}${i < 0 ? '' : ` (version ${String(node.n ?? i + 1)})`}`);
     if (node === up) current &&= exact;           // a version's frames are not its bake's
     if (exact) continue;
     // Not as it played: as an inexact chain conversion, it needs review again.

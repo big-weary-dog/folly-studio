@@ -1,57 +1,44 @@
-// The tutorial's engine (spec/studio "Tutorial"): which path and step is open, when a step is done, and the progress
-// kept on the account (PUT /api/me/tour, a copy in localStorage). It mounts the overlay in a root of its own and reads
-// the Studio only through tourView; it moves between pages only through navigate(), so unsaved edits are asked about.
+// The tutorial's engine (spec/studio "Tutorial"): which step is open, when it is done, and the flag kept on the account
+// (PUT /api/me/tour). It mounts the overlay in a root of its own and reads the Studio only through tourView; it moves
+// between pages only through navigate(), so unsaved edits are asked about.
 import '../../../css/tour.css';
 
 import { computed, effect, signal } from '@preact/signals';
 import { h, render } from 'preact';
 
 import { api } from '../../api.ts';
-import type { Tour } from '../../../../shared/schemas/tour.ts';
-import { toast } from '../kit.tsx';
-import { loadLibrary } from '../studio/model.ts';
-import { navigate, user } from '../session.ts';
-import { localTour, tourKey, tourView, WELCOMED } from './view.ts';
-import { byName, tick, watchPage } from './anchors.ts';
+import { leaveGuard, navigate, user } from '../session.ts';
+import { SHOWN, tourView } from './view.ts';
+import { tick, watchPage } from './anchors.ts';
 import { Overlay } from './overlay.tsx';
-export { PATHS } from './paths/index.ts';
-import type { Ctx, Path } from './types.ts';
+import { PATH } from './path.ts';
+import type { Ctx } from './types.ts';
 
-export type Open = { mode: 'welcome' } | { mode: 'menu'; finished?: string }
-  | { mode: 'step'; path: Path; i: number; base?: { v: unknown }; done: boolean };
+/** The open step: its index, its `memo`, whether it has been judged on the Studio as set up, and whether it is done. */
+export type Open = { i: number; memo: Record<string, unknown>; judged: boolean; done: boolean };
 export const open = signal<Open | null>(null);
 /** How long (ms) the ring and card stay on what was just done before moving to the next control: a pause, kept with
  * reduced motion too. */
 export const PAUSE = 500;
-/** The library's titles by name, for the steps' text; empty until loaded. */
-export const titles = signal<Record<string, string>>({});
-export const progress = signal<Tour>(user.peek()?.tour ?? localTour(user.peek()) ?? { seen: true, done: [] });
 
 export const ctx = computed((): Ctx => {
   void tick.value;
-  return { v: tourView.value, page: location.pathname, el: byName };
+  return { v: tourView.value };
 });
-export const step = computed(() => { const o = open.value; return o?.mode === 'step' ? o.path.steps[o.i] : null; });
-/** Whether the open step is on its page (else the card offers to go there). */
-export const here = computed(() => {
-  const s = step.value, c = ctx.value;
-  return !s?.page || (c.page.startsWith(s.page) && (s.page !== '/studio' || !!c.v?.ready.value));
-});
+export const step = computed(() => (open.value ? PATH.steps[open.value.i] : null));
 
-function save(t: Tour) {
-  progress.value = t;
+/** Seen, on the account and in this browser. Offline, the browser's flag keeps it from opening again here. */
+function save() {
+  try { localStorage.setItem(SHOWN, '1'); } catch { /* storage off: the account keeps it */ }
   const u = user.peek();
-  if (!u) return;
-  try {
-    localStorage.setItem(tourKey(u), JSON.stringify(t));
-    localStorage.setItem(WELCOMED, '1');
-  } catch { /* storage off: the account keeps it */ }
-  user.value = { ...u, tour: t };
-  // Offline, the copy here shows it, and the next save sends it.
-  api.saveTour(t).catch(() => {});
+  if (!u || u.tour) return;
+  user.value = { ...u, tour: { seen: true } };
+  api.saveTour({ seen: true }).catch(() => {});
 }
 
 let root: HTMLElement | null = null, unwatch = () => {}, stop = () => {}, later = 0;
+/** The Studio shown before the path started: its steps wait for the practice look's. */
+let stale: unknown = null;
 function mount() {
   if (root) return;
   root = Object.assign(document.createElement('div'), { id: 'tour', className: 'tour-root' });
@@ -62,10 +49,10 @@ function mount() {
   root.showPopover();
   unwatch = watchPage(root);
   stop = effect(check);
-  void loadLibrary().then((lib) => { titles.value = Object.fromEntries(lib.map((e) => [e.name, e.title || e.name])); })
-    .catch(() => {});
 }
-function unmount() {
+
+/** Close the tutorial. */
+export function close() {
   clearTimeout(later);
   stop();
   unwatch();
@@ -73,70 +60,37 @@ function unmount() {
   open.value = null;
 }
 
-/** Each change the step reads: take its baseline once on its page, then mark it done (and move on, unless it waits
- * for Next). */
+/** Each change the step reads, on the Studio once it is set up: judge it once, then mark it done (and move on, unless
+ * it waits for Next). A step its setup already met waits for Next, never rushed past. */
 function check() {
-  const o = open.value;
-  if (o?.mode !== 'step' || o.done || !here.value) return;
-  const s = o.path.steps[o.i], c = ctx.value;
-  if (!o.base) {   // on the Studio, once it is set up; a step its setup already met waits for Next, never rushed past
-    if (c.v && !c.v.ready.value) return;
-    const base = { v: s.begin?.(c) };
-    open.value = { ...o, base, done: s.done(c, base.v) };
-    return;
-  }
-  if (!s.done(c, o.base.v)) return;
+  const o = open.value, c = ctx.value;
+  if (!o || o.done || !c.v?.ready.value || c.v === stale) return;
+  const s = PATH.steps[o.i], done = s.done(c, o.memo);
+  if (!o.judged) { open.value = { ...o, judged: true, done }; return; }
+  if (!done) return;
   open.value = { ...o, done: true };
   if (!s.next) later = window.setTimeout(next, PAUSE);
 }
 
-export function welcome() { mount(); open.value = { mode: 'welcome' }; }
-export function menu(finished?: string) { mount(); open.value = { mode: 'menu', finished }; }
+const at = (i: number): Open => ({ i, memo: {}, judged: false, done: false });
 
-/** Start a path at step `i` (where it was left, when resumed): its page or practice look first, the overlay hidden
- * while the app asks about unsaved edits; keeping them (Cancel) brings back what was open. */
-export async function start(path: Path, i = 0) {
+/** Start the path at step 1, on a fresh copy of its practice look (at its own address too, so the app asks about
+ * unsaved edits and sets the look up again); keeping the edits (the app's Cancel) leaves it closed. */
+export async function start() {
+  close();
+  const url = () => location.pathname + location.search;
+  stale = tourView.peek();
+  await navigate(PATH.start, { replace: url() === PATH.start });
+  if (url() !== PATH.start || leaveGuard.isDirty?.()) return;
   mount();
-  clearTimeout(later);
-  i = Math.min(i, path.steps.length - 1);
-  const to = path.start;
-  if (to.includes('?') || location.pathname !== to) {
-    const was = open.peek();
-    open.value = null;
-    await navigate(to);
-    if (location.pathname + location.search !== to) { open.value = was; return; }
-  }
-  save({ ...progress.peek(), seen: true, at: { path: path.id, step: path.steps[i].id } });
-  open.value = { mode: 'step', path, i, done: false };
+  save();
+  open.value = at(0);
 }
 
 export function next() {
   clearTimeout(later);
   const o = open.value;
-  if (o?.mode !== 'step') return;
-  if (o.i + 1 < o.path.steps.length) {
-    open.value = { mode: 'step', path: o.path, i: o.i + 1, done: false };
-    save({ ...progress.peek(), at: { path: o.path.id, step: o.path.steps[o.i + 1].id } });
-    return;
-  }
-  const { at: _, ...rest } = progress.peek();
-  save({ ...rest, done: [...new Set([...rest.done, o.path.id])] });
-  menu(o.path.title);
-}
-
-/** Close the tutorial: the welcome counts as seen, a path keeps the step it stopped at. */
-export function close() {
-  const o = open.value;
-  if (o?.mode === 'welcome' || !progress.peek().seen) save({ ...progress.peek(), seen: true });
-  if (o?.mode === 'step') {
-    save({ ...progress.peek(), at: { path: o.path.id, step: o.path.steps[o.i].id } });
-    toast('Tutorial closed. Resume it from your name › Tutorials.');
-  } else if (o?.mode === 'welcome') toast('The tutorial is in your name › Tutorials, whenever you want it.');
-  unmount();
-}
-
-/** Where a path was left: its step's index, or 0. */
-export function resumeAt(path: Path) {
-  const at = progress.value.at;
-  return at?.path === path.id ? Math.max(0, path.steps.findIndex((s) => s.id === at.step)) : 0;
+  if (!o) return;
+  if (o.i + 1 < PATH.steps.length) open.value = at(o.i + 1);
+  else close();
 }

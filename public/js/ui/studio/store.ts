@@ -10,7 +10,7 @@ import type { Look, LookPatch, User, Version } from '../../../../shared/schemas/
 import type { LibraryEntry, ModuleEntry, Rig } from '../../../../shared/schemas/rig.ts';
 import { keepStandardTitles } from '../../../../shared/standard-modules.ts';
 import { replaceUrl, setTitle } from '../session.ts';
-import { pref, reducedMotion, toast } from '../kit.tsx';
+import { pref, reducedMotion, toast, UNTITLED } from '../kit.tsx';
 import { changes, CONTENT, createSteps, type EditOptions, type Step } from '../history/steps.ts';
 import { createLayerStatus } from './layer-status.ts';
 import { flatModules, mapModule } from '../../../../core/tree.ts';
@@ -41,12 +41,12 @@ type Saved = { [K in PlaysKey]: ReturnType<typeof CLEAN[K]> };
 /** The look as saved: what save() sends and what `dirty` compares; its chains follow the one rule (chain 2). */
 export function saveBody(l: Draft) {
   const plays = Object.fromEntries(PLAYS.map((k) => [k, (CLEAN[k] as (v: unknown) => unknown)(l[k])])) as Saved;
-  return { title: l.title.trim() || 'Untitled look', summary: l.summary || '', ...plays, chain: 2 as const };
+  return { title: l.title.trim() || UNTITLED, summary: l.summary || '', ...plays, chain: 2 as const };
 }
 
 export function createStudio(me: User | null) {
   const NARROW = matchMedia('(max-width: 899px)');
-  const look = signal<Draft>({ id: null, title: 'Untitled look', summary: '', layers: [], duration: 30, bpm: null,
+  const look = signal<Draft>({ id: null, title: UNTITLED, summary: '', layers: [], duration: 30, bpm: null,
     shared: false, owner: me?.id, ownerName: me?.username, globals: {} });
   const server = signal<Look | null>(null);   // as the server last sent it (bake, reviewed, …); null until saved
   const saved = signal(''), ready = signal(false), saving = signal(false), sharing = signal(false);
@@ -196,7 +196,7 @@ export function createStudio(me: User | null) {
       Object.assign(data, { rig, index: buildGroupIndex(rig), library });
       const L = { ...look.peek() };
       if (from) {
-        Object.assign(L, { id: from.id, title: from.title || 'Untitled look', summary: from.summary || '',
+        Object.assign(L, { id: from.id, title: from.title || UNTITLED, summary: from.summary || '',
           shared: !!from.shared, layers: normaliseLayers(from.layers, rig),
           owner: from.owner, ownerName: from.ownerName, duration: cleanDuration(from.duration),
           bpm: cleanBpm(from.bpm), globals: copy(from.globals) || {}, automation: copy(from.automation) });

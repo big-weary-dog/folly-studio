@@ -159,6 +159,8 @@ function col(c: Colour): readonly number[] {
 }
 
 function rgb(r: number, g?: number, b?: number): RGB { return g === undefined ? [r, r, r] : [r, g, b!]; }
+/** luma(c, o = 0): the Rec. 709 luminance of the rgb at c[o] (alpha aside), so a buffer's pixel reads in place. */
+export function luma(c: ArrayLike<number>, o = 0) { return 0.2126 * c[o] + 0.7152 * c[o + 1] + 0.0722 * c[o + 2]; }
 
 function hsv(h: number, s = 1, v = 1): RGB {
   h = (h - Math.floor(h)) * 6;
@@ -337,47 +339,14 @@ export function toward(p: Placed, direction: string) {
   }
 }
 
-type Pane = { sector: number, ring: number, due?: number };
-/** region(q, rule, size, seed): q's rose pane group (petal `sector` 0–15 on `ring` 1–7) by a rule (SPEC "Directions"),
- * 0 up to regions(rule, size), −1 off the rose. size is petals a group for spiral, wedges and checker; seed picks
- * random's arrangement. */
-function region(q: Pane, rule: string, size = 1, seed = 0) {
-  if (q.due) settle(q as Pixel);
-  const s = q.sector, j = q.ring - 1, w = Math.max(1, Math.round(size));
-  if (!(s >= 0) || !(j >= 0)) return -1;
-  switch (rule) {
-    case 'petal': return s;
-    case 'alternate': return s % 2;
-    case 'ring': return j;
-    case 'rings': return j % 2;
-    case 'centre': return j < 1 ? 0 : j < 4 ? 1 : 2;
-    case 'spiral': return Math.floor(((s + j) % 16) / w);
-    case 'wedges': return Math.floor(s / w);
-    case 'checker': return (Math.floor(s / w) + j) % 2;
-    default: return Math.floor(hash(s * 7 + j * 131 + seed * 977) * 64);
-  }
-}
-/** regions(rule, size): how many indices region() gives by that rule. */
-function regions(rule: string, size = 1) {
-  const w = Math.max(1, Math.round(size));
-  switch (rule) {
-    case 'petal': return 16;
-    case 'ring': return 7;
-    case 'centre': return 3;
-    case 'spiral': case 'wedges': return Math.ceil(16 / w);
-    case 'alternate': case 'rings': case 'checker': return 2;
-    default: return 64;
-  }
-}
-
 /** Everything pattern code sees as globals. */
 export const STDLIB = Object.freeze({
   PI, TAU, sin: Math.sin, cos: Math.cos, tan: Math.tan, asin: Math.asin, acos: Math.acos, atan: Math.atan,
   atan2: Math.atan2, abs: Math.abs, min: Math.min, max: Math.max, floor: Math.floor, ceil: Math.ceil,
   round: Math.round, sqrt: Math.sqrt, pow: Math.pow, exp: Math.exp, log: Math.log, hypot: Math.hypot, sign: Math.sign,
   clamp, fract, mix, step, smoothstep, soft, band, tri, pulse, hash, rand, noise, fbm,
-  hsv, rgb, hex, scale, add, gradient, cosPalette, pal, palette, centres, extent, beat, dist, DIRECTIONS, toward,
-  region, regions, move, turn, slide, links, waveStep, wireDistance, rowOrder,
+  hsv, rgb, hex, luma, scale, add, gradient, cosPalette, pal, palette, centres, extent, beat, dist, DIRECTIONS, toward,
+  move, turn, slide, links, waveStep, wireDistance, rowOrder,
 });
 export const STDLIB_NAMES = Object.freeze(Object.keys(STDLIB));
 export const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
