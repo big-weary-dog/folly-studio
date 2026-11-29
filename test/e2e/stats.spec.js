@@ -34,7 +34,7 @@ for (const width of [390, 1366]) {
     const before = Number(await today(4).textContent());   // Requests
     await page.getByRole('button', { name: 'Refresh' }).click();
     await expect(today(4)).not.toHaveText(String(before));
-    await expect(page.locator('[data-tab=stats]')).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('.admin-tabs [aria-current=page]')).toHaveText('Stats');
     await page.screenshot({ fullPage: true, path: process.env.STATS_SHOTS
       ? path.join(process.env.STATS_SHOTS, `stats-${width}.png`) : info.outputPath('stats.png') });
     expect(errors).toEqual([]);

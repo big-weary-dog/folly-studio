@@ -3,46 +3,34 @@
 // never changes what the LEDs get. A player elsewhere takes the saved file, downloaded here.
 import '../../../css/pages.css';
 
-import { useEffect, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 
 import { api } from '../../api.ts';
 import { encode, LIGHT, LIGHT_LIMITS, type Light, lightByte, lightOf, shownLight } from '../../../../core/light.ts';
 import { cx, download, Field, Pending, Scrub, toast } from '../kit.tsx';
-import { setTitle } from '../session.ts';
+import { useAction, useLoad } from '../kit/load.ts';
 import { useDraftGuard } from './draft-guard.ts';
-import { usePhone } from '../phone/viewport.ts';
 
 const COLOURS = ['Red', 'Green', 'Blue'];
 // The values the curve table shows: full, the usual dims, and the bottom where 8 bits run out.
 const SAMPLES = [1, 0.75, 0.5, 0.25, 0.1, 0.06, 0.03];
 
 export function LightPage() {
-  const phone = usePhone();
-  const [saved, setSaved] = useState<Light | null>(null), [draft, setDraft] = useState<Light | null>(null);
-  const [busy, setBusy] = useState(false), [error, setError] = useState('');
-  const take = (l: Light) => { setSaved(l); setDraft(structuredClone(l)); setError(''); };
-  const fail = (err: unknown) => setError((err as Error).message);
-  useEffect(() => {
-    setTitle('Light');
-    if (!phone && !saved) api.light().then((l) => take(lightOf(l)), fail);
-  }, [phone, saved]);
-  const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
+  const { data: saved, error, set: setSaved } = useLoad(() => api.light().then(lightOf));
+  // The edits, null while there are none.
+  const [edits, setEdits] = useState<Light | null>(null), { busy, run } = useAction();
+  const draft = edits ?? saved, dirty = !!edits && JSON.stringify(edits) !== JSON.stringify(saved);
   useDraftGuard(dirty);
-  if (phone) return <div class="page light-page"><h1 class="page-title">Light</h1>
-    <p class="pane-hint">Light calibration and file tools are available on a laptop.</p>
-  </div>;
   if (!saved || !draft) {
     return <div class="page light-page"><h1 class="page-title">Light</h1>
       <Pending error={error} /></div>;
   }
-  const set = (patch: Partial<Light>) => setDraft({ ...draft, ...patch });
-  async function save() {
-    setBusy(true);
-    try {
-      take(lightOf(await api.saveLight(draft!)));
-      toast('Light settings saved.', { kind: 'ok' });
-    } catch (err) { fail(err); } finally { setBusy(false); }
-  }
+  const set = (patch: Partial<Light>) => setEdits({ ...draft, ...patch });
+  const save = () => run(async () => {
+    setSaved(lightOf(await api.saveLight(draft)));
+    setEdits(null);
+    toast('Light settings saved.', { kind: 'ok' });
+  });
   return (
     <div class="page light-page">
       <h1 class="page-title">Light</h1>
@@ -52,8 +40,6 @@ export function LightPage() {
       <Calibrate draft={draft} set={set} />
       <Preview draft={draft} set={set} />
       <Output draft={draft} set={set} />
-      <Controller draft={draft} set={set} />
-      <p class="form-error" role="alert" hidden={!error}>{error}</p>
       <div class="models-actions">
         <button class="btn ghost" type="button" disabled={dirty || busy}
           onClick={() => download(`${JSON.stringify(saved, null, 2)}\n`,
@@ -62,7 +48,7 @@ export function LightPage() {
           onClick={() => set({ gamma: LIGHT.gamma, calibration: LIGHT.calibration, preview: LIGHT.preview })}>
           Defaults</button>
         <button class="btn ghost" type="button" disabled={!dirty || busy}
-          onClick={() => setDraft(structuredClone(saved))}>Revert</button>
+          onClick={() => setEdits(null)}>Revert</button>
         <button class={cx('btn primary', busy && 'busy')} type="button" disabled={!dirty || busy} onClick={save}>
           Save</button>
       </div>
@@ -138,22 +124,5 @@ function Output({ draft, set }: { draft: Light; set: (p: Partial<Light>) => void
       {` ${draft.floor}`}{draft.trims.length ? `, trims ${draft.trims
         .map((t) => `${t.tag} ${Math.round(t.level * 100)} %`).join(', ')}` : ''}.</p>
     <Curve light={draft} />
-  </section>;
-}
-/** The controller's own settings, recorded so the explanation is complete; never applied here. */
-function Controller({ draft, set }: { draft: Light; set: (p: Partial<Light>) => void }) {
-  const edit = (i: number, patch: Partial<Light['controller'][number]>) => set({ controller: draft.controller
-    .map((c, j) => (j === i ? { ...c, ...patch } : c)) });
-  return <section class="models-panel" aria-label="The controller's own settings">
-    <p class="field-hint">The controller's own settings, for the record: its port brightness is the electrical cap and
-      its gamma must stay None (the output gamma above is the only curve). Studio never applies these. Defaults: the
-      F48's,
-      {` ${LIGHT.controller.map((c) => `ports ${c.ports} at ${c.brightness * 100} %`).join(', ')}`}.</p>
-    {draft.controller.map((c, i) => <Field key={i} label={<input type="text" aria-label="Ports" value={c.ports}
-      maxLength={40} onInput={(e) => edit(i, { ports: e.currentTarget.value })} />} class="end">{(id) => <>
-      <Scrub id={id} min={0} max={100} step={1} unit="%" value={Math.round(c.brightness * 100)}
-        set={(v) => edit(i, { brightness: v / 100 })} />
-      <input type="text" aria-label="Gamma" value={c.gamma} maxLength={40}
-        onInput={(e) => edit(i, { gamma: e.currentTarget.value })} /></>}</Field>)}
   </section>;
 }

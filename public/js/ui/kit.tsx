@@ -117,15 +117,34 @@ export function openDialog<T>({ title, className, dismissable = true, onClose, b
   });
 }
 
+/** A dialog's foot: `children` (a status) first, then Cancel and `ok`, a form's submit unless `onOk` is given. */
+export const DialogActions = ({ ok, cancel, onOk, danger, disabled, children }: { ok: string; cancel: () => void;
+  onOk?: () => void; danger?: boolean; disabled?: boolean; children?: ComponentChildren }) => (
+  <div class="dialog-actions">{children}
+    <button class="btn ghost" type="button" onClick={cancel}>Cancel</button>
+    <button class={cx('btn', danger ? 'danger' : 'primary')} type={onOk ? 'button' : 'submit'} autofocus={!!onOk}
+      disabled={disabled} onClick={onOk}>{ok}</button>
+  </div>);
+
 export function confirmDialog(message: string, { title = 'Are you sure?', ok = 'OK', danger = false } = {}) {
   return openDialog<boolean>({ title, body: (close) => <>
     <p class="dialog-text">{message}</p>
-    <div class="dialog-actions">
-      <button class="btn ghost" type="button" onClick={() => close(false)}>Cancel</button>
-      <button class={cx('btn', danger ? 'danger' : 'primary')} type="button" autofocus onClick={() => close(true)}>
-        {ok}</button>
-    </div>
+    <DialogActions ok={ok} danger={danger} cancel={() => close(false)} onOk={() => close(true)} />
   </> }).then(Boolean);
+}
+
+/** Text asked for in a dialog, `min`–`max` characters, trimmed; undefined when cancelled. */
+export function askText({ title, text, label, ok, min = 1, max = 500 }: { title: string; text: ComponentChildren;
+  label: string; ok: string; min?: number; max?: number }) {
+  return openDialog<string>({ title, body: (close) => {
+    const [value, setValue] = useState('');
+    return <form class="details-form" onSubmit={(e) => { e.preventDefault(); close(value.trim()); }}>
+      <p class="dialog-text">{text}</p>
+      <Field label={label} stack>{(id) => <textarea id={id} rows={3} required minlength={min} maxlength={max}
+        value={value} onInput={(e) => setValue(e.currentTarget.value)} />}</Field>
+      <DialogActions ok={ok} cancel={() => close()} />
+    </form>;
+  } });
 }
 
 /** Places popover `pop` (as it opens) beside the button that opens it, `width` px wide (CSS sets it; nothing is
