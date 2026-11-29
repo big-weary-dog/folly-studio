@@ -53,15 +53,17 @@ export function framesRoutes({ framesDir, cache, visibleLook, loadRig, loadLight
 
   async function download(req: Req, reply: FastifyReply) {
     const look = visibleLook(req.params.id, req.user);
-    // Replays revalidate (the ETag: the bake's hash and the light settings'), and gzip makes LED frames ~3× smaller.
+    // Replays revalidate (the ETag: the bake's hash, and the light settings' and the rig's, which map its bytes), and
+    // gzip makes LED frames ~3× smaller.
+    const rig = loadRig();
+    if (!rig) throw new HttpError(503, 'The rig has not loaded. Try again in a minute.');
     const sha = look.bake?.frames?.sha256, light = loadLight();
-    const curve = createHash('sha256').update(JSON.stringify(light)).digest('hex').slice(0, 16);
+    const curve = createHash('sha256').update(JSON.stringify(light)).update(JSON.stringify(rig)).digest('hex')
+      .slice(0, 16);
     const etag = sha ? `W/"${String(sha).slice(0, 40)}-${curve}"` : null;
     const headers = { 'cache-control': etag ? 'private, no-cache' : 'private, no-store', ...(etag ? { etag } : {}),
       vary: 'Accept-Encoding' };
     if (etag && etagMatches(req.headers['if-none-match'], etag)) return reply.headers(headers).code(304).send();
-    const rig = loadRig();
-    if (!rig) throw new HttpError(503, 'The rig has not loaded. Try again in a minute.');
     const lit = await litFseq(framesPath(framesDir, req.params.id), rig, light).catch((err) => {
       if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null;
       throw err;

@@ -213,6 +213,13 @@ describe('.fseq downloads', () => {
     assert.deepEqual(zlib.gunzipSync(zipped.body), plain.body);
     assert.equal((await get(alice, url, { 'if-none-match': plain.headers.etag })).status, 304);
     assert.equal((await get(bob, url)).status, 404);
+    // A new rig (its trims' groups, its colour order) can map the bytes otherwise: a fresh download, not a 304.
+    const rigFile = path.join(tmp, 'public', 'data', 'rig-folly.json'), rig = lineRig(2);
+    await writeFile(rigFile, JSON.stringify({ ...rig, groups: [{ ...rig.groups[0], name: 'Nave' }] }));
+    const moved = await get(alice, url, { 'if-none-match': plain.headers.etag, 'accept-encoding': 'identity' });
+    assert.equal(moved.status, 200);
+    assert.notEqual(moved.headers.etag, plain.headers.etag);
+    await writeFile(rigFile, JSON.stringify(rig));
     // Frames gone (evicted for the disk cap): baked again on demand, the same bytes, the same bake.
     await unlink(file);
     const gone = await get(alice, url);
