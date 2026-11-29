@@ -121,7 +121,7 @@ function BakePanel({ st, pv }: { st: Studio; pv: Preview }) {
     if (on && !passing && !flashOverride) return;
     await busyWith(async () => {
       st.adopt((await api.updateLook(look.id, { reviewed: on, ...(flashOverride ? { flashOverride } : {}) })).look);
-      toast(on ? 'Marked reviewed.' : 'No longer marked reviewed.', { kind: 'ok' });
+      toast(on ? 'Approved.' : 'No longer approved.', { kind: 'ok' });
     }, failedReview);
   };
   const failedReview = (err: ApiError) => {                               // the server's 409 says why
@@ -160,7 +160,7 @@ function BakePanel({ st, pv }: { st: Studio; pv: Preview }) {
   const threw = hit && { ...hit, title: st.layerById(hit.id)?.title || hit.id };
   const note = !look ? 'Save the look, then bake it: the render box plays it for real, checks it for flashing and '
     + 'makes the .fseq the lights play.'
-    : theirs && edited ? 'This bakes and reviews the look as shared: its saved version, not your edits.'
+    : theirs && edited ? 'This bakes and approves the look as shared: its saved version, not your edits.'
     : s.kind === 'none' ? 'Bake it to check it for flashing and to get the .fseq the lights play.'
     : s.kind === 'queued' ? 'Waiting for the render box…'
     : s.kind === 'running' ? `Rendering ${bake?.seconds ? `${bake.seconds} s` : 'the look'} in the render box…`
@@ -190,9 +190,9 @@ function BakePanel({ st, pv }: { st: Studio; pv: Preview }) {
             && sized.sha === bake?.frames?.sha256 ? ` · ${mb(sized.bytes)}` : ''}`}</button>
         {hasFrames && url && <a class="btn small" href={url} download="">Download .fseq</a>}
       </div>
-      {canReview && <Switch label="Reviewed for the playa" class="share-toggle bake-review"
+      {canReview && <Switch label="Approved for the playa" class="share-toggle bake-review"
         checked={!!look?.reviewed} disabled={busy || !look || (!look.reviewed && !passing && !overridable)}
-        onChange={review} title={look?.reviewed ? 'Reviewed: approved to play on the Folly' : passing
+        onChange={review} title={look?.reviewed ? 'Approved to play on the Folly' : passing
           ? 'Mark this look approved for the Folly' : overridable ? 'It fails the flash check: approve it with a reason'
           : 'Needs a passing render-box bake of the saved look first'} />}
     </section>);

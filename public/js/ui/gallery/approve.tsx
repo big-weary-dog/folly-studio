@@ -70,6 +70,6 @@ export function Approve({ look, approved }: { look: { id: string; title: string 
     if (ok) approved();
   };
   return <button class="btn small primary" type="button" disabled={!!busy} aria-label={`Approve ${look.title}`}
-    title="Mark it reviewed to play on the Folly, baking it first if it needs it" onClick={go}>
+    title="Approve it to play on the Folly, baking it first if it needs it" onClick={go}>
     {busy || 'Approve'}</button>;
 }

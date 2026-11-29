@@ -61,7 +61,7 @@ export function Looks({ scope }: ViewProps) {
           <p class="lede">{gallery ? 'Looks people have shared. Open one to watch it.'
             : 'Everything you have saved. Share one to put it in the gallery once a curator approves it.'}</p>
           {waiting > 0 && <p class="pane-hint">{`${waiting} shared look${waiting === 1 ? ' waits' : 's wait'} for `
-            + `review${approvedOnly ? ': switch Approved off to see them' : ''}.`}</p>}</div>
+            + `approval${approvedOnly ? ': switch Approved off to see them' : ''}.`}</p>}</div>
         <div class="head-actions">
           <input type="search" class="search" aria-label="Search looks" value={q}
             placeholder={gallery ? 'Search the gallery' : 'Search my looks'}
@@ -106,8 +106,8 @@ function Card({ look, gallery, remove, changed }: {
           <time class="meta-item laptop-only" dateTime={look.updatedAt || ''}>
             {timeAgo(look.updatedAt || look.createdAt)}</time>
           {look.shared && !gallery && <span class="tag tag-sapphire">Shared</span>}
-          {reviewed && (!gallery || moderate) && <span class="tag tag-emerald">Reviewed</span>}
-          {look.shared && !gallery && !reviewed && !look.hidden && <span class="tag">Waiting for review</span>}
+          {reviewed && (!gallery || moderate) && <span class="tag tag-emerald">Approved</span>}
+          {look.shared && !gallery && !reviewed && !look.hidden && <span class="tag">Waiting for approval</span>}
           {look.hidden && (!gallery || moderate) && <span class="tag tag-amber">Hidden</span>}
         </div>
       </div>

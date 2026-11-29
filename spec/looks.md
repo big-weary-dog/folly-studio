@@ -245,7 +245,7 @@ A toast's Undo (a deleted layer, module or clip) is ordinary undo: it undoes its
 and says so otherwise.
 
 **Versions** lists the look's versions newest first (its own saved looks only), each with a strip of its palette's
-colours and tags (Saved, In gallery, Reviewed). Preview plays one in the view in place of the work (`st.previewing`
+colours and tags (Saved, In gallery, Approved). Preview plays one in the view in place of the work (`st.previewing`
 holds the work, which still decides `dirty` and what saves), the view says "Previewing version n", and editing and
 saving wait; "Back to my work" puts the work back, "Restore this version" makes it the work, as a step, and saves.
 Preview and restore include the version's title and summary as well as what plays.
