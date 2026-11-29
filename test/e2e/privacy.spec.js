@@ -24,7 +24,7 @@ for (const [size, options] of Object.entries(SIZES)) {
     await page.getByRole('button', { name: 'Not now' }).click({ timeout: 3000 }).catch(() => {});
     if (options.isMobile) await page.locator('#nav-toggle').click();
     else await page.locator('#user-menu-btn').click();
-    await page.getByRole('link', { name: 'Privacy' }).click();
+    await page.locator('#user-menu').getByRole('link', { name: 'Privacy', exact: true }).click();
     await expect(page).toHaveURL(`${studio.origin}/privacy`);
     await expect(page.getByRole('heading', { name: 'Deleting your data' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Back to sign in' })).toHaveCount(0);
