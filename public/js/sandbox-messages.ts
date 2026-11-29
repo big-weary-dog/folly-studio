@@ -4,9 +4,9 @@ import type { FrameError, ToSandbox } from './runtime.ts';
 
 export type Layer = Extract<ToSandbox, { type: 'look' }>['layers'][number];
 /** What the worker says; every field is checked before it is used. */
-export type FromWorker = { type: 'ready' | 'compiled' | 'frame' | 'rendered' | 'progress' | 'error';
-  seq?: unknown; done?: unknown; layers?: unknown; rgb?: unknown; errors?: unknown; ms?: unknown;
-  layerMs?: unknown; channels?: unknown; request?: unknown; error?: unknown };
+export type FromWorker = { type: 'ready' | 'compiled' | 'frame' | 'error';
+  seq?: unknown; layers?: unknown; rgb?: unknown; errors?: unknown; ms?: unknown; layerMs?: unknown;
+  request?: unknown; error?: unknown };
 type Reported = { id?: unknown; ok?: unknown; error?: unknown; params?: unknown; upgraded?: unknown;
   modules?: unknown };
 
@@ -44,13 +44,6 @@ export function layerTime(raw: unknown, id: string) {
 /** A frame's rgb when it is the rig's (count × 3 floats), else `black`. */
 export const frameRgb = (rgb: unknown, count: number, black: Float32Array) =>
   (rgb instanceof Float32Array && rgb.length === count * 3 ? rgb : black);
-
-/** An export's channels, exactly `frameBytes` of them, or why there are none. */
-export function channelsOf(channels: unknown, frameBytes: number) {
-  if (!(channels instanceof Uint8Array)) return 'The sandbox returned no channel data.';
-  if (channels.length !== frameBytes) return 'The sandbox returned the wrong amount of channel data.';
-  return channels;
-}
 
 type Compiled = { id: string; ok: boolean; error?: string; params: Record<string, unknown> };   // params: untrusted
 /** A layer's compile report: its own and each module's. */

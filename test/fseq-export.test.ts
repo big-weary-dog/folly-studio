@@ -1,7 +1,7 @@
 // Love Burn plays our looks from .fseq on another team's player, so every library preset, made a look on the Folly
-// (rig-folly.json, the default rig), exports a file that player reads as we rendered it: the Studio's Export (the
-// sandbox's render loop: the look from t = 0, through the light curve, packed to the LEDs' ranges) and the bake's
-// file (render-box/renderer.ts, as render.ts writes it). Each is read back with an independent reader: FSEQ v2.0,
+// (rig-folly.json, the default rig), bakes to a file that player reads as we rendered it: the bake's file
+// (render-box/renderer.ts, as render.ts writes it), the Studio's only .fseq. It is read back with an independent
+// reader: FSEQ v2.0,
 // the rig's fps, frames for the look's length, the channels the rig's LEDs use (their universe and channel, the
 // addresses tools/check_channels.py holds to lighting's xLights models and Falcon), and sampled frames equal to the
 // render at every LED.
@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 
 import { test } from 'vitest';
 
-import { exportShape, packFrames, writeFseq, writeFseqHeader } from '../core/fseq.ts';
+import { ledRanges, writeFseqHeader } from '../core/fseq.ts';
 import * as core from '../core/pattern-core.ts';
 import { presetLayers, withPresetGlobals } from '../public/js/ui/studio/model.ts';
 import { bakeId, bakeLoop, readLibrary, renderer } from '../render-box/renderer.ts';
@@ -50,7 +50,7 @@ test('the Folly\'s LEDs each own three channels inside its universes', () => {
   for (let i = 1; i < spans.length; i++) assert.ok(spans[i][0] > spans[i - 1][0] + spans[i - 1][1] - 1, 'no overlap');
   assert.ok(spans.every(([s, n]) => s >= 0 && s + n <= FULL), `inside the ${FULL} channels of its universes`);
   assert.equal(spans.reduce((n, s) => n + s[1], 0), 3 * rig.count);
-  assert.deepEqual(exportShape(rig).ranges, spans, 'Export carries exactly the LEDs\' channels');
+  assert.deepEqual(ledRanges(rig), spans, 'a bake carries exactly the LEDs\' channels');
 });
 
 /** A file's header as a player reads it, for `frames` of the Folly at 40 fps over the LEDs' channels. */
@@ -85,32 +85,26 @@ function checkFrame(h: ReturnType<typeof readFseq>, f: number, full: Uint8Array,
   }
 }
 
-test('every library preset exports a valid .fseq on the Folly, and reads back as rendered', () => {
-  const { fps, stepMs, frameChannels, ranges, used } = exportShape(rig);
-  assert.deepEqual([fps, stepMs, frameChannels, used], [40, 25, FULL, 3 * rig.count]);
-  const light = core.prepareLight(scene, core.LIGHT), result = { rgb: new Float32Array(0), errors: [] };
+test('every library preset bakes a valid .fseq on the Folly, and reads back as rendered', () => {
+  const fps = Number(rig.output.fps), stepMs = 1000 / fps, ranges = ledRanges(rig);
+  assert.deepEqual([fps, stepMs], [40, 25]);
+  const result = { rgb: new Float32Array(0), errors: [] };
   presets.forEach((p, i) => {
-    // A short look, its length off the frame grid now and then: Export renders round(seconds × fps) frames.
+    // A short look, its length off the frame grid now and then: a bake renders round(seconds × fps) frames.
     const seconds = 0.5 + (i % 4) * 0.2125, frames = Math.round(seconds * fps);
     const layers = presetLayers(p, library, rig)!, globals = withPresetGlobals(null, p);
-    const samples = [0, frames >> 1, frames - 1], encoded: Uint8Array[] = [], lit: Uint8Array[] = [];
+    const samples = [0, frames >> 1, frames - 1], encoded: Uint8Array[] = [];
 
-    // Export: the sandbox's render (sandbox-worker.ts onRender), then export.tsx's pack and write.
+    // The look rendered by the core, each sampled frame's encoded values (SPEC "Light and output").
     const prepared = layers.map((l) => core.prepareLayer(scene, l, core.compileLayer(l)));
     const look = core.prepareLook({ globals }), rgb = new Float32Array(scene.count * 3);
-    const channels = new Uint8Array(frames * frameChannels), frame = new Uint8Array(frameChannels);
     for (let f = 0; f < frames; f++) {
       const { errors } = core.renderFrame(scene, prepared, f / fps, rgb, look, result);
       assert.deepEqual(errors, [], `${p.name} at frame ${f}`);
-      channels.set(core.ledChannels(scene, rgb, light, frame, 1), f * frameChannels);
-      if (samples.includes(f)) { lit.push(frame.slice()); encoded.push(core.toChannels(scene, rgb).slice()); }
+      if (samples.includes(f)) encoded.push(core.toChannels(scene, rgb).slice());
     }
-    const file = writeFseq({ frames, stepMs, data: packFrames(channels, frames, frameChannels, ranges), ranges });
-    const h = readFseq(file);
-    checkHeader(h, file, frames, `${p.name} export`);
-    samples.forEach((f, j) => checkFrame(h, f, lit[j], `${p.name} export`));
 
-    // The bake: the render box's renderer and its header, encoded values (SPEC "Light and output").
+    // The bake: the render box's renderer and its header.
     const r = renderer(core, rig, layers, ranges, { globals, library: uses });
     assert.deepEqual(r.compileErrors, [], p.name);
     const baked = bakeLoop(frames, r.packed, () => r.next(), fps);

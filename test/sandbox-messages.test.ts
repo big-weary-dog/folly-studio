@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
 import {
-  channelsOf, compiledReport, frameErrors, frameRgb, isTime, type Layer, layerTime, TEXT_MAX,
+  compiledReport, frameErrors, frameRgb, isTime, type Layer, layerTime, TEXT_MAX,
 } from '../public/js/sandbox-messages.ts';
 
 const look = [{ id: 'a', modules: [] }, { id: 'b', modules: [] }] as Layer[];
@@ -50,15 +50,6 @@ test('nothing to say is the one frozen empty list', () => {
   assert.equal(frameErrors([], look), frameErrors(undefined, look));
   assert.ok(Object.isFrozen(frameErrors([], look)));
   assert.equal(frameErrors([{ id: 'stranger', error: 'x' }], look), frameErrors([], look));
-});
-
-test('an export is exactly its frames of channels, or an error', () => {
-  const bytes = 3 * 510;
-  assert.match(String(channelsOf(undefined, bytes)), /no channel data/);
-  assert.match(String(channelsOf([1, 2], bytes)), /no channel data/);
-  assert.match(String(channelsOf(new Uint8Array(bytes + 1), bytes)), /wrong amount/);
-  const channels = new Uint8Array(bytes);
-  assert.equal(channelsOf(channels, bytes), channels);
 });
 
 test('a compile report: the look\'s layers only, its text bounded', () => {

@@ -3,21 +3,19 @@
 // It exports nothing: it is a script.
 import './worker-lockdown.ts';   // first: before the core, and any pattern code, runs
 import {
-  type Compiled, type CompiledLink, compileModule, layerModules, ledChannels, lightOf, linkMap, prepareLayer,
-  type PreparedLayer,
-  type PreparedLook, prepareLight, prepareLook, prepareScene, renderFrame, type Scene, setLibrary, upgradedParams,
+  type Compiled, type CompiledLink, compileModule, layerModules, linkMap, prepareLayer, type PreparedLayer,
+  type PreparedLook, prepareLook, prepareScene, renderFrame, type Scene, setLibrary, upgradedParams,
 } from '../../core/pattern-core.ts';
 import { extrasOf } from '../../shared/plays.ts';
 import { fromLibrary } from './library-fill.ts';
-import type { Extra, ToSandbox } from './runtime.ts';
+import type { ToSandbox } from './runtime.ts';
 
 type Message<T> = Extract<ToSandbox, { type: T }>;
 // A worker's postMessage (the DOM's types know only a window's), captured before any pattern code can touch it.
 const post = self.postMessage.bind(self) as (msg: object, transfer?: Transferable[]) => void;
 let scene: Scene | null = null;
 let prepared: PreparedLayer[] = [];           // render order, bottom first
-let globals: Extra | null = null;             // the newest look's globals, automation and bpm
-let live: PreparedLook | null = null;         // its prepared globals
+let live: PreparedLook | null = null;         // the newest look's prepared globals, automation and bpm
 const result: ReturnType<typeof renderFrame> = { rgb: new Float32Array(0), errors: [] };
 let layerMs: Record<string, number> = {};     // layer id → its ms last frame: one object, refilled each frame
 // layer id + module id -> the same code keeps its instance and state
@@ -102,8 +100,7 @@ function onLook(msg: Message<'look'>) {
   for (const key of compiledByKey.keys()) if (!keep.has(key)) compiledByKey.delete(key);
   prepared = next;
   layerMs = Object.fromEntries(next.map((L) => [L.id, 0]));
-  globals = extrasOf(msg);
-  live = prepareLook(globals);
+  live = prepareLook(extrasOf(msg));
   post({ type: 'compiled', layers: report });
 }
 
@@ -115,29 +112,8 @@ function onFrame(msg: Message<'frame'>) {
   post({ type: 'frame', seq: msg.seq, rgb, errors, ms: now() - started, layerMs }, [rgb.buffer]);
 }
 
-function onRender(msg: Message<'render'>) {
-  if (!scene) throw new Error('sandbox has no rig yet (send init first)');
-  const frames = Math.max(0, Math.floor(+msg.frames || 0));
-  const fps = +msg.fps > 0 ? +msg.fps : scene.fps;
-  const start = +msg.start || 0;
-  const light = prepareLight(scene, lightOf(msg.light)), cap = +msg.brightness >= 0 ? +msg.brightness : 1;
-  const size = scene.frameChannels;
-  const channels = new Uint8Array(frames * size);
-  const rgb = new Float32Array(scene.count * 3), frame = new Uint8Array(size);
-  const seen = new Map();                     // id -> first error, across the render
-  const look = prepareLook(globals);          // a fresh clock: an export is what a bake renders
-  for (let f = 0; f < frames; f++) {
-    const { errors } = renderFrame(scene, prepared, start + f / fps, rgb, look, result);
-    for (const e of errors) if (!seen.has(e.id)) seen.set(e.id, e.error);
-    channels.set(ledChannels(scene, rgb, light, frame, cap), f * size);
-    post({ type: 'progress', seq: msg.seq, done: f + 1 });   // the watchdog hears these
-  }
-  const errors = [...seen].map(([id, error]) => ({ id, error }));
-  post({ type: 'rendered', seq: msg.seq, channels, frames, channelCount: size, errors }, [channels.buffer]);
-}
-
 // Each takes the message its `type` names.
-const HANDLERS: Record<string, (m: never) => void> = { init: onInit, look: onLook, frame: onFrame, render: onRender };
+const HANDLERS: Record<string, (m: never) => void> = { init: onInit, look: onLook, frame: onFrame };
 self.addEventListener('message', (event) => {
   const msg = event.data;
   if (!msg || typeof msg !== 'object') return;

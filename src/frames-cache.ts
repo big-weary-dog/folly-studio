@@ -1,6 +1,6 @@
 // What the server keeps beside baked frames so they travel small (SPEC "Baked frames"), in
 // <framesDir>/<hash>/ with <hash> = wireHash(look.bake.frames.sha256): <n>.br chunks and manifest.json
-// (written last) after a bake; <n>.gz chunks and frames.<codec>.fseq downloads on first request. Looks
+// (written last) after a bake; <n>.gz chunks on first request. Looks
 // with the same frames share a folder; prune() removes folders no bake names. The encoding runs in a
 // low-priority worker thread, one job at a time (createFrameJobs, below), wire encodes in the lane bakes use.
 // The folder stays under a disk cap (createFramesDisk, below); frames it evicted are baked again on demand.
@@ -15,7 +15,6 @@ import { createLane, framesPath, MAX_FRAMES_BYTES } from './bake.ts';
 import { createFailures } from './failures.ts';
 import { WIRE_QUALITY, wireHash } from './frames-wire.ts';
 import type { Jobs } from './frames-worker.ts';
-import type { Codec } from './fseq-codec.ts';
 import type { Logger } from './http.ts';
 import type { Store, StoredLook } from './store.ts';
 
@@ -40,7 +39,7 @@ export function createFramesCache({ framesDir, store, log = console, quality = W
   type Job = { promise?: Promise<unknown>, sha: string | null, done?: number, chunks?: number };
   const encoding = new Map<string, Job>(); // hash → { promise, done, chunks, sha }: encodes queued or running
   const failed = createFailures();       // hashes whose frames could not be encoded (retried after a while)
-  const making = new Map<string, Job>();  // file → { promise, sha }: gzip chunks and .fseq downloads being made
+  const making = new Map<string, Job>();  // file → { promise, sha }: gzip chunks being made
   const dir = (hash: string) => path.join(framesDir, hash);
   const hashOf = (look: StoredLook | null | undefined) => (shaOf(look) ? wireHash(shaOf(look)!) : null);
   const busy = () => new Set([...encoding.values(), ...making.values()].map((j) => j.sha));
@@ -124,16 +123,6 @@ export function createFramesCache({ framesDir, store, log = console, quality = W
     return { body: await unbrotli(await fs.readFile(br)), encoding: null };
   }
 
-  /** A compressed download of the look's frames (made once), or null when they are gone (re-baked on demand). */
-  async function fseq(look: StoredLook, codec: Codec) {
-    const hash = hashOf(look);
-    const file = framesPath(framesDir, look.id);
-    if (!hash || !(await exists(file))) return null;
-    disk.touch(look);
-    const out = path.join(dir(hash), `frames.${codec}.fseq`), sha256 = shaOf(look)!;
-    return made(out, sha256, () => jobs.run('fseq', { file, sha256, codec, out, maxBytes: MAX_FRAMES_BYTES }));
-  }
-
   /** Remove hash folders that no look's bake names (and that nothing is encoding). */
   async function prune() {
     const live = new Set([...encoding.keys(), ...store.looks.list((l) => hashOf(l)).map(hashOf)]);
@@ -143,7 +132,7 @@ export function createFramesCache({ framesDir, store, log = console, quality = W
   }
 
   return {
-    hashOf, wire, encode, chunk, fseq, prune, disk,
+    hashOf, wire, encode, chunk, prune, disk,
     touch: (look: StoredLook) => disk.touch(look),
     /** Frames that are gone (evicted) are baked again: true when that is under way. */
     restore: (look: StoredLook) => rebake(look),

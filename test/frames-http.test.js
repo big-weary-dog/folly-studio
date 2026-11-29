@@ -1,9 +1,9 @@
 // The baked-frames routes (src/frames-http.ts, src/frames-cache.ts): streaming chunks under
 // immutable content-hash URLs, br / gzip / plain negotiation, who may fetch them, the wait while a
-// bake is encoded, compressed .fseq downloads, and folders pruned when their bake goes.
+// bake is encoded, the .fseq download through the light settings, and folders pruned when their bake goes.
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { mkdtemp, mkdir, rm, unlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rm, unlink, writeFile } from 'node:fs/promises';
 import http from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -12,12 +12,13 @@ import zlib from 'node:zlib';
 import { afterAll, beforeAll, describe, test } from 'vitest';
 
 import { writeFseq } from '../core/fseq.ts';
+import { LIGHT } from '../core/pattern-core.ts';
 import { decodeChunk, parseManifest, readFrame } from '../public/js/frames-stream.ts';
 import { parseFseq } from '../src/frames.ts';
 import { IMMUTABLE } from '../src/frames-http.ts';
+import { litFseq } from '../src/fseq-light.ts';
 import { glowLayer, writeLibrary } from './fixtures/library.js';
 import { lineRig } from './fixtures/rigs.js';
-import { inflateBlock } from '../src/fseq-codec.ts';
 import { serve, signup } from './fixtures/app.js';
 import { stubBox } from './fixtures/box.js';
 
@@ -195,29 +196,25 @@ describe('streaming frames', () => {
 });
 
 describe('.fseq downloads', () => {
-  test('plain as before, or compressed FSEQ v2 with ?compress', async () => {
-    const { look, hash } = await bakedLook(8, { title: 'Down load!' });
-    const url = `/api/looks/${look.id}/frames`;
+  test('the stored file through the light settings, gzip in transit, and baked again once it is gone', async () => {
+    const { look } = await bakedLook(8, { title: 'Down load!' });
+    const url = `/api/looks/${look.id}/frames`, file = path.join(tmp, 'data', 'frames', `${look.id}.fseq`);
     const plain = await get(alice, url, { 'accept-encoding': 'identity' });
     assert.equal(plain.status, 200);
-    const data = Uint8Array.from(parseFseq(plain.body).data);
-    assert.deepEqual(data, bakedData(8));
-    for (const [ask, type] of [['1', 1], ['zlib', 2], ['zstd', 1]]) {
-      const res = await get(alice, `${url}?compress=${ask}`, { 'accept-encoding': 'gzip' });
-      assert.equal(res.status, 200, ask);
-      assert.equal(res.headers['content-encoding'], undefined, 'already compressed');
-      assert.equal(res.headers['content-disposition'], 'attachment; filename="Down-load.fseq"');
-      assert.equal(res.body[20] & 0x0f, type, `compress=${ask}`);
-      assert.deepEqual(parseFseq(res.body, { decompress: inflateBlock }).data, data);
-      assert.notEqual(res.headers.etag, plain.headers.etag);
-      assert.equal((await get(alice, `${url}?compress=${ask}`, { 'if-none-match': res.headers.etag })).status, 304);
-    }
-    assert.equal((await get(alice, `${url}?compress=lz4`)).status, 400);
-    assert.equal((await get(bob, `${url}?compress=1`)).status, 404);
-    assert.ok(existsSync(path.join(tmp, 'data', 'frames', hash, 'frames.zlib.fseq')), 'made once, then kept');
+    const stored = await readFile(file);
+    assert.deepEqual(Uint8Array.from(parseFseq(stored).data), bakedData(8));
+    assert.deepEqual(plain.body, Buffer.concat([...litFseq(stored, lineRig(2), LIGHT)]), 'as the LEDs get it');
+    assert.notDeepEqual(plain.body, stored, 'the curve changes the values');
+    assert.equal(Number(plain.headers['content-length']), stored.length);
+    assert.equal(plain.headers['content-disposition'], 'attachment; filename="Down-load.fseq"');
+    const zipped = await get(alice, url, { 'accept-encoding': 'gzip' });
+    assert.equal(zipped.headers['content-encoding'], 'gzip');
+    assert.deepEqual(zlib.gunzipSync(zipped.body), plain.body);
+    assert.equal((await get(alice, url, { 'if-none-match': plain.headers.etag })).status, 304);
+    assert.equal((await get(bob, url)).status, 404);
     // Frames gone (evicted for the disk cap): baked again on demand, the same bytes, the same bake.
-    await unlink(path.join(tmp, 'data', 'frames', `${look.id}.fseq`));
-    const gone = await get(alice, `${url}?compress=zlib`);
+    await unlink(file);
+    const gone = await get(alice, url);
     assert.equal(gone.status, 503);
     assert.equal(gone.headers['retry-after'], '30');
     await app.bakes.idle();

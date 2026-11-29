@@ -1,39 +1,35 @@
 // The baked-frames routes (SPEC "HTTP API", "Baked frames"), for whoever may see the look:
-//   GET /api/looks/:id/frames[?compress=1|zstd|zlib]   the .fseq (attachment), streamed
+//   GET /api/looks/:id/frames                          the .fseq as the LEDs get it (attachment), streamed
 //   GET /api/looks/:id/frames/wire                     302 → the manifest; 202 while it is encoded
 //   GET /api/looks/:id/frames/:hash/manifest           the manifest (JSON, immutable)
 //   GET /api/looks/:id/frames/:hash/:n                 chunk n (immutable; br, else gzip, else plain)
+import { createHash } from 'node:crypto';
 import { promises as fsp } from 'node:fs';
-import { pipeline } from 'node:stream';
+import { pipeline, Readable } from 'node:stream';
 import zlib from 'node:zlib';
 
 import type { FastifyReply, FastifyRequest } from 'fastify';
 
+import type { Light } from '../core/pattern-core.ts';
+import type { Rig } from '../shared/schemas/rig.ts';
 import type { lookRoutes } from './api-looks.ts';
 import { framesPath } from './bake.ts';
 import type { createFramesCache } from './frames-cache.ts';
-import { FSEQ_CODEC } from './fseq-codec.ts';
+import { litFseq } from './fseq-light.ts';
 import { etagMatches, forAnyone, HttpError, pickEncoding } from './http.ts';
 
 /** Private: who may fetch a look's frames is checked per request, and a look can stop being shared. */
 export const IMMUTABLE = 'private, max-age=31536000, immutable';
 const HASH = /^[0-9a-f]{32}$/;
-type Req = FastifyRequest<{ Params: { id: string, hash: string, n: string }, Querystring: { compress?: string } }>;
-
-/** ?compress= → the codec to write, or null for the plain file. */
-function codecFor(v: string | undefined) {
-  if (v === undefined || v === '' || v === '0' || v === 'none') return null;
-  if (v === '1' || v === 'true') return FSEQ_CODEC;
-  if (v === 'zlib' || v === 'zstd') return v;
-  throw new HttpError(400, 'compress must be 1, zstd or zlib.');
-}
+type Req = FastifyRequest<{ Params: { id: string, hash: string, n: string } }>;
 
 const fileName = (look: { title?: string }) => String(look.title || '').replace(/[^A-Za-z0-9 _-]+/g, '').trim()
   .replace(/\s+/g, '-').slice(0, 60) || 'look';
 
 /** The frames routes, for the API's table. */
-export function framesRoutes({ framesDir, cache, visibleLook }: { framesDir: string,
-  cache: ReturnType<typeof createFramesCache>, visibleLook: ReturnType<typeof lookRoutes>['visibleLook'] }) {
+export function framesRoutes({ framesDir, cache, visibleLook, loadRig, loadLight }: { framesDir: string,
+  cache: ReturnType<typeof createFramesCache>, visibleLook: ReturnType<typeof lookRoutes>['visibleLook'],
+  loadRig: () => Rig | null, loadLight: () => Light }) {
   const noFrames = () => new HttpError(404, 'This look has no baked frames.');
   // Frames evicted for the disk cap are baked again (src/frames-cache.ts): ask again in a while.
   const rebaking = () => new HttpError(503, 'These frames are being baked again. Try again in a minute.',
@@ -58,24 +54,26 @@ export function framesRoutes({ framesDir, cache, visibleLook }: { framesDir: str
 
   async function download(req: Req, reply: FastifyReply) {
     const look = visibleLook(req.params.id, req.user);
-    const codec = codecFor(req.query.compress);
-    // Replays revalidate (the bake's hash is the ETag), and gzip makes LED frames ~3× smaller.
-    const sha = look.bake?.frames?.sha256;
-    const etag = sha ? `W/"${String(sha).slice(0, 40)}${codec ? `-${codec}` : ''}"` : null;
+    // Replays revalidate (the ETag: the bake's hash and the light settings'), and gzip makes LED frames ~3× smaller.
+    const sha = look.bake?.frames?.sha256, light = loadLight();
+    const lit = createHash('sha256').update(JSON.stringify(light)).digest('hex').slice(0, 16);
+    const etag = sha ? `W/"${String(sha).slice(0, 40)}-${lit}"` : null;
     const headers = { 'cache-control': etag ? 'private, no-cache' : 'private, no-store', ...(etag ? { etag } : {}),
-      ...(codec ? {} : { vary: 'Accept-Encoding' }) };
+      vary: 'Accept-Encoding' };
     if (etag && etagMatches(req.headers['if-none-match'], etag)) return reply.headers(headers).code(304).send();
-    const file = codec ? await cache.fseq(look, codec) : framesPath(framesDir, req.params.id);
-    const fh = file && await fsp.open(file, 'r').catch(() => null);
-    if (!fh) throw (await cache.restore(look)) ? rebaking() : noFrames();
+    const bytes = await fsp.readFile(framesPath(framesDir, req.params.id)).catch(() => null);
+    if (!bytes) throw (await cache.restore(look)) ? rebaking() : noFrames();
+    const rig = loadRig();
+    if (!rig) throw new HttpError(503, 'The rig has not loaded. Try again in a minute.');
+    const pieces = Readable.from(litFseq(bytes, rig, light), { objectMode: false });
     cache.touch(look);
     reply.headers({ ...headers, 'content-disposition': `attachment; filename="${fileName(look)}.fseq"` })
       .type('application/octet-stream');
-    if (codec || !pickEncoding(req.headers['accept-encoding'], ['gzip'])) {
-      return reply.header('content-length', (await fh.stat()).size).send(fh.createReadStream());
+    if (!pickEncoding(req.headers['accept-encoding'], ['gzip'])) {
+      return reply.header('content-length', bytes.length).send(pieces);
     }
     reply.header('content-encoding', 'gzip');
-    return reply.send(pipeline(fh.createReadStream(), zlib.createGzip({ level: 4 }), () => {}));
+    return reply.send(pipeline(pieces, zlib.createGzip({ level: 4 }), () => {}));
   }
 
   async function wire(req: Req, reply: FastifyReply) {

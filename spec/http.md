@@ -81,7 +81,7 @@ PUT    /api/looks/:id/versions/:n { name }    → { version: versionListed }  na
 DELETE /api/looks/:id                         → { ok: true }         owner, or an admin if shared
 POST   /api/looks/:id/bake                    → 202 { bake }  owner, or a curator if shared; queued; 503 while
                                               baking is off or there is no render box, 429 when the queue is full
-GET    /api/looks/:id/frames[?compress=1|zstd|zlib] → the baked .fseq   mine, or shared; 404 if none (attachment);
+GET    /api/looks/:id/frames                  → the baked .fseq   mine, or shared; 404 if none (attachment);
                                               503 + Retry-After while evicted frames are baked again
 GET    /api/looks/:id/frames/wire             → 302 to its manifest; 202 { pending } + Retry-After while encoded
                                               (or baked again)

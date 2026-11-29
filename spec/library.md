@@ -500,24 +500,21 @@ runtime terminates its worker and says nothing more.
 | `{ type: 'init', rig, library? }` (library: `[{ name, kind, code }]`, every module the library has, hidden ones too: the sources for `use`, and the code each `ref` names) | `{ type: 'ready' }` (the worker has prepared the scene) |
 | `{ type: 'look', layers, globals?, automation?, bpm? }` (as saved: each module runs the code of its `ref` in init's library, whatever code it holds; a ref the library lacks fails to compile) | `{ type: 'compiled', layers: [{ id, ok, error?, params, modules: [{ id, ok, error?, params, upgraded? }] }] }` (`params`: the first source's schema; `upgraded`: each param a module's `upgrade()` changes, `[saved, upgraded]`, "Pattern code") |
 | `{ type: 'frame', seq, t }` | `{ type: 'frame', seq, rgb: Float32Array(count×3), errors: [{ id, module?, error }], ms, layerMs: { <layer id>: ms } }` (rgb transferred; `ms` the frame's, `layerMs` each layer's, timed in the worker) |
-| `{ type: 'render', seq, start, frames, fps, brightness, light }` (light: the settings, Light and output; brightness: a linear cap) | `{ type: 'progress', seq, done }` … then `{ type: 'rendered', seq, channels: Uint8Array(frames × frame channels) }` |
 
 The worker also says `{ type: 'error', seq?, request, error }` for a request that threw. The runtime reads what the worker says as data (`js/sandbox-messages.ts`), since pattern
 code shares its thread and can post too: a frame's `rgb` not exactly count × 3 floats is a black frame; `errors` keep at most one per layer of the
-look; `ms` and `layerMs` are times (finite, ≥ 0), `layerMs` only the look's layers'; a render's `channels` not exactly
-its frames × the rig's frame channels is an `error`; and error text is one printable line of at most 300 characters.
+look; `ms` and `layerMs` are times (finite, ≥ 0), `layerMs` only the look's layers'; and error text is one printable line of at most 300 characters.
 
 Compute is decoupled from drawing: the app keeps one `frame` request in flight and asks at 40 fps, stepping down to
 30 and then 20 while the worker's `ms` (smoothed) is over budget, 80 % of the frame interval, and back up once it is
 well under the faster rate's; the 3D view draws at display rate when something changed, and idles otherwise. A layer
 whose smoothed `layerMs` is over 40 % of a 40 fps frame's budget (8 ms) is marked heavy on its card.
 A layer that throws or returns NaN goes black for that frame and is reported in `errors`. Pattern time is
-show time, in live frames as in renders and bakes.
-Watchdog: while the worker owes an answer (a frame, a look's compile, an export) and says nothing for 1 s (6 s while
+show time, in live frames as in bakes.
+Watchdog: while the worker owes an answer (a frame, a look's compile) and says nothing for 1 s (6 s while
 it prepares the scene), the look has stopped responding. The runtime terminates the worker, starts a fresh one without
-the look, fails an export in progress, and shows that the look stopped responding until the look changes, which sends
-it again. A worker that cannot load or prepare the scene is fatal, as are more than 5 restarts in 20 s. A cancelled
-export restarts the worker too.
+the look, and shows that the look stopped responding until the look changes, which sends
+it again. A worker that cannot load or prepare the scene is fatal, as are more than 5 restarts in 20 s.
 
 `core/pattern-core.ts` exports (used by the sandbox's worker, the boxes and the Node tests), and its types (`Scene`,
 `PreparedLayer`, `PreparedLook`, `Compiled`, `ParamSchema`, `Pixel`, `G`, `LayerInput`, …):
@@ -546,7 +543,7 @@ its object and errors array, clearing errors each frame; level × `layerEnvelope
 bakes), the output transform (Light and output; `core/light.ts`, the only module that reads the settings'
 fields): `LIGHT` (the defaults), `lightOf(settings)` (bounded, defaults where missing), `prepareLight(scene, light?)`,
 `lightByte(v, light) → 0..255` (the curve alone, white, for showing it), `ledChannels(scene, rgb, prepared, out?, cap = 1) →
-Uint8Array(frame channels)` (the Export dialog's .fseq) and `ledLight(light?) → Float32Array(768)`
+Uint8Array(frame channels)` (the .fseq download, spec/frames "Baked frames") and `ledLight(light?) → Float32Array(768)`
 (each encoded byte's light per colour, 0..1, as the LEDs give it at full output), and for the
 timeline `layerEnvelope(clips, t) → 0..1`, `normalizeClips(clips) → clips | null` (lenient: drops
 bad and overlapping clips), `transitionWeight(…)` and `TRANSITIONS` (spec/looks "Timeline"),
@@ -563,6 +560,4 @@ instead of `data` (type 1 / 2; each block one whole zstd frame or zlib stream of
 compressed by the caller; ≤ 255 blocks, so the block count's high nibble in byte 20 stays 0).
 Header length = 32 + 8 × blocks (u32 first frame, u32 compressed length) + 6 × ranges (u24 start,
 u24 count). `fseqBlocks(frames, per = 80) → [[first, count], …]` splits frames into ≤ 255 blocks.
-`ledRanges(rig) → [[start, count], …]` is the channels the rig's LEDs use; `exportShape(rig) → { fps, stepMs,
-frameChannels, ranges, used }` is what the Export dialog writes (the rig's fps, its whole frame, the LEDs' ranges and
-their total), and `packFrames(full, frames, frameChannels, ranges)` squeezes rendered frames to those ranges in place.
+`ledRanges(rig) → [[start, count], …]` is the channels the rig's LEDs use, the ranges a bake writes.
