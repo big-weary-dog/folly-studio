@@ -8,13 +8,13 @@ import type { G, PreparedLook } from './globals.ts';
 import { composite } from './output.ts';
 import { pixelsForGroups, type Scene } from './scene.ts';
 import { sortStrands } from './sort.ts';
-import { blur, BLUR_MODES, blurState } from './spatial.ts';
+import { blur, blurState } from './spatial.ts';
 import { clamp, isNum, RUN, TAU } from './stdlib.ts';
 import { clipAt, clipFade, layerEnvelope, normalizeClips, type Transition, wipeColours } from './timeline.ts';
 import { nearFor, PLACE } from './place.ts';
 import { makePixel, type Pixel, setPixel } from './pixel.ts';
 import { placeWarps } from './warps.ts';
-import { BLENDS, type Blend, type CompiledLink, FILTER, isOn, type Link, OVER, prepareChain, SPATIAL, type Sub,
+import { BLENDS, type Blend, type CompiledLink, FILTER, isOn, type Link, prepareChain, SPATIAL, type Sub,
   subsPlace, WARP } from './chain.ts';
 import { bend, pass, PASS } from './pass.ts';
 export type { Pixel };
@@ -24,7 +24,7 @@ const isBlend = (b: unknown): b is Blend => BLENDS.includes(b as Blend);
 
 /** A layer as the core takes one (SPEC "Looks"), any field missing. */
 export type LayerInput = Partial<{ id: string, title: string, modules: Partial<Module>[], groups: string[],
-  tags: string[], blend: string, level: number, clips: unknown, enabled: boolean, soften: unknown }>;
+  tags: string[], blend: string, level: number, clips: unknown, enabled: boolean }>;
 
 /** A layer's modules, leaving out any that is not an object; none without a chain. */
 export function layerModules(layer?: LayerInput | null): Partial<Module>[] {
@@ -46,20 +46,6 @@ export function compileLayer(layer?: LayerInput | null): (CompiledLink | null)[]
       throw new Error(`${m.title || m.id || 'Module'}: ${(e as Error)?.message || e}`, { cause: e });
     }
   });
-}
-
-/** A chain's stages (SPEC "Spatial modules"): `soften` as a last blur, then stagesOf. */
-function prepareStages(S: Scene, layer: LayerInput | null | undefined, chain: Link[], idx: Int32Array) {
-  const s = layer?.soften as { radius?: unknown, mode?: unknown } | null | undefined;
-  if (s && typeof s === 'object' && Number(s.radius) > 0) {
-    const mode = BLUR_MODES.includes(s.mode as never) ? s.mode as string : 'wire';
-    chain.push({ id: null, title: 'Soften', kind: SPATIAL, fn: (c) => c, frame: null, mods: [], picks: null,
-      blend: OVER, P: { radius: Number(s.radius), mode, amount: 1 }, hidden: false, input: -1, src: null,
-      fixed: false, schema: {}, saved: {}, out: [0, 0, 0, 0], keep: null,
-      end: true, ix: chain.length, at: 0, from: -1, to: -1, led: false,
-      bright: false, ring: null, op: 'blur', subs: null });
-  }
-  return stagesOf(S, chain, idx);
 }
 
 /** A source a later stage's filter reads keeps its colours (an attached run's filters read the chain round it); the
@@ -218,7 +204,7 @@ export function prepareLayer(scene: Scene, layer: LayerInput | null | undefined,
     blend: isBlend(layer?.blend) ? layer.blend : 'add', level: isNum(layer?.level) ? clamp(layer.level) : 1,
     clips: normalizeClips(layer?.clips), enabled: layer?.enabled !== false,
     p: qs[0], qs, warps: bent.order, c: [0.5, 0, 0, 0],
-    buf: new Float64Array(m * 4), ms: 0, stages: prepareStages(scene, layer, chain, idx),
+    buf: new Float64Array(m * 4), ms: 0, stages: stagesOf(scene, chain, idx),
     runs: prepareRuns(scene, chain, idx),
   };
 }

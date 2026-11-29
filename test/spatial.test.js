@@ -1,12 +1,12 @@
 // Spatial modules (SPEC "Spatial modules"): the rig's neighbour graph, the native blur along the wire and in space,
-// normalised over the layer's own pixels, `soften`, and the staged chain, which is exact where its op is the identity
+// normalised over the layer's own pixels, and the staged chain, which is exact where its op is the identity
 // and leaves chains without spatial modules on their one pass. On the Folly and the mini rig.
 import assert from 'node:assert/strict';
 
 import { describe, test } from 'vitest';
 
 import {
-  compileLayer, compileModule, DEFAULT_SOFTEN, MAX_RADIUS, neighbourGraph, normalizeParams, prepareLayer, prepareScene,
+  compileLayer, compileModule, MAX_RADIUS, neighbourGraph, normalizeParams, prepareLayer, prepareScene,
   renderFrame, resolveParams, STDLIB, toChannels,
 } from '../core/pattern-core.ts';
 import { folly, mini } from './fixtures/rigs.js';
@@ -33,6 +33,8 @@ const gauss = (d, r) => Math.exp(-2 * (d / r) ** 2);
 const layerOf = (layer, S = scene) => prepareLayer(S, layer, compileLayer(layer));
 const rgbOf = (layers, t = 0, S = scene) => Float32Array.from(renderFrame(S, layers, t).rgb);
 const blurMod = (params, id = 'bl') => ({ id, kind: 'filter', title: 'Blur', code: lib('blur'), params });
+/** `layer` with a blur of `radius` and `mode` at the end of its chain. */
+const blurred = (layer, radius, mode) => ({ ...layer, modules: [...layer.modules, blurMod({ radius, mode })] });
 const arch = folly.fixtures.find((f) => f.id.startsWith('main-arch'));
 const LIT = arch.start + 100;                      // one LED mid-arch
 const ONE = `function pixel(p) { return p.k === ${LIT} ? [1, 1, 1] : [0, 0, 0]; }`;
@@ -116,8 +118,8 @@ describe('blur', () => {
     const k = scene.fixture.findIndex((_, k) => other(k) >= 0), near = other(k);
     const code = `function pixel(p) { return p.k === ${k} ? 1 : 0; }`;
     const dot = { id: 'd', modules: [{ id: 's', kind: 'source', code }] };
-    assert.ok(rgbOf([layerOf({ ...dot, soften: { radius: 0.5, mode: 'space' } })])[3 * near] > 0);
-    assert.equal(rgbOf([layerOf({ ...dot, soften: { radius: 0.5, mode: 'wire' } })])[3 * near], 0);
+    assert.ok(rgbOf([layerOf(blurred(dot, 0.5, 'space'))])[3 * near] > 0);
+    assert.equal(rgbOf([layerOf(blurred(dot, 0.5, 'wire'))])[3 * near], 0);
   });
 
   test('normalised over the layer: an evenly lit selection stays even to its edges, and nothing spills out', () => {
@@ -125,8 +127,8 @@ describe('blur', () => {
       code: 'function pixel() { return [0.25, 0.5, 1]; }' }] };
     const plain = rgbOf([layerOf(flat)]);
     for (const mode of ['wire', 'space', 'both']) {
-      const blurred = rgbOf([layerOf({ ...flat, soften: { radius: 1.2, mode } })]);
-      for (let i = 0; i < 3 * N; i++) assert.ok(Math.abs(blurred[i] - plain[i]) < 1e-6, `${mode} at ${i}`);
+      const soft = rgbOf([layerOf(blurred(flat, 1.2, mode))]);
+      for (let i = 0; i < 3 * N; i++) assert.ok(Math.abs(soft[i] - plain[i]) < 1e-6, `${mode} at ${i}`);
     }
   });
 
@@ -135,7 +137,6 @@ describe('blur', () => {
     const plain = rgbOf([layerOf(one())]);
     assert.deepEqual(rgbOf([layerOf(one({ modules: [base, blurMod({ amount: 0 })] }))]), plain);
     assert.deepEqual(rgbOf([layerOf(one({ modules: [base, blurMod({ radius: 0 })] }))]), plain);
-    assert.deepEqual(rgbOf([layerOf(one({ soften: { radius: 0, mode: 'space' } }))]), plain);
     const full = rgbOf([layerOf(one({ modules: [base, blurMod({ radius: 0.4 })] }))]);
     const half = rgbOf([layerOf(one({ modules: [base, blurMod({ radius: 0.4, amount: 0.5 })] }))]);
     for (const k of [LIT, LIT + 1, LIT + 3]) assert.ok(Math.abs(half[3 * k] - (plain[3 * k] + full[3 * k]) / 2) < 1e-6);
@@ -143,8 +144,8 @@ describe('blur', () => {
 
   test('alpha: a transparent pixel adds no colour, and blurring spreads coverage', () => {
     const dot = `function pixel(p) { return p.k === ${LIT} ? [1, 0, 0, 1] : [0, 1, 0, 0]; }`;
-    const L = layerOf({ id: 'a', groups: ['arches'], blend: 'over', soften: { radius: 0.3, mode: 'wire' },
-      modules: [{ id: 's', kind: 'source', code: dot }] });
+    const L = layerOf(blurred({ id: 'a', groups: ['arches'], blend: 'over',
+      modules: [{ id: 's', kind: 'source', code: dot }] }, 0.3, 'wire'));
     renderFrame(scene, [L], 0);
     const j = [...L.idx].indexOf(LIT + 1), o = 4 * j;
     assert.deepEqual([L.buf[o], L.buf[o + 1], L.buf[o + 2]], [1, 0, 0], 'red, never green');
@@ -198,8 +199,8 @@ describe('the staged chain', () => {
 
   test('deterministic: a fresh scene and layer bake the same bytes', () => {
     const run = () => {
-      const S = prepareScene(folly), L = [layerOf(look([...MODS, blurMod({ radius: 0.7, mode: 'both' }), MASK],
-        { soften: DEFAULT_SOFTEN }), S)];
+      const S = prepareScene(folly), L = [layerOf(look([...MODS, blurMod({ radius: 0.7, mode: 'both' }), MASK,
+        blurMod({ radius: 0.15, mode: 'wire' }, 'b2')]), S)];
       return toChannels(S, renderFrame(S, L, 2.5).rgb);
     };
     assert.deepEqual(run(), run());
@@ -213,16 +214,9 @@ describe('the staged chain', () => {
     assert.ok(r.rgb.every((v) => v === 0));
   });
 
-  test('soften is a blur at the end of the chain', () => {
-    const s = { radius: 0.35, mode: 'space' };
-    assert.deepEqual(rgbOf([layerOf(look(MODS, { soften: s }))], 2),
-      rgbOf([layerOf(look([...MODS, blurMod({ ...s, amount: 1 })]))], 2));
-  });
-
-  test('on the mini rig: z up, a panel and floods; soften keeps it lit and finite', () => {
+  test('on the mini rig: z up, a panel and floods; a blur keeps it lit and finite', () => {
     const S = prepareScene(mini);
-    const L = layerOf({ id: 'm', modules: [{ id: 's', kind: 'source', code: lib('bars') }],
-      soften: { radius: 0.5, mode: 'both' } }, S);
+    const L = layerOf(blurred({ id: 'm', modules: [{ id: 's', kind: 'source', code: lib('bars') }] }, 0.5, 'both'), S);
     const rgb = rgbOf([L], 1, S);
     assert.ok(rgb.every(Number.isFinite) && rgb.some((v) => v > 0.2));
   });
@@ -264,10 +258,10 @@ describe('cost', () => {
   { id: 'w', kind: 'warp', code: lib('twist') }];
   const demo = (extra, more = []) => layerOf({ id: 'l', groups: ['cathedral'], modules: [...DEMO, ...more], ...extra });
 
-  test('soften and a 1 m space blur stay cheap beside the demo look (a big blur regression fails)', () => {
-    const runs = { plain: demo(), soften: demo({ soften: DEFAULT_SOFTEN }),
+  test('a 0.15 m wire blur and a 1 m space blur stay cheap beside the demo look (a big blur regression fails)', () => {
+    const runs = { plain: demo(), wire: demo({}, [blurMod({ radius: 0.15, mode: 'wire' })]),
       space: demo({}, [blurMod({ radius: 1, mode: 'space' })]) };
-    const rgb = new Float32Array(3 * N), ms = { plain: [], soften: [], space: [] };
+    const rgb = new Float32Array(3 * N), ms = { plain: [], wire: [], space: [] };
     for (let f = 0; f < 140; f++) {          // interleaved, so a busy machine slows all three alike
       for (const [name, L] of Object.entries(runs)) {
         const t0 = performance.now();
@@ -276,10 +270,10 @@ describe('cost', () => {
       }
     }
     const med = Object.fromEntries(Object.entries(ms).map(([k, v]) => [k, v.sort((a, b) => a - b)[v.length >> 1]]));
-    console.info(`a frame of the demo look: ${med.plain.toFixed(2)} ms; soften (${DEFAULT_SOFTEN.radius} m wire) `
-      + `${med.soften.toFixed(2)} ms; a 1 m space blur ${med.space.toFixed(2)} ms`);
-    // Measured: soften adds about 10 % and the 1 m space blur a third; these bounds are 3–4× what they add.
-    assert.ok(med.soften < 1.4 * med.plain, 'soften');
+    console.info(`a frame of the demo look: ${med.plain.toFixed(2)} ms; a 0.15 m wire blur ${med.wire.toFixed(2)} ms; `
+      + `a 1 m space blur ${med.space.toFixed(2)} ms`);
+    // Measured: the wire blur adds about 10 % and the 1 m space blur a third; these bounds are 3–4× what they add.
+    assert.ok(med.wire < 1.4 * med.plain, 'wire blur');
     assert.ok(med.space < 2 * med.plain, 'space blur');
   });
 });

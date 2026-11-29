@@ -34,7 +34,7 @@ export {
   LIGHT, type Light, LIGHT_LIMITS, ledChannels, ledLight, lightByte, lightOf, prepareLight,
 } from './light.ts';
 export { toChannels } from './output.ts';
-export { BLUR_MODES, DEFAULT_SOFTEN, MAX_RADIUS, neighbourGraph } from './spatial.ts';
+export { BLUR_MODES, MAX_RADIUS, neighbourGraph } from './spatial.ts';
 export type { BlurMode, Neighbours } from './spatial.ts';
 export { linkMap, waveStep } from './links.ts';
 export type { Links } from './links.ts';

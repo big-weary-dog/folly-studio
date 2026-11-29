@@ -65,7 +65,7 @@ stays cheap on a phone.
   source, one list of directions, motion from integrated clocks so binding a speed never jumps, and drawing on
   transparent over a bed. Splitting costs per-pixel work, so presets are timed in `npm run perf` beside the sources.
 - **Blur is the core's.** The one thing a pixel cannot do alone is read its neighbours, so the core does it natively
-  (`blur`, each layer's `soften`) from a neighbour graph built once per rig; a chain with a blur runs in stages round
+  (`blur`) from a neighbour graph built once per rig; a chain with a blur runs in stages round
   it, and one without keeps its single pass. A warp stops at a blur or trails: there is no colour at a bent position
   to read.
 - **Colours are picks, not hexes.** A source knows nothing of palette roles; people choose its colours from the

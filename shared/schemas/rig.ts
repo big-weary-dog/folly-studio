@@ -4,7 +4,7 @@
 import { z } from 'zod';
 
 import { BLENDS, MODULE_KINDS, SOURCE_BLENDS } from '../../core/pattern-core.ts';
-import { Globals, ID, MAX_MODULES, Params, Soften } from './look.ts';
+import { Globals, ID, MAX_MODULES, Params } from './look.ts';
 
 const int = (min = 0) => z.number().int().min(min);
 const xyz = z.tuple([z.number(), z.number(), z.number()]);
@@ -50,7 +50,7 @@ const PresetModule = z.strictObject({ ref: z.string().regex(NAME), id: z.string(
 /** A preset's layer: its chain, and how the layer blends; it plays where the person puts it. */
 const PresetLayer = z.strictObject({ title: z.string().max(200).optional(),
   modules: z.array(PresetModule).min(1).max(MAX_MODULES), blend: z.enum(BLENDS).optional(),
-  level: z.number().min(0).max(1).optional(), soften: Soften.optional() });
+  level: z.number().min(0).max(1).optional() });
 /** A preset: a recipe of layers of library modules, listed in index.json with no code file of its own. */
 export const Preset = z.strictObject({ ...shelfed, kind: z.literal('preset'),
   layers: z.array(PresetLayer).min(1).max(4), globals: Globals.optional() })

@@ -26,8 +26,8 @@ const near = (a, b, eps, what) => assert.ok(Math.abs(a - b) <= eps, `${what}: ${
 for (const [rigName, rig] of Object.entries({ folly, mini })) {
   const scene = prepareScene(rig);
   describe(`on the ${rigName} rig`, () => {
-    test('no groups picked: nothing lit, through warps, filters and soften, with no error', () => {
-      const layer = { id: 'l', groups: [], soften: { radius: 0.5, mode: 'wire' },
+    test('no groups picked: nothing lit, through warps and filters, with no error', () => {
+      const layer = { id: 'l', groups: [],
         modules: [mod('anchor', 'warp'), mod('polar', 'warp'), probe('lx', 'ly', 'r'), mod('blur', 'filter'),
           mod('edge-fade', 'filter')] };
       const L = prepareLayer(scene, layer, compileLayer(layer)), { rgb, errors } = renderFrame(scene, [L], 1.25);

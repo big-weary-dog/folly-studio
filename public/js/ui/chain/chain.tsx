@@ -17,7 +17,6 @@ import { ParamsPanel } from '../params/params.tsx';
 import type { Preview } from '../studio/preview.ts';
 import type { Entry } from '../shelf/shelf.tsx';
 import { SideExpand, SideFold } from '../studio/side-panels.tsx';
-import { SoftenRow } from './soften.tsx';
 import type { Studio } from '../studio/store.ts';
 
 const MAX_MODULES = 8;
@@ -44,7 +43,6 @@ export function ChainPane({ st, pv }: Props) {
             ? standardTitle(st.module.value, st.data.library) || st.module.value.title : 'Choose module'}</span>
           <span aria-hidden="true">▾</span></button>}
         {(!narrow || choosing) && <div class="chain-host"><Chain st={st} pv={pv} /></div>}
-        <SoftenRow st={st} l={l} />
         {narrow && <div class="params-host"><ModuleSettings st={st} /></div>}
       </div>
     </section>);

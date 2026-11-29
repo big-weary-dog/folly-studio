@@ -40,8 +40,7 @@ what the Studio saves the API accepts.
 - **Composition** (`ui/chain/chain.tsx`, `ui/params/params.tsx`, `ui/shelf/shelf.tsx`, `ui/globals/look-globals.tsx`): the selected layer's
   module chain (a line a module: kind badge, the library's name, a source's blend or a filter's
   input, enable, delete; wide, the selected one's settings open under it,
-  a click on it closing or opening them, ▾ ▸), its Soften row (radius and mode; new layers
-  start at `DEFAULT_SOFTEN`), the pickers (Add a module: tabs Sources, Warps, Filters; Add a layer: Sources,
+  a click on it closing or opening them, ▾ ▸), the pickers (Add a module: tabs Sources, Warps, Filters; Add a layer: Sources,
   one source, and Presets; only the library's modules, never a blank one, beside the groups the new layer plays on;
   one-line rows by category with a filter, the tab remembered for the session, each row auditioned in the 3D view;
   module auditions use the same chain insertion as Add), the
@@ -81,7 +80,7 @@ what the Studio saves the API accepts.
 - <a id="simple"></a>**Simple.** On a laptop the Studio is Simple until the user menu's **Advanced editing** is
   switched on: the 3D view, its camera, the layers (name, mute, solo, order), the selected module's settings, the
   dock's Look tab (the palette, and the look's faders if it has any), Share, Export (Check & bake, the look's JSON)
-  and Save. Advanced adds the Timeline tab, History, ∿ on every setting, modulators and + Macro, Plays on, Soften,
+  and Save. Advanced adds the Timeline tab, History, ∿ on every setting, modulators and + Macro, Plays on,
   a layer's blend and level, Composite and + Module, Export .fseq and the 3D view's style buttons. The choice is
   kept per browser; unset, an account starts Advanced and a guest or visitor Simple (a visitor has no menu, so
   stays Simple). A phone has its own light view (below) and no Advanced editing. Clips, automation, modulation and
@@ -105,7 +104,7 @@ what the Studio saves the API accepts.
   Layers lists one row a layer (name, mute, status); tapping one opens its settings in
   the same panel (‹ Layers back, its name, mute, the layer menu, plays on, module selector and params).
   The light view hides
-  blend, level, solo and moving up or down on the rows, the layer and module names and Soften in the settings, the
+  blend, level, solo and moving up or down on the rows, the layer and module names in the settings, the
   3D view's style buttons. More holds the 3D view's Show unlit, LEDs
   and quality. On a phone the preview starts without
   Show unlit, the Playa view drops the scaffold lines, and Points draws at a pixel ratio of 1.

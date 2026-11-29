@@ -34,7 +34,6 @@
     {
       "title": "Arches",
       "tag": ["arch-main", "arch-mini"],
-      "soften": {"radius": 0, "mode": "wire"},
       "clips": [{"start": 4, "end": 30, "fadeIn": 2}],
       "modules": [
         {

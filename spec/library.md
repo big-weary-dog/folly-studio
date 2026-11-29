@@ -263,12 +263,12 @@ through the same places.
 `public/patterns/index.json` lists the library, one entry each `{ name, title, summary, tags, kind, category }`
 (`shared/schemas/rig.ts`): a module (`kind` source, warp or filter; its code in `<name>.js`; `use()` runs a source
 by name) or a **preset**, a recipe with no file: `{ …, kind: 'preset', layers: [{ title?, modules: [{ ref, id?,
-title?, params?, blend?, as?, input?, enabled? }], blend?, level?, soften? }], globals? }`, 1–4 layers of 1–8 modules
+title?, params?, blend?, as?, input?, enabled? }], blend?, level? }], globals? }`, 1–4 layers of 1–8 modules
 each, a module the library's by `ref` (an `input` names an `id` in its layer), params as a look's. A category belongs
 to one kind. Names are unique across the index. A module with `hidden: true` is kept only for the looks that name it
 (spec/looks "Modules"): `GET /api/library` marks it `hidden`, so the Studio fills such looks' code but no shelf,
 picker or tour offers it (none is now). The server drops a preset that is malformed or names a module the library lacks. The Studio makes a
-preset's layers from the library's modules (fresh ids, inputs followed), on the whole rig, softened unless it says,
+preset's layers from the library's modules (fresh ids, inputs followed), on the whole rig,
 above the selected layer; of its `globals` it adds the macros the look lacks and its palette where the look has none,
 and leaves the rest. A preset that binds `energy` brings an `energy` macro (0..1, 0.5) for it.
 
@@ -320,8 +320,7 @@ At most 32,768 characters as JSON. Each LED or pane takes the character at its c
 
 A filter whose code sets `const spatial = 'blur'` (or `'sort'`, below) is a **spatial** module: the core's native
 op, which reads the neighbours' colours (its `filter`, the identity, is what a core without it runs). The library's
-`blur` is one;
-`layer.soften` (`{ radius, mode }`) is one more at the end of the chain, `amount` 1. Its params: `radius` (metres,
+`blur` is one, and a layer's only blur. Its params: `radius` (metres,
 0–1.5; along the wire, metres of wire), `mode` (a choice: `wire`, the pixels of its own fixture by their distance
 along it; `space`, every pixel within the radius; `both`, the two kernels summed) and `amount` (0–1, its mix with the
 unblurred colour), modulated like any number param. Each pixel becomes the weighted mean of itself and its neighbours
@@ -534,10 +533,10 @@ first), `pixelsForGroups(scene, ids, tags?) → Int32Array` (spec/looks "Looks")
 `tagCentres(scene, tag) → [[X, Y, Z]]`, `FLASH` (the default limits), `flashLimits(partial?) → limits` and
 `new FlashWatch(scene, limits?, { record? })` (Baked frames, Checks), `prepareLayer(scene, layer, compiled[])
 → prepared`
-(keeps `normalizeClips(layer.clips)`; a chain with spatial modules or `soften` gets its stage buffers here),
+(keeps `normalizeClips(layer.clips)`; a chain with spatial modules gets its stage buffers here),
 `neighbourGraph(scene) → { space, wire }` (each CSR: pixel k's neighbours `nb[off[k]]…nb[off[k + 1] − 1]` at
 distances `d`, nearest first; Int32Array, Int32Array, Float32Array; cached on the scene), `MAX_RADIUS` (1.5),
-`BLUR_MODES`, `DEFAULT_SOFTEN`, `prepareLook({ globals, automation, bpm }) → look`,
+`BLUR_MODES`, `prepareLook({ globals, automation, bpm }) → look`,
 `renderFrame(scene, preparedLayers, t, out?, look?, result?) → { rgb, errors }` (an optional previous result reuses
 its object and errors array, clearing errors each frame; level × `layerEnvelope`, or a wipe's
 `transitionWeight` per pixel; skips layers at 0; allocation-free per layer; sets each prepared layer's `ms`, its time this frame), `normalizeGlobals(globals)`, `automationAt(points, t)`, `PALETTE_ROLES`,

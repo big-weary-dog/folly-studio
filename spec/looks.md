@@ -11,7 +11,7 @@ browser's too:
 ```jsonc
 { "title": "Coral reef", "summary": "…", "duration": 30, "bpm": 120, "chain": 2, "layers": [
   { "id": "l1", "title": "Sea", "groups": ["cathedral"], "tags": ["all"], "blend": "add" | "over" | "max" | "multiply",
-    "level": 1, "clips": [{ "start": 0, "end": 12, "fadeIn": 2, "fadeOut": 3 }], "soften": { "radius": 0.15, "mode": "wire" },
+    "level": 1, "clips": [{ "start": 0, "end": 12, "fadeIn": 2, "fadeOut": 3 }],
     "modules": [
       { "id": "m1", "kind": "source", "title": "Chase", "ref": "single-strand",
         "params": { "speed": 40, "colours": { "pick": "body/accent", "rotate": 0.25 } } },
@@ -72,9 +72,9 @@ below.
   its stage and the summary says which layers changed. Trails that do not declare their stage (`ref: 'trails'`)
   get `const stage = 'history'`. Stored looks are converted at start (their versions too); a bake of an exact
   conversion keeps its place.
-- **Soften** (optional): `{ radius: 0–1.5 m, mode: 'wire' | 'space' | 'both' (default 'wire') }`, a blur at the end
-  of the chain (spec/library "Spatial modules"); radius 0 is none. New layers in the Studio and generated layers get
-  `DEFAULT_SOFTEN`; a layer without it has none.
+- **Blur**: a layer's blur is its `blur` modules (spec/library "Spatial modules"); new layers start sharp. A stored
+  `soften` (`{ radius, mode }`, from before) is what `tools/rewrite-looks.ts` turns into a trailing `blur` module of
+  that radius and mode, `amount` 1 (radius 0: dropped); the core reads no `soften`.
 - **Colours** (spec/library "Palettes"): a colour param's value is a pick string (≤ 200 characters, not checked: a bad one plays
   the default, as a bad hex does), `[r, g, b]`, or `{ pick, blend?, range?, rotate? }` (checked: tokens, `step`
   or `smooth`, two numbers 0..1, a number 0..1 or a binding). A layer's `palette`, a role remap the core does not read,
