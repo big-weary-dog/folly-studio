@@ -7,7 +7,8 @@ import { readFileSync } from 'node:fs';
 import { describe, test } from 'vitest';
 
 import { groupChecked, groupPartial, toggleGroup, type Tree } from '../public/js/ui/shelf/groups-model.ts';
-import { buildGroupIndex, cleanLayer, makeLayer, normaliseLayers } from '../public/js/ui/studio/model.ts';
+import { cleanLayer, makeLayer, normaliseLayers } from '../public/js/ui/studio/model.ts';
+import { buildGroupIndex } from '../public/js/ui/shelf/group-index.ts';
 
 // all ─┬ arches ─┬ a1
 //      │         └ a2 ─ a2x

@@ -5,6 +5,7 @@ import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Module } from '../../../../shared/schemas/look.ts';
 import type { LibraryEntry } from '../../../../shared/schemas/rig.ts';
 import { humanize } from '../kit/format.ts';
+import { persisted } from '../kit/prefs.ts';
 import { openDialog } from '../kit/dialog.tsx';
 import type { Extra } from '../../sandbox-protocol.ts';
 import { isPreset, moduleFromLibrary, type Layer, withPresetGlobals } from '../studio/model.ts';
@@ -22,12 +23,8 @@ const TABS: Record<Mode, [Tab, string][]> = {
   look: [['preset', 'Presets'], ['source', 'Sources']],
 };
 const TRY = '~audition';
-const remembered = (mode: string): Tab | null => {
-  try { return sessionStorage.getItem(`shelf-${mode}`) as Tab | null; } catch { return null; }
-};
-const remember = (mode: string, tab: Tab) => {
-  try { sessionStorage.setItem(`shelf-${mode}`, tab); } catch { /* storage off: the default next time */ }
-};
+/** The tab each mode last showed, this session; storage off, the default. */
+const kept = (mode: Mode) => persisted<string | null>(`shelf-${mode}`, (s) => s, null, { session: true });
 
 /** The biggest part of the canvas the dialog leaves clear, in CSS px of the canvas; null when it is too small. */
 function clearOf(canvas: HTMLElement, dlg: HTMLElement) {
@@ -94,7 +91,7 @@ export function openShelf({ library, onPick, audition, mode, only, replacing = f
       audition?.pv.viewer?.setClear(null);
     }, body: (close) => {
       const [tried, setTried] = useState<Entry | null>(null), [query, setQuery] = useState('');
-      const [tab, setTab] = useState<Tab>(() => tabs.find(([t]) => t === remembered(mode))?.[0] ?? tabs[0][0]);
+      const [tab, setTab] = useState<Tab>(() => tabs.find(([t]) => t === kept(mode).get())?.[0] ?? tabs[0][0]);
       const hovered = useRef<Entry | null>(null), main = useRef<HTMLDivElement>(null), touch = useRef(false);
       useLayoutEffect(() => {
         const v = audition?.pv.viewer, d = main.current?.closest('dialog');
@@ -148,7 +145,7 @@ export function openShelf({ library, onPick, audition, mode, only, replacing = f
             const n = query ? entriesOf(t).filter(shows).length : 0;
             return <button type="button" role="tab" class="btn small" aria-selected={t === tab} data-kind={t}
               data-tour={`shelf-tab:${t}`}
-              onClick={() => { setTab(t); remember(mode, t); }}>{label}{query ? ` ${n}` : ''}</button>;
+              onClick={() => { setTab(t); kept(mode).set(t); }}>{label}{query ? ` ${n}` : ''}</button>;
           })}</div>
           <input type="search" class="shelf-find" placeholder="Filter: fire, rose, chase, sky…"
             aria-label="Filter the library" value={query} onInput={(e) => setQuery(e.currentTarget.value)} />

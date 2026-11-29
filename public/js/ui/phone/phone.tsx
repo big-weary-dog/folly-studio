@@ -8,10 +8,9 @@ import { closeOnPick, placeMenu, useMenuId } from '../studio/menu.ts';
 import { cx, humanize } from '../kit/format.ts';
 import { Switch } from '../kit/field.tsx';
 import type { Preview } from '../studio/preview.ts';
-import type { Studio, Tab } from '../studio/store.ts';
+import { TABS } from '../studio/panels.ts';
+import type { Studio } from '../studio/store.ts';
 import { LayerName } from '../layers/layers.tsx';
-
-const TABS: Tab[] = ['layers', 'look', 'more'];
 
 /** The layer whose settings Layers shows; the Studio clears it as it closes. */
 export const drill = signal<string | null>(null);

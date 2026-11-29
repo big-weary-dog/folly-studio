@@ -8,7 +8,8 @@ import type { Module } from '../../../../shared/schemas/look.ts';
 import { cx } from '../kit/format.ts';
 import { flatModules } from '../../../../shared/tree.ts';
 import { removalBlock } from './composite-model.ts';
-import { blendOptions, KIND_LABELS, type Reach } from '../studio/model.ts';
+import { blendOptions, KIND_LABELS } from '../studio/model.ts';
+import type { Reach } from './chain-wires.ts';
 import type { TreeDrag } from './tree-drag.ts';
 import { type State, STATE_TEXT } from '../studio/layer-status.ts';
 

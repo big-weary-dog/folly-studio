@@ -1,11 +1,10 @@
 // A bug report's captured Studio, as the replay sets it (report-studio.ts): an account sent it, so each piece is
 // checked and bounded here, and one that does not fit is left as the admin's own (undefined).
 import { QUALITY } from '../studio/preview.ts';
-import { type Dock, type SideView, TABS } from '../studio/store.ts';
+import { DOCKS, SIDES, TABS } from '../studio/panels.ts';
 import { MAX_PPS } from '../timeline/state.ts';
 
 const MAX_IDS = 500, MAX_ID = 200, MAX_SECONDS = 600;
-const DOCKS: readonly Dock[] = ['timeline', 'look'], SIDES: readonly SideView[] = ['split', 'layers', 'params'];
 const MODES = ['playa', 'points'] as const;
 
 type Raw = Record<string, unknown>;

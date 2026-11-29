@@ -1,9 +1,10 @@
 // A new build under an open page (SPEC "Updates"): /build.json names the commit the server serves; a page that sees it
 // change, or a lazy chunk fail to load, reloads by itself when nothing is unsaved, once per build (a sessionStorage
 // marker, so a build whose chunks really fail cannot loop), and otherwise leaves it to the caller's toast.
+import { persisted } from './kit/prefs.ts';
 import { leaveGuard } from './session.ts';
 
-const MARK = 'folly-reloaded-for', EVERY = 5 * 60_000;
+const mark = persisted<string | null>('folly-reloaded-for', (s) => s, null, { session: true }), EVERY = 5 * 60_000;
 /** Text controls whose text, once left, is the store's (a param's lines): the dirty flag covers
  *  them. Focused, any text control counts: a param's lines reach the store only on leaving it. */
 const KEPT = '[data-kept]';
@@ -31,10 +32,7 @@ export function unsaved(doc: Document = document) {
 export async function reloadIfIdle(): Promise<boolean> {
   if (unsaved()) return false;
   const build = await served() ?? 'unknown';
-  try {
-    if (sessionStorage.getItem(MARK) === build) return false;
-    sessionStorage.setItem(MARK, build);
-  } catch { return false; }   // no storage, no loop guard: leave it to the person
+  if (mark.get() === build || !mark.set(build)) return false;   // no storage, no loop guard: leave it to the person
   if (unsaved()) return false;   // typed into while /build.json answered
   location.reload();
   return true;

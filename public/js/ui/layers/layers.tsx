@@ -68,8 +68,7 @@ export function LayersPane({ st, pv }: Props) {
     for (const set of [st.muted, st.solo]) if (set.peek().has(l.id)) st.toggle(set, l.id);
     const left = st.look.peek().layers;
     st.select(left[Math.min(i, left.length - 1)]?.id ?? null);
-    const step = st.step();
-    toast(`Deleted “${l.title}”.`, { action: { label: 'Undo', onClick: () => st.undoStep(step) } });
+    st.toastUndo(`Deleted “${l.title}”.`);
   }
   // Add a layer (shelf.tsx): one source, or a preset's layers above the selected one, with the globals it
   // needs; each where the selected layer plays (none selected: the whole rig).

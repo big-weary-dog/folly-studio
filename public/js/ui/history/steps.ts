@@ -23,7 +23,8 @@ export const CONTENT = ['title', 'summary', ...PLAYS] as const;
 
 const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
 const q = (s?: string) => `“${s || 'Untitled'}”`;
-const once = () => `${Date.now()}.${Math.random()}`;   // a key nothing folds into
+let made = 0;
+const once = () => `once:${++made}`;   // a key nothing folds into
 const firstDiff = (a?: object | null, b?: object | null) => {
   const x = (a ?? {}) as Record<string, unknown>, y = (b ?? {}) as Record<string, unknown>;
   return [...new Set([...Object.keys(x), ...Object.keys(y)])].find((k) => !same(x[k], y[k])) ?? '';

@@ -8,7 +8,7 @@ import { h, render } from 'preact';
 
 import { api } from '../../api.ts';
 import { leaveGuard, navigate, user } from '../session.ts';
-import { SHOWN, tourView } from './view.ts';
+import { shown, tourView } from './view.ts';
 import { tick, watchPage } from './anchors.ts';
 import { Overlay } from './overlay.tsx';
 import { PATH } from './path.ts';
@@ -29,7 +29,7 @@ export const step = computed(() => (open.value ? PATH.steps[open.value.i] : null
 
 /** Seen, on the account and in this browser. Offline, the browser's flag keeps it from opening again here. */
 function save() {
-  try { localStorage.setItem(SHOWN, '1'); } catch { /* storage off: the account keeps it */ }
+  shown.set(true);   // storage off: the account keeps it
   const u = user.peek();
   if (!u || u.tour) return;
   user.value = { ...u, tour: { seen: true } };

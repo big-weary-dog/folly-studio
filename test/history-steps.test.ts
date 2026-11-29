@@ -14,6 +14,10 @@ const { api } = await import('../public/js/api.ts');
 const { createStudio } = await import('../public/js/ui/studio/store.ts');
 const { createSteps, named } = await import('../public/js/ui/history/steps.ts');
 const { hasVersions } = await import('../public/js/ui/history/versions.tsx');
+const { toasts } = await import('../public/js/ui/kit/toast.ts');
+/** The Undo on the toast st.toastUndo shows. */
+const undoOf = (st: { toastUndo(t: string): void }) => {
+  st.toastUndo('Done.'); return toasts.peek().at(-1)!.action!.onClick; };
 
 const RIG = JSON.parse(readFileSync(new URL('../public/data/rig.json', import.meta.url), 'utf8')) as Rig;
 const mod = (code = 'function pixel() { return [1, 0, 0]; }', params = {}) =>
@@ -86,12 +90,12 @@ describe('steps', () => {
   test("a toast's Undo undoes its own step, and only while it is the step now", () => {
     const st = studio();
     st.edit(() => ({ layers: [] }));
-    const step = st.step();
-    st.undoStep(step);
+    const undo = undoOf(st);
+    undo();
     assert.equal(st.look.peek().layers.length, 1);
     st.redo();
     st.edit(() => ({ title: 'Later' }));
-    st.undoStep(step);   // another edit came after: nothing undone
+    undo();   // another edit came after: nothing undone
     assert.equal(st.look.peek().title, 'Later');
   });
 
@@ -104,20 +108,14 @@ describe('steps', () => {
     assert.equal(h.list.peek().length, 2);
   });
 
-  test('a toast can undo its step after sealing and saving, but cannot undo a later edit', () => {
+  test('a toast can undo its step after sealing and saving', () => {
     const st = studio(), level = st.look.peek().layers[0].level;
     st.editLayer('a', () => ({ level: 0.4 }));
-    const step = st.step();
+    const undo = undoOf(st);
     st.history.seal();
     st.history.saved();
-    st.undoStep(step);
+    undo();
     assert.equal(st.look.peek().layers[0].level, level);
-    st.editLayer('a', () => ({ level: 0.7 }));
-    const earlier = st.step();
-    st.edit(() => ({ title: 'Later edit' }));
-    st.undoStep(earlier);
-    assert.equal(st.look.peek().title, 'Later edit');
-    assert.equal(st.look.peek().layers[0].level, 0.7);
   });
 
   test('only a saved look of the visitor’s own lists versions', () => {

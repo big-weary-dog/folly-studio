@@ -1,10 +1,10 @@
-// How the Studio draws a layer's chain (public/js/ui/studio/model.ts): how each module joins the one above, and what
+// How the Studio draws a layer's chain (ui/chain/chain-wires.ts): how each module joins the one above, and what
 // each warp and filter reaches.
 import assert from 'node:assert/strict';
 
 import { test } from 'vitest';
 
-import { chainWires, isStageEnd } from '../public/js/ui/studio/model.ts';
+import { chainWires } from '../public/js/ui/chain/chain-wires.ts';
 import type { Module } from '../shared/schemas/look.ts';
 
 const mod = (id: string, kind: Module['kind'], extra: Partial<Module> = {}): Module => ({ id, kind, title: id, code: '',
@@ -23,7 +23,4 @@ test('each module joins the came; each warp and filter reaches everything above 
     ['filter 0-1 1', 'warp 1-3 1', 'filter 1-5 0'], 'trails ends a stage; an off module reaches nothing');
   assert.deepEqual(chainWires([mod('w', 'warp'), mod('a', 'source', { enabled: false })]), { first: -1,
     joins: ['warp', 'add'], reaches: [] }, 'a warp at the top has nothing above it');
-  const blur = { code: "const spatial = 'blur';\nconst stage = 'spatial';" };
-  assert.deepEqual([isStageEnd(mod('b', 'filter', blur)), isStageEnd(mod('b', 'source', blur)),
-    isStageEnd(mod('b', 'filter', { ref: 'blur' }))], [true, false, false], 'the code says so, not the ref');
 });

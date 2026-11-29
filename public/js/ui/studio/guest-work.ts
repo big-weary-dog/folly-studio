@@ -5,18 +5,19 @@ import { effect } from '@preact/signals';
 
 import type { Look } from '../../../../shared/schemas/api.ts';
 import { confirmDialog } from '../kit/dialog.tsx';
+import { persisted } from '../kit/prefs.ts';
 import { navigate, user } from '../session.ts';
 import type { Studio } from './store.ts';
 
-const KEY = 'folly-guest-work';
+const kept = persisted<object | null>('folly-guest-work', (s) => {
+  const v: unknown = JSON.parse(s);
+  return v && typeof v === 'object' && Array.isArray((v as { layers?: unknown }).layers) ? v : undefined;
+}, null, { text: JSON.stringify });
 
 /** The work kept here, as a look to open (never one of the server's: no id), or null. */
 export function guestWork(): Look | null {
-  try {
-    const kept = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (!kept || typeof kept !== 'object' || !Array.isArray(kept.layers)) return null;
-    return { ...kept, id: '', owner: user.peek()?.id } as Look;
-  } catch { return null; }
+  const v = kept.get();
+  return v && { ...v, id: '', owner: user.peek()?.id } as Look;
 }
 
 /** An account's Studio opened the work: it is unsaved there, and the copy here goes once it is saved or discarded. */
@@ -24,14 +25,12 @@ export function adoptGuestWork(st: Pick<Studio, 'saved' | 'dirty' | 'ready'>) {
   st.saved.value = '';
   const stop = effect(() => {
     if (!st.ready.value || st.dirty.value) return;
-    try { localStorage.removeItem(KEY); } catch { /* storage off: nothing kept */ }
+    kept.drop();
     queueMicrotask(() => stop());
   });
 }
 
-const write = (st: Pick<Studio, 'body'>) => {
-  try { localStorage.setItem(KEY, JSON.stringify(st.body.peek())); } catch { /* storage off: kept for this visit */ }
-};
+const write = (st: Pick<Studio, 'body'>) => kept.set(st.body.peek());   // storage off: kept for this visit
 
 /** Keeps a visitor's edits here, half a second after each: the returned function stops (and writes what is due). */
 export function keepGuestWork(st: Pick<Studio, 'body' | 'dirty'>) {

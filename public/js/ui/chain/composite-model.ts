@@ -25,11 +25,11 @@ export function placeOf(mods: Module[], id: string, box: Box = null): { box: Box
   return null;
 }
 
+/** The composite `comp` names. */
+const compOf = (mods: Module[], comp: string) => flatModules(mods).find((m) => m.id === comp);
 /** The modules of a list. */
-export function listOf(mods: Module[], box: Box): Module[] {
-  if (!box) return mods;
-  return flatModules(mods).find((m) => m.id === box.comp)?.layers?.[box.sub]?.modules ?? [];
-}
+export const listOf = (mods: Module[], box: Box): Module[] =>
+  (box ? compOf(mods, box.comp)?.layers?.[box.sub]?.modules ?? [] : mods);
 
 /** The chain with list `box` as fn(it). */
 export function withList(mods: Module[], box: Box, fn: (list: Module[]) => Module[]): Module[] {
@@ -38,8 +38,6 @@ export function withList(mods: Module[], box: Box, fn: (list: Module[]) => Modul
     ? { ...s, modules: fn(s.modules.slice()) } : s)) }));
 }
 
-/** The composite `comp` names. */
-const compOf = (mods: Module[], comp: string) => flatModules(mods).find((m) => m.id === comp);
 /** Can list `box` go, as the move or delete of all it holds would leave it empty? (It is a sub-layer, not the last.) */
 const goes = (mods: Module[], box: Box): box is NonNullable<Box> => !!box
   && (compOf(mods, box.comp)?.layers?.length ?? 0) > 1;
