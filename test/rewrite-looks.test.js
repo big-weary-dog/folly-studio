@@ -186,6 +186,19 @@ test('a soften becomes a trailing blur that plays the same, its bake kept; radiu
       [[]]);
   });
 
+test('a soften on a look stored as refs keeps its code\'s hash, so its bake and review stay', async () => {
+  const dir = folder('refs', [stored('refs')]);
+  await rewriteLooks({ dataDir: dir, publicDir, apply: true });
+  const [was] = looksIn(dir);
+  was.layers[0].soften = { radius: 0.3, mode: 'wire' };
+  was.bake.layersHash = layersHash(renderFields(read(was)));
+  writeFileSync(path.join(dir, 'looks.json'), `[\n${JSON.stringify(was)}\n]\n`);
+  assert.equal((await rewriteLooks({ dataDir: dir, publicDir, apply: true, now: new Date(2e12) })).rewrites[0].bake,
+    'kept');
+  const now = read(looksIn(dir)[0]);
+  assert.deepEqual([now.bake?.layersHash, now.reviewed], [layersHash(renderFields(now)), true]);
+});
+
 test('a soften on a full chain is dropped, and its bake with it', async () => {
   const was = stored('full'), bars = was.layers[0].modules[0];
   was.layers[0].modules = Array.from({ length: 8 }, (_, i) => ({ ...bars, id: `m${i}` }));

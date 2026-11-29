@@ -104,8 +104,12 @@ export function rewriteLook(stored: Look, refs: Refs, upgraderOf: (ref: unknown)
   let current = isCurrent(stored) && isCurrent(up);
   if (json(up) !== json(stored)) changes.push('chain or remaps converted');
   for (const [node, i] of [[up, -1], ...versionsOf(up).map((v, j) => [v, j] as const)] as [Node, number][]) {
+    const before = structuredClone({ codeHash: node.codeHash, layers: node.layers });
     const { changed, exact } = softenToBlur(node.layers);
-    if (changed.length) changes.push(`${changed.join(', ')}${i < 0 ? '' : ` (version ${String(node.n ?? i + 1)})`}`);
+    if (changed.length) {
+      refs.carryHash(before, node);                // the blur has no code: its hash goes as the library's
+      changes.push(`${changed.join(', ')}${i < 0 ? '' : ` (version ${String(node.n ?? i + 1)})`}`);
+    }
     current &&= exact;
   }
   const read = filled(up) as Look & Node;
