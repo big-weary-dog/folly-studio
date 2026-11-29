@@ -58,12 +58,12 @@ Conditions read the stored controls, not playback; a bound number leaves its dep
 An unknown param does not match; malformed conditions are ignored.
 
 Every source also has `brightness` (`SOURCE_PARAMS`: 0–1, default 1, label Brightness), after its own params: the core
-scales the rgb of what `pixel()` returns by it (alpha kept), in a layer and in `use()`, so it binds like any param
+scales the rgb of what `pixel()` returns by it (alpha kept), so it binds like any param
 (an LFO, a global, the envelope) and a look without it reads 1. A source that declares its own `brightness` keeps it
 and applies it itself. The Studio shows it with the rest.
 
 `upgrade(saved)` (optional) reads params saved for an earlier version of the module: the core hands it a copy of a
-module's saved params before resolving them, in a layer and in `use()`, and uses the object it returns (the saved
+module's saved params before resolving them and uses the object it returns (the saved
 params as they are if it throws or returns no object). A module whose params were renamed or re-ranged maps the old
 ones there, so a look that plays it from the library (a preset) plays as it did, with no
 migration. Sparkle maps its old `mode`, `length`, `sharp` and `rate` so; bars and edge-fade a
@@ -110,9 +110,7 @@ pixels' bounds in metres, `[[X0, Y0, Z0], [X1, Y1, Z1]]`, which `lx ly lz` map t
 a `centres()` point and still fill its layer; `extent('rig')` the whole rig's, which `x y z` map), `clock(name)` (how far number param `name`, a speed, has moved
 things: "Integrated clocks" below), `DIRECTIONS` and `toward(p, direction)` ("Directions" below), and
 `move(q, lx, ly, lz)`, `turn(q, a, r)` and `slide(q, u)` (the warp contract below), `past(ago)` (in a filter that
-keeps history: what was above it at this LED `ago` seconds back, "History" below), `use(name, params?)` → `(p, t) → colour` (`[0, 0, 0, 0]` for null), library source `name` as its own instance (its
-`frame` runs once per new t; throws `unknown library pattern`, or for a name in `RETIRED`, "Library" below, names
-its preset), `links(tag?)` (the
+keeps history: what was above it at this LED `ago` seconds back, "History" below), `links(tag?)` (the
 running layer's neighbour map, or its tag's parts': "The neighbour map" below), `waveStep(L, h, v, speed,
 settle, bounce)` (one step of water on a map), `wireDistance(from)` (metres along it) and `rowOrder(by, seed)` (the
 layer as one row). Colours are
@@ -258,8 +256,7 @@ through the same places.
 ## Library
 
 `public/patterns/index.json` lists the library, one entry each `{ name, title, summary, tags, kind, category }`
-(`shared/schemas/rig.ts`): a module (`kind` source, warp or filter; its code in `<name>.js`; `use()` runs a source
-by name) or a **preset**, a recipe with no file: `{ …, kind: 'preset', layers: [{ title?, modules: [{ ref, id?,
+(`shared/schemas/rig.ts`): a module (`kind` source, warp or filter; its code in `<name>.js`) or a **preset**, a recipe with no file: `{ …, kind: 'preset', layers: [{ title?, modules: [{ ref, id?,
 title?, params?, blend?, as?, input?, enabled? }], blend?, level? }], globals? }`, 1–4 layers of 1–8 modules
 each, a module the library's by `ref` (an `input` names an `id` in its layer), params as a look's. A category belongs
 to one kind. Names are unique across the index. A module with `hidden: true` is kept only for the looks that name it
@@ -281,8 +278,7 @@ the beat (Level meter, Climbing hits, Stutter, Out of step, Call and answer, Ste
 reaction, Incense and Growth (Daybreak, Stutter and Rising embers each ride a macro they bring); and Starfield,
 Playa wave, Rain, Breathe, Tower helix, Arch chase, Galaxy, Glow, Glitch, Curtain reveal, Palette drift, Shimmer,
 Rising sweep, Nave procession, Meteors, Marquee, Rose ripple, Rose chase, Rose bloom, Aurora, Snowstorm, Snowflakes,
-Butterfly, Plasma, Shockwave, Lighthouse and Ripple, which stand for sources the library does not have: `RETIRED` in
-`compile.ts` maps each such source's name to its preset, and `use()` of one names it.
+Butterfly, Plasma, Shockwave, Lighthouse and Ripple, which stand for sources the library does not have.
 
 **The rose warps** move whole petals. Each finds the rose by its `rose` tag (its centre, `centres('rose')[0]`) and
 turns a rose LED's point round that centre by whole sixteenths, reflected first across its own petal's centre line
@@ -429,7 +425,7 @@ LFO, a macro or the envelope moves never makes the motion jump. A param with a f
 bound one is summed over show time on a fixed grid from 0 (steps of 1/128 s, the trapezoid rule, each step the
 param's value then, its automation included), kept per instance and started again when time
 goes back: a frame played to and the same frame sought to read the same clock, to the bit. A seek to 10 minutes sums
-76,800 steps (a few ms); playing adds about three a frame. A `use()` instance's params are values: value × T. On a
+76,800 steps (a few ms); playing adds about three a frame. On a
 pixel with a time offset (`p.dt`), `clock()` reads value × (T + dt) for a fixed value and, for a bound one, its sum at
 T plus dt × its rate at T, so an instance's motion runs on its own time without a second sum.
 
@@ -493,7 +489,7 @@ runtime terminates its worker and says nothing more.
 
 | runtime → worker | worker → runtime |
 |---|---|
-| `{ type: 'init', rig, library? }` (library: `[{ name, kind, code }]`, every module the library has, hidden ones too: the sources for `use`, and the code each `ref` names) | `{ type: 'ready' }` (the worker has prepared the scene) |
+| `{ type: 'init', rig, library? }` (library: `[{ name, kind, code }]`, every module the library has, hidden ones too: the code each `ref` names) | `{ type: 'ready' }` (the worker has prepared the scene) |
 | `{ type: 'look', layers, globals?, automation?, bpm? }` (as saved: each module runs the code of its `ref` in init's library, whatever code it holds; a ref the library lacks fails to compile) | `{ type: 'compiled', layers: [{ id, ok, error?, params, modules: [{ id, ok, error?, params, upgraded? }] }] }` (`params`: the first source's schema; `upgraded`: each param a module's `upgrade()` changes, `[saved, upgraded]`, "Pattern code") |
 | `{ type: 'frame', seq, t }` | `{ type: 'frame', seq, rgb: Float32Array(count×3), errors: [{ id, module?, error }], ms, layerMs: { <layer id>: ms } }` (rgb transferred; `ms` the frame's, `layerMs` each layer's, timed in the worker) |
 
@@ -514,16 +510,15 @@ it again. A worker that cannot load or prepare the scene is fatal, as are more t
 
 `core/pattern-core.ts` exports (used by the sandbox's worker, the boxes and the Node tests), and its types (`Scene`,
 `PreparedLayer`, `PreparedLook`, `Compiled`, `ParamSchema`, `Pixel`, `G`, `LayerInput`, …):
-`STDLIB`, `compilePattern(code) → { kind, pixel, frame, params }` (throws on syntax error / no `pixel`),
-`compileModule(code, kind) → { kind, pixel | warp | filter, frame, params, picks }` (`picks`: the instance's colours,
+`STDLIB`, `compileModule(code, kind) → { kind, pixel | warp | filter, frame, params, picks }` (throws on a syntax error or
+no function of its kind; `picks`: the instance's colours,
 spec/library "Palettes"), `readPick(value) → { groups, blend, range, rotate } | null` and `pickText(groups)` (a pick read leniently,
 and as text), `readText(value) → string | null` (a text param's value: printable ASCII, at most `TEXT_MAX`, 256,
 characters), `layerModules(layer) → modules`
 (those that are objects; none without `modules`), `flatModules(modules) → modules` (a composite's too, depth first),
 `attachedTo(modules, j) → id | null` (the source whose attached run module j may join),
-`compileLayer(layer) → compiled[]` (throws `title: error`), `setLibrary([{ name,
-code }])`, `prepareScene(rig) → scene` (throws on a malformed rig), `groupsByTag(scene, tag) → [group]` (outermost
-first), `pixelsForGroups(scene, ids, tags?) → Int32Array` (spec/looks "Looks"), `tagMask(scene, tag) → Uint8Array`,
+`compileLayer(layer) → compiled[]` (throws `title: error`), `prepareScene(rig) → scene` (throws on a malformed rig),
+`groupsByTag(scene, tag) → [group]` (outermost first), `pixelsForGroups(scene, ids, tags?) → Int32Array` (spec/looks "Looks"), `tagMask(scene, tag) → Uint8Array`,
 `tagCentres(scene, tag) → [[X, Y, Z]]`, `FLASH` (the default limits), `flashLimits(partial?) → limits` and
 `new FlashWatch(scene, limits?, { record? })` (Baked frames, Checks), `prepareLayer(scene, layer, compiled[])
 → prepared`

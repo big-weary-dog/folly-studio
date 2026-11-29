@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
 import type * as Fseq from '../core/fseq.ts';
-import { bakeFile, bakeId, bakeSeconds, FPS, readLibrary, renderer } from './renderer.ts';
+import { bakeFile, bakeId, bakeSeconds, FPS, renderer } from './renderer.ts';
 
 // The FSEQ writer sits beside this file in the box (src/render-box.ts binds it there).
 const { ledRanges, writeFseqHeader }: typeof Fseq = await import(new URL('fseq.ts', import.meta.url).href);
@@ -53,8 +53,7 @@ if (!layers.length) fail('the look has no layers');
 const rigText = readFileSync(path.join(HERE, 'rig.json'), 'utf8');
 const rig = JSON.parse(rigText);
 const ranges = ledRanges(rig), fps = rig.output?.fps || FPS;
-const extra = { globals: look.globals, automation: look.automation, bpm: look.bpm,
-  library: readLibrary(path.join(HERE, 'patterns')) };
+const extra = { globals: look.globals, automation: look.automation, bpm: look.bpm };
 
 const core = readFileSync(path.join(HERE, 'pattern-core.js'), 'utf8')
   .replace(/^export\s+(?=(?:const|let|var|function|class|async)\b)/gm, '');
@@ -62,7 +61,7 @@ if (/^\s*(?:export|import)\b/m.test(core)) fail('pattern-core.js uses module syn
 
 const context = vm.createContext(Object.create(null), {
   name: 'pattern',
-  codeGeneration: { strings: true, wasm: false }, // compilePattern needs new Function
+  codeGeneration: { strings: true, wasm: false }, // compileModule needs new Function
   microtaskMode: 'afterEvaluate', // promise jobs run inside each timed call
 });
 context.__input = JSON.stringify({ layers, ranges, extra });
@@ -83,7 +82,7 @@ Object.defineProperty(globalThis, 'console', { value: Object.freeze({ log: __noo
   error: __noop, debug: __noop }) });
 const core = (function () {
 ${core}
-;return { prepareScene, prepareLayer, compileLayer, prepareLook, setLibrary, renderFrame, toChannels, describeError };
+;return { prepareScene, prepareLayer, compileLayer, prepareLook, renderFrame, toChannels, describeError };
 })();
 ${renderer}
 const r = renderer(core, __rig, __in.layers, __in.ranges, __in.extra);

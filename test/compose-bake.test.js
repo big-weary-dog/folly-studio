@@ -1,6 +1,6 @@
-// The three runtimes agree on a composed look: the render box (the bundled core in a node:vm realm, the library
-// linked into its folder) bakes the same bytes as the core run here through renderer.ts, the
-// renderer the Fleet box bakes with, on the Folly and on the mini rig (its own fps, GRB, tags for the Folly's ids).
+// The three runtimes agree on a composed look: the render box (the bundled core in a node:vm realm) bakes the same
+// bytes as the core run here through renderer.ts, the renderer the Fleet box bakes with, on the Folly and on the mini
+// rig (its own fps, GRB, tags for the Folly's ids).
 // Where the box cannot run here its half skips and says why.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -11,7 +11,7 @@ import { test } from 'vitest';
 
 import * as core from '../core/pattern-core.ts';
 import { ledRanges } from '../core/fseq.ts';
-import { bakeLoop, readLibrary, renderer } from '../render-box/renderer.ts';
+import { bakeLoop, renderer } from '../render-box/renderer.ts';
 import { parseFseq } from '../src/frames.ts';
 import { createRenderBox } from '../src/render-box.ts';
 import { libraryCode as lib } from './fixtures/patterns.js';
@@ -23,7 +23,7 @@ const RIGS = { folly: path.join(PUBLIC, 'data/rig-folly.json'), cog: path.join(P
 const readRig = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 const SECONDS = 2;
 
-// A warp, two sources (one only feeding the mask), the mask, globals, automation, a binding and use().
+// A warp, two sources (one only feeding the mask), the mask, globals, automation and a binding.
 const LOOK = {
   bpm: 100,
   globals: { speed: 1.5, hue: 0.1, saturation: 1.2, level: 0.9, energy: 0.3,
@@ -32,8 +32,8 @@ const LOOK = {
   automation: { energy: [[0, 0.1], [2, 0.9]], storm: [[0, 0], [1.5, 1]] },
   layers: [
     { id: 'base', title: 'Sky', groups: ['cathedral'], tags: ['all'], blend: 'add', level: 1, modules: [{ id: 'u',
-      kind: 'source', title: 'Used clouds', code: 'const sky = use("clouds", { cover: 0.3 });\n'
-        + 'function pixel(p, t, P, G) {\n  return scale(sky(p, t), 0.4 + 0.4 * G.storm);\n}' }] },
+      kind: 'source', title: 'Clouds', code: lib('clouds'), params: { cover: 0.3,
+        brightness: { mod: 'global', name: 'storm', from: 0.4, to: 0.8 } } }] },
     { id: 'show', title: 'A chase in clouds', groups: ['arches', 'spires'], tags: ['arch', 'spire'], blend: 'over',
       level: 1, modules: [
       { id: 'met', kind: 'source', title: 'Chase', code: lib('single-strand'),
@@ -64,7 +64,7 @@ const BLURRED = {
 function bakeHere(look, rig = readRig(RIGS.folly)) {
   const ranges = ledRanges(rig), fps = rig.output.fps;
   const r = renderer(core, rig, look.layers, ranges, { globals: look.globals, automation: look.automation,
-    bpm: look.bpm, library: readLibrary(path.join(PUBLIC, 'patterns')) });
+    bpm: look.bpm });
   assert.deepEqual(r.compileErrors, []);
   const baked = bakeLoop(SECONDS * fps, r.packed, () => r.next(), fps);
   assert.deepEqual(baked.layers, [], 'no layer errors');

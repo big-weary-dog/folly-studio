@@ -243,7 +243,7 @@ export function paletteColours(palette?: PaletteHex | null): PaletteColours | nu
 }
 
 const ORIGIN: Centres = Object.freeze([Object.freeze([0, 0, 0]), Object.freeze([0, 0, 0])]);
-/** Set by renderFrame for pal(), palette(), centres(), extent(), use() and clock(): the frame's show time t (which
+/** Set by renderFrame for pal(), palette(), centres(), extent() and clock(): the frame's show time t (which
  * is pattern time) and the look (a PreparedLook); dt, the running module's pixel's time offset (an instance's p.dt). */
 export const RUN: { G: G | null, palette: PaletteColours,
   scene: { centresOf(tag: string): Centres, extent: Centres } | null, extent: Centres, t: number, dt: number,

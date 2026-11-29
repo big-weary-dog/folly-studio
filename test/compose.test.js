@@ -1,4 +1,4 @@
-// Composition (SPEC "Modules", "Globals", "Param bindings"): module chains, globals, automation and use(), on the
+// Composition (SPEC "Modules", "Globals", "Param bindings"): module chains, globals and automation, on the
 // Folly's rig with our own library modules.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { describe, test } from 'vitest';
 
 import {
-  automationAt, compileLayer, DEFAULT_PALETTE, PALETTE_ROLES, prepareLook, prepareScene, renderFrame, setLibrary,
+  automationAt, compileLayer, DEFAULT_PALETTE, PALETTE_ROLES, prepareLook, prepareScene, renderFrame,
   upgradeGlobals,
 } from '../core/pattern-core.ts';
 import { libraryCode as lib } from './fixtures/patterns.js';
@@ -165,21 +165,6 @@ describe('globals and automation', () => {
       to: 2 } } })] };
     const look = prepareLook({ globals: { energy: 0.25 }, automation: { energy: [[0, 0], [4, 1]] }, layers: [layer] });
     assert.ok(Math.abs(frame([layerOf(layer)], 2, look).rgb[0] - 0.5) < 1e-6);
-  });
-});
-
-describe('use()', () => {
-  test('runs a library source as a function, its own instance', () => {
-    setLibrary([{ name: 'clouds', code: lib('clouds') }, { name: 'mask', kind: 'filter', code: lib('mask') }]);
-    const direct = layerOf({ id: 'a', modules: [src('c', lib('clouds'), { params: { cover: 0.8 } })] });
-    const used = layerOf({ id: 'b', modules: [src('u',
-      'const sky = use("clouds", { cover: 0.8 }); function pixel(p, t) { return sky(p, t); }')] });
-    assert.deepEqual(frame([used], 2.5).rgb, frame([direct], 2.5).rgb);
-    for (const [name, says] of [['mask', /unknown library pattern "mask"/], ['twinkle', /add the Starfield preset/]]) {
-      const code = `const m = use("${name}"); function pixel() {}`;
-      assert.throws(() => compileLayer({ modules: [src('u', code)] }), says);
-    }
-    setLibrary([]);
   });
 });
 
