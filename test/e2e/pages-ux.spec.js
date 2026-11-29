@@ -39,7 +39,7 @@ for (const width of [1366, 390, 360]) {
       await expect(page.getByRole('button', { name: 'Download light.json' })).toBeEnabled();
     });
 
-    test('guests and signed-out visitors cannot enter an unsendable report',
+    test('signed-out visitors cannot enter an unsendable report',
       async ({ page, studio }) => {
         await page.goto(`${studio.origin}/login?mode=signup`);
         await shot(page, 'signup');
@@ -76,26 +76,12 @@ for (const width of [1366, 390, 360]) {
         }
         await shot(page, 'account-menu');
         await logOut.click();
-        await page.getByRole('button', { name: 'Try it', exact: true }).click();
-        await expect(page).toHaveURL(/\/gallery$/);
+        await expect(page).toHaveURL(/\/login$/);
+        await page.goto(`${studio.origin}/gallery`);
         await page.keyboard.press('F8');
         await expect(page.getByRole('dialog', { name: 'Report a problem' })).toHaveCount(0);
         await expect(page.getByText(/Reporting a problem needs an account/).last()).toBeVisible();
-        await shot(page, 'report-guest');
-        if (width === 1366) {
-          await menu(page);
-          await tutorials.click();
-          await page.locator('.tour-path', { hasText: 'Getting around' }).click();
-          const card = page.locator('.tour-step');
-          for (const title of ['Pause and play', 'Its layers', 'A colour', 'Mute']) {
-            await expect(card.locator('h2')).toHaveText(title, { timeout: 30_000 });
-            await card.getByRole('button', { name: /^(Skip step|Next)$/, disabled: false }).click();
-          }
-          await expect(card.locator('h2')).toHaveText('Keep your work');
-          await expect(card).toContainText('Your work stays in this browser');
-          await expect(card.getByRole('button', { name: 'Finish', exact: true })).toBeEnabled();
-          await shot(page, 'guest-keep');
-        }
+        await shot(page, 'report-visitor');
       });
   });
 }
