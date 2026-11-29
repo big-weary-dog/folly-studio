@@ -160,7 +160,7 @@ for (const height of [768, 660]) {
 test.describe('laptop, 1366 × 768: unsaved edits', () => {
   test.use({ viewport: { width: 1366, height: 768 } });
 
-  test('Tutorials over unsaved edits: Cancel keeps them, Leave starts it at step 1', async ({ page, studio }, info) => {
+  test('Tutorials over unsaved edits: Cancel keeps them, Leave starts afresh', async ({ page, studio }, info) => {
     const { card, title, at } = steps(page, info);
     await fromTutorials(page, studio, 'unsaved');
     await title('Pause and play');
@@ -180,6 +180,13 @@ test.describe('laptop, 1366 × 768: unsaved edits', () => {
     await (await pick()).getByRole('button', { name: 'Leave' }).click();
     await title('Pause and play');
     await expect(page).toHaveURL(/\/studio\?tour=first-look$/);
+    // Again over its own edited practice look: asked too, then a fresh copy.
+    const arches = at('level:arches').locator('input'), was = await arches.inputValue();
+    await arches.fill(was === '40' ? '50' : '40');
+    await arches.press('Enter');
+    await (await pick()).getByRole('button', { name: 'Leave' }).click();
+    await title('Pause and play');
+    await expect(arches).toHaveValue(was);
   });
 });
 

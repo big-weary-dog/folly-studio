@@ -23,7 +23,6 @@ const rig = JSON.parse(read('public/data/rig.json')) as Rig;
 const library = (libraryIndex() as unknown[]).map((e) => withCode(LibraryEntry.parse(e))) as
   (ModuleEntry | PresetEntry)[];
 const modules = new Map(library.filter((e): e is ModuleEntry => e.kind !== 'preset').map((e) => [e.name, e]));
-const presets = new Map(library.filter((e): e is PresetEntry => e.kind === 'preset').map((e) => [e.name, e]));
 const paramsOf = (name: string) => compileModule(modules.get(name)!.code, modules.get(name)!.kind).params;
 
 const ui = (dir: string): string[] => readdirSync(path.join(root, dir), { withFileTypes: true }).flatMap((f) =>
@@ -38,7 +37,6 @@ const recipes = new Map(readdirSync(path.join(root, 'public/data/tutorial')).map
 type Made = { title: string; modules: { ref?: string }[] };
 const id = new URLSearchParams(PATH.start.split('?')[1]).get('tour')!;
 const routes = [...read('public/js/ui/app.tsx').matchAll(/\['(\/[a-z]*)'/g)].map((m) => m[1]);
-const docks = /DOCKS: Dock\[\] = \[([^\]]+)\]/.exec(source)![1].match(/[a-z]+/g)!;
 
 /** Every name a step can point at: its list, or what its function gives with no Studio and on the path's look. */
 function anchors(s: Step, layers: Made[]) {
@@ -50,7 +48,7 @@ function anchors(s: Step, layers: Made[]) {
 }
 
 /** Why a name a step points at is not in the app, or null. */
-function missing(name: string, layers: string[], kinds: string[]) {
+function missing(name: string, layers: string[]) {
   const [prefix, part] = name.includes(':') ? [name.slice(0, name.indexOf(':') + 1), name.slice(name.indexOf(':') + 1)]
     : [name, ''];
   if (!part) {
@@ -60,16 +58,9 @@ function missing(name: string, layers: string[], kinds: string[]) {
       .test(source) ? null : `no data-tour="${name}" in public/js/ui`;
   }
   if (!filled.has(prefix)) return `no data-tour={\`${prefix}\${…}\`} in public/js/ui`;
-  const ok: Record<string, (p: string) => boolean> = {
-    'nav:': (p) => routes.includes(`/${p}`), 'view:': (p) => p === 'fit' || p in (rig.views ?? {}),
-    'dock:': (p) => docks.includes(p),
-    'shelf-tab:': (p) => kinds.includes(p), 'shelf:': (p) => modules.has(p) || presets.has(p),
-    'module:': (p) => modules.has(p), 'module-on:': (p) => modules.has(p), 'module-grip:': (p) => modules.has(p),
-    'group:': (p) => rig.groups.some((g) => g.id === p),
-    'param:': (p) => [...modules.keys()].some((m) => p in paramsOf(m)),
-    'layer:': (p) => layers.includes(p), 'mute:': (p) => layers.includes(p), 'solo:': (p) => layers.includes(p),
-    'blend:': (p) => layers.includes(p), 'level:': (p) => layers.includes(p),
-    'layer-grip:': (p) => layers.includes(p), 'lane:': (p) => /^\w+$/.test(p),
+  const ok: Record<string, (p: string) => boolean> = {   // the prefixes the path uses
+    'module:': (p) => modules.has(p), 'param:': (p) => [...modules.keys()].some((m) => p in paramsOf(m)),
+    'layer:': (p) => layers.includes(p), 'mute:': (p) => layers.includes(p),
   };
   if (!ok[prefix]) return `no check for ${prefix} names: add one here`;
   return ok[prefix](part) ? null : `${prefix} has nothing called "${part}"`;
@@ -79,9 +70,8 @@ describe('the tutorial matches the app', () => {
   test(`${PATH.title}: every control and name a step uses exists`, () => {
     const made = practiceLook(recipes.get(id)!, library, rig)!.layers as Made[];
     const layers = made.map((l) => tourName(l.title));
-    const kinds = [...new Set(library.map((e) => e.kind || 'source'))];
     for (const s of PATH.steps) {
-      for (const a of anchors(s, made)) assert.equal(missing(a, layers, kinds), null, `${s.id}: ${a}`);
+      for (const a of anchors(s, made)) assert.equal(missing(a, layers), null, `${s.id}: ${a}`);
       for (const [, name, key] of s.text.matchAll(/\{param:([a-z0-9-]+)\.(\w+)\}/g)) {
         assert.ok(modules.has(name) && paramsOf(name)[key]?.label, `${s.id}: {param:${name}.${key}}: no such label`);
       }

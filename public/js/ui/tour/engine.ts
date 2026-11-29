@@ -7,7 +7,7 @@ import { computed, effect, signal } from '@preact/signals';
 import { h, render } from 'preact';
 
 import { api } from '../../api.ts';
-import { navigate, user } from '../session.ts';
+import { leaveGuard, navigate, user } from '../session.ts';
 import { SHOWN, tourView } from './view.ts';
 import { tick, watchPage } from './anchors.ts';
 import { Overlay } from './overlay.tsx';
@@ -37,6 +37,8 @@ function save() {
 }
 
 let root: HTMLElement | null = null, unwatch = () => {}, stop = () => {}, later = 0;
+/** The Studio shown before the path started: its steps wait for the practice look's. */
+let stale: unknown = null;
 function mount() {
   if (root) return;
   root = Object.assign(document.createElement('div'), { id: 'tour', className: 'tour-root' });
@@ -62,7 +64,7 @@ export function close() {
  * it waits for Next). A step its setup already met waits for Next, never rushed past. */
 function check() {
   const o = open.value, c = ctx.value;
-  if (!o || o.done || !c.v?.ready.value) return;
+  if (!o || o.done || !c.v?.ready.value || c.v === stale) return;
   const s = PATH.steps[o.i], done = s.done(c, o.memo);
   if (!o.judged) { open.value = { ...o, judged: true, done }; return; }
   if (!done) return;
@@ -72,11 +74,14 @@ function check() {
 
 const at = (i: number): Open => ({ i, memo: {}, judged: false, done: false });
 
-/** Start the path at step 1, on its practice look; keeping unsaved edits (the app's Cancel) leaves it closed. */
+/** Start the path at step 1, on a fresh copy of its practice look (at its own address too, so the app asks about
+ * unsaved edits and sets the look up again); keeping the edits (the app's Cancel) leaves it closed. */
 export async function start() {
   close();
-  await navigate(PATH.start);
-  if (location.pathname + location.search !== PATH.start) return;
+  const url = () => location.pathname + location.search;
+  stale = tourView.peek();
+  await navigate(PATH.start, { replace: url() === PATH.start });
+  if (url() !== PATH.start || leaveGuard.isDirty?.()) return;
   mount();
   save();
   open.value = at(0);
