@@ -2,7 +2,8 @@
 // scrollbar that comes and goes is what made the timeline and the 3D view jump at each wrap). The new look's wrap moves
 // no box. A look with a module the Studio has no code for and one that throws as it plays (the page's library lacks
 // one module and has another throw): those two layers add nothing and say why on their cards; the rest keeps playing
-// through every loop, lit, every box still.
+// through every loop, lit, every box still. A clip's numbers: one typed and left by a click away is kept, and Esc
+// closes them.
 import { blankStudio, expect, signIn, signup, test } from './studio.js';
 
 test.use({ viewport: { width: 1366, height: 768 }, launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'],
@@ -84,6 +85,24 @@ test('the new look loops with the timeline open and nothing jumps', async ({ pag
   await page.waitForTimeout(5000);      // two wraps and more
   expect(await page.locator('.tp-time, .tp-clock').first().textContent()).toMatch(/\/ 0:02\.00/);
   expect(await boxes(), 'the timeline, the view pane and the 3D view hold still through the wraps').toHaveLength(1);
+});
+
+test('a clip keeps a number typed before a click away; Esc closes its numbers', async ({ page, studio }) => {
+  const { origin } = studio;
+  await signIn(page.context(), origin, await signup(origin, 'clipper'));
+  await blankStudio(page, origin);
+  await page.locator('.dock-tab', { hasText: 'Timeline' }).click();
+  await page.getByRole('button', { name: '+ Clip' }).click();
+  const numbers = page.getByRole('group', { name: 'Selected clip' }), fade = numbers.getByLabel('Fade in');
+  await expect(numbers).toBeVisible();
+  await fade.fill('1');
+  await page.locator('canvas.viewer-canvas').click();
+  await expect(numbers).toHaveCount(0);
+  await page.locator('.tl-clip').first().click();
+  await expect(fade).toHaveValue('1');
+  await fade.focus();
+  await page.keyboard.press('Escape');
+  await expect(numbers).toHaveCount(0);
 });
 
 test('a looping look: broken layers say why, the rest plays on, nothing jumps', async ({ page, studio }, info) => {
