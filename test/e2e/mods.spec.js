@@ -2,7 +2,7 @@
 // the same after a reload, the splitter's drag kept; the Look tab lists macros and a card per modulator, whose chips
 // open the param's ∿ (linking back) and whose name renames it everywhere; a timeline lane per modulator folds.
 
-import { expect, signIn, signup, test } from './studio.js';
+import { expect, openLook, SIZES, shot, test } from './studio.js';
 import { libraryCode as code } from '../fixtures/patterns.js';
 
 test.use({ viewport: { width: 1366, height: 768 } });
@@ -15,21 +15,10 @@ const look = { title: 'Breathing bars', duration: 16, bpm: 120, layers: [
   globals: { macros: { storm: { value: 1, min: 0, max: 2 }, breath: { value: 0.5, min: 0, max: 1,
     mod: { mod: 'lfo', shape: 'sine', rate: 0.25, unit: 'beats', center: 0.5, depth: 0.5, pace: 'storm' } } } } };
 
-/** A new account with the look, signed in on the page: the look's id. */
-async function open(page, studio, user) {
-  const cookie = await signup(studio.origin, user);
-  const res = await fetch(`${studio.origin}/api/looks`, { method: 'POST', body: JSON.stringify(look),
-    headers: { 'content-type': 'application/json', cookie } });
-  expect(res.status).toBe(201);
-  const { look: { id } } = await res.json();
-  await signIn(page.context(), studio.origin, cookie);
-  await page.goto(`${studio.origin}/studio/${id}`);
-}
-
-test('modulators on the Look tab and the timeline; the dock keeps one height', async ({ page, studio }, info) => {
-  const errors = [];
-  page.on('pageerror', (e) => errors.push(String(e)));
-  await open(page, studio, 'mods-laptop');
+test('modulators on the Look tab and the timeline; the dock keeps one height', async ({ page, studio, errors },
+  info) => {
+  const seen = errors(page), snap = shot(page, info);
+  await openLook(page, studio, 'mods-laptop', look);
 
   const dock = page.locator('.pane-dock'), height = async () => (await dock.boundingBox()).height;
   const lanes = page.locator('.tl-mod-row');
@@ -37,7 +26,7 @@ test('modulators on the Look tab and the timeline; the dock keeps one height', a
   const first = await height();
   expect(first).toBeGreaterThanOrEqual(220);
   await expect(page.locator('.tl-mod-row .tl-mod-said')).toHaveText('drives Bars, Clouds');
-  await page.screenshot({ path: info.outputPath('1-timeline.png') });
+  await snap('1-timeline');
 
   await page.getByRole('button', { name: 'Modulators' }).click();          // the group folds, and stays folded
   await expect(lanes).toHaveCount(0);
@@ -54,7 +43,7 @@ test('modulators on the Look tab and the timeline; the dock keeps one height', a
   await expect(card.locator('.mod-tag')).toHaveText([/Bars › Speed/, /Clouds › Speed/]);
   await expect(page.locator('.macro .mod-tag')).toHaveText(['pace of breath']);
   await expect(page.locator('.macro-list:has(> li.macro + li.mod-card)')).toHaveCount(1);   // one list, in order
-  await page.screenshot({ path: info.outputPath('2-look.png') });
+  await snap('2-look');
 
   await card.locator('.mod-tag').nth(1).click();                            // a chip opens the param's ∿
   await expect(page.locator('.layer.selected .layer-name')).toHaveText('Clouds');
@@ -80,20 +69,19 @@ test('modulators on the Look tab and the timeline; the dock keeps one height', a
   await page.reload();
   await expect(lanes).toHaveCount(1, { timeout: 30_000 });
   expect(Math.abs(await height() - dragged)).toBeLessThan(2);
-  expect(errors).toEqual([]);
+  expect(seen).toEqual([]);
 });
 
 test.describe('on a phone', () => {
-  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-  test('existing macros remain without Time or modulator authoring', async ({ page, studio }, info) => {
-    const errors = [];
-    page.on('pageerror', (e) => errors.push(String(e)));
-    await open(page, studio, 'mods-phone');
+  test.use({ ...SIZES.phone, deviceScaleFactor: 1 });
+  test('existing macros remain without Time or modulator authoring', async ({ page, studio, errors }, info) => {
+    const seen = errors(page);
+    await openLook(page, studio, 'mods-phone', look);
     await expect(page.locator('.tab[data-tab=time],.tl')).toHaveCount(0);
     await page.locator('.tab[data-tab=look]').click();
     await expect(page.getByLabel('storm value')).toBeVisible();
     await expect(page.locator('.mod-card,.param-mod')).toHaveCount(0);
-    await page.screenshot({ path: info.outputPath('4-phone-look.png') });
-    expect(errors).toEqual([]);
+    await shot(page, info)('4-phone-look');
+    expect(seen).toEqual([]);
   });
 });

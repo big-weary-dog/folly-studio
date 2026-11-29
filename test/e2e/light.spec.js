@@ -2,10 +2,8 @@
 // the screen row follows it at once while the bytes stay; the output gamma moves both; a save keeps them, and they
 // download as light.json.
 import { readFileSync } from 'node:fs';
-import path from 'node:path';
 
-import { SIZES } from './sizes.js';
-import { expect, signupIn, test } from './studio.js';
+import { expect, SIZES, shot, signupIn, test } from './studio.js';
 
 test.use({ serverOptions: { admins: 'light-laptop,light-phone' } });
 
@@ -24,9 +22,7 @@ for (const [name, device] of Object.entries(SIZES)) {
         await expect(page.getByText('You need an admin account to view or change these settings.')).toBeVisible();
         await expect(page.locator('.admin-tabs, .models-panel, .models-actions')).toHaveCount(0);
         await expect(page.getByRole('spinbutton')).toHaveCount(0);
-        await page.screenshot({ fullPage: true, path: process.env.ADMIN_SHOTS
-          ? path.join(process.env.ADMIN_SHOTS, `${device.viewport.width}-${tab}-member.png`)
-          : info.outputPath(`${tab}-member.png`) });
+        await shot(page, info)(`${tab}-member`, { fullPage: true });
         expect((await request.put(`${studio.origin}/api/admin/${api}`, { data })).status()).toBe(403);
       }
       await page.goto(`${studio.origin}/admin/baking`);   // gone: it leads home, as any unknown page does
@@ -35,9 +31,8 @@ for (const [name, device] of Object.entries(SIZES)) {
     });
 
     test('an admin calibrates the response and sets the gamma; the screen follows, a save keeps it', async ({ page,
-      studio }, info) => {
-      const errors = [];
-      page.on('pageerror', (e) => errors.push(String(e)));
+      studio, errors }, info) => {
+      const seen = errors(page);
       await signupIn(page.request, studio.origin, `light-${name}`);
       await page.goto(`${studio.origin}/admin/light`);
       if (name === 'phone') {
@@ -46,7 +41,7 @@ for (const [name, device] of Object.entries(SIZES)) {
         await expect(page.getByRole('button', { name: 'Download light.json' })).toHaveCount(0);
         await page.getByRole('combobox', { name: 'Admin page' }).selectOption('stats');
         await expect(page.getByRole('group', { name: 'Baking', exact: true })).toBeVisible();
-        expect(errors).toEqual([]);
+        expect(seen).toEqual([]);
         return;
       }
       const response = page.getByRole('spinbutton', { name: 'Response' });
@@ -57,9 +52,7 @@ for (const [name, device] of Object.entries(SIZES)) {
       await expect(gamma).toHaveValue(/^2\.65/);
       await expect(sends).toHaveText('41');            // 50 % at gamma 2.65: 41 of 255
       await expect(screen).toHaveText('103');
-      await page.screenshot({ path: process.env.ADMIN_SHOTS
-        ? path.join(process.env.ADMIN_SHOTS, `${device.viewport.width}-light-admin.png`)
-        : info.outputPath('light.png'), fullPage: true });
+      await shot(page, info)('light', { fullPage: true });
 
       await response.fill('2');
       await response.press('Enter');
@@ -68,7 +61,7 @@ for (const [name, device] of Object.entries(SIZES)) {
       await gamma.fill('1');
       await gamma.press('Enter');
       await expect(page.getByRole('button', { name: 'Download light.json' })).toBeDisabled();
-      await page.setViewportSize({ width: 390, height: 844 });
+      await page.setViewportSize(SIZES.phone.viewport);
       await expect(page.getByRole('spinbutton')).toHaveCount(0);
       await page.setViewportSize(device.viewport);
       await expect(response).toHaveValue(/^2\.00/);
@@ -98,7 +91,7 @@ for (const [name, device] of Object.entries(SIZES)) {
       await page.getByRole('button', { name: 'Save' }).click();
       await expect(response).toHaveValue(/^1\.00/);
       await expect(gamma).toHaveValue(/^2\.65/);
-      expect(errors).toEqual([]);
+      expect(seen).toEqual([]);
     });
   });
 }

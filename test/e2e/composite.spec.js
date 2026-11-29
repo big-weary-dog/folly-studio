@@ -3,10 +3,7 @@
 // composite renamed in place and in full, shut to one row that says what it holds; a source dragged in as a sub-layer
 // of its own and out again (Alt+↓), sub-layers reordered by their sources' grips (and Alt+↓), where one plays in its
 // source's settings; a sub-layer of two sources under a one-line head; the preview running them without an error.
-// Screenshots in the run's output folder, or COMPOSITE_SHOTS.
-import path from 'node:path';
-
-import { expect, signIn, signup, test } from './studio.js';
+import { expect, openLook, SIZES, shot, test } from './studio.js';
 import { libraryCode as code } from '../fixtures/patterns.js';
 
 const lib = (id, kind, ref, params = {}, more = {}) => ({ id, kind, ref, title: '', code: code(ref), params, ...more });
@@ -30,13 +27,7 @@ const PARTS = { title: 'Parts, turned', chain: 2, duration: 30, layers: [{ id: '
   lib('w1', 'warp', 'rotate', { spin: 0.1 })] }] };
 
 async function open(page, studio, look, phone) {
-  const cookie = await signup(studio.origin, `composite-${phone ? 'p' : 'l'}${Date.now() % 1e6}`);
-  const res = await fetch(`${studio.origin}/api/looks`, { method: 'POST', body: JSON.stringify(look),
-    headers: { 'content-type': 'application/json', cookie } });
-  expect(res.status, await res.clone().text()).toBe(201);
-  const { look: { id } } = await res.json();
-  await signIn(page.context(), studio.origin, cookie);
-  await page.goto(`${studio.origin}/studio/${id}`);
+  await openLook(page, studio, `composite-${phone ? 'p' : 'l'}${Date.now() % 1e6}`, look);
   if (phone) {
     await page.locator('.studio-tabs .tab[data-tab=layers]').click({ timeout: 30_000 });
     await page.locator('.layer-name').first().click();
@@ -60,15 +51,14 @@ for (const width of [1366, 390]) {
       await route.fulfill({ response, json: rig });
     });
     await page.setViewportSize({ width, height: phone ? 844 : 768 });
-    const shot = (name) => page.screenshot({ path: process.env.UX_SHOTS
-      ? path.join(process.env.UX_SHOTS, `${width}-${name}.png`) : info.outputPath(`${name}.png`) });
+    const snap = shot(page, info, `${width}-`);
     await open(page, studio, TWISTED, phone);
     {
       await page.getByRole('button', { name: '+ Source', exact: true }).click();
       const shelf = page.getByRole('dialog', { name: 'Add a source', exact: true });
       await expect(shelf.getByRole('tab')).toHaveText(['Sources']);
       await expect(shelf.locator('.shelf-row[data-kind=warp], .shelf-row[data-kind=filter]')).toHaveCount(0);
-      await shot('source-picker');
+      await snap('source-picker');
       await shelf.locator('.shelf-row[data-kind=source]').first().click();
       await expect(row(page, 'c1').locator('.sub-layer')).toHaveCount(3);
     }
@@ -82,22 +72,22 @@ for (const width of [1366, 390]) {
     await page.locator('[data-tour="param:speed"] .param-mod:visible').click();
     await page.locator('.mod-drawer').getByRole('button', { name: 'Automate', exact: true }).click();
     await expect(page.locator('.tl-auto-row:not(.tl-mod-row)')).toBeVisible();
-    await shot('automation-visible');
+    await snap('automation-visible');
     if (phone) await page.locator('.tab[data-tab=look]').click();
     else await page.locator('.dock-tab').filter({ hasText: 'Look' }).click();
     await page.locator('[data-tour=macro-add]').scrollIntoViewIfNeeded();
-    await shot('macro-action');
+    await snap('macro-action');
     await page.locator('[data-tour=macro-add]').click();
     await expect(page.locator('[data-tour="macro:macro"]')).toBeVisible();
     await page.locator('[data-tour="macro:macro"]').scrollIntoViewIfNeeded();
-    await shot('macro-added');
+    await snap('macro-added');
     if (!phone) {
       const deletion = top(page, 'b1').getByRole('button', { name: /Delete .* and 1 attached/ });
       await expect(deletion).toHaveAttribute('title', /and 1 attached or contained module/);
       await deletion.click();
       await expect(row(page, 'b2')).toHaveCount(0);
       await expect(page.getByText(/Deleted .* and 1 attached or contained module/)).toBeVisible();
-      await shot('deletion-scope');
+      await snap('deletion-scope');
       await page.getByRole('button', { name: 'Undo', exact: true }).last().click();
       await expect(row(page, 'b2')).toHaveCount(1);
     }
@@ -135,8 +125,7 @@ test('nested macro uses, rename/delete, Automate and duplication stay savable', 
   await page.getByRole('button', { name: /^Modulate Speed/ }).click();
   await page.locator('.drawer:last-child').getByRole('button', { name: 'Automate', exact: true }).click();
   await expect(page.locator('.tl-auto-row:not(.tl-mod-row)')).toHaveCount(1);
-  await page.screenshot({ path: process.env.COMPOSITE_SHOTS
-    ? path.join(process.env.COMPOSITE_SHOTS, 'nested-automation.png') : info.outputPath('nested-automation.png') });
+  await shot(page, info)('nested-automation');
   saved = await save();
   const binding = saved.layers[0].modules[0].layers[0].modules[0].params.speed;
   expect(saved.automation[binding.name]).toHaveLength(2);
@@ -175,26 +164,22 @@ async function drag(page, grip, target, shot) {
   await page.mouse.up();
 }
 
-for (const [device, use] of [['laptop', { viewport: { width: 1366, height: 768 } }],
-  ['phone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }]]) {
+for (const [device, use] of Object.entries(SIZES)) {
   test.describe(device, () => {
     test.use(use);
     const phone = device === 'phone';
     test('a composite of sources: renamed, shut, a source dragged in and out, its sub-layers reordered', async ({ page,
-      studio }, info) => {
-      const errors = [];
-      page.on('pageerror', (e) => errors.push(String(e)));
-      const dir = process.env.COMPOSITE_SHOTS, file = (name) => (dir ? path.join(dir, `${device}-${name}.png`)
-        : info.outputPath(`${device}-${name}.png`));
+      studio, errors }, info) => {
+      const seen = errors(page), snap = shot(page, info, `${device}-`);
       /** The composite's row at the top of the view (on a phone, under the settings' head), then the Settings pane. */
-      const shot = async (name) => {
+      const view = async (name) => {
         await top(page, 'c1').evaluate((e) => e.scrollIntoView({ block: 'start' }));
         if (phone) {
           const head = await page.locator('.phone-head').boundingBox(), row = await top(page, 'c1').boundingBox();
           expect(row.y).toBeGreaterThanOrEqual(head.y + head.height - 1);          // not under the sticky head
-          return page.screenshot({ path: file(name) });
+          return snap(name);
         }
-        return page.locator('.pane-params').screenshot({ path: file(name) });
+        return snap(name, {}, page.locator('.pane-params'));
       };
       const inComp = (id) => row(page, 'c1').locator(`.composite-body .chain-row[data-module=${id}]`);
       const leads = () => row(page, 'c1').locator('.sub-layer > .chain-list > .chain-row')
@@ -216,18 +201,18 @@ for (const [device, use] of [['laptop', { viewport: { width: 1366, height: 768 }
       expect(await name.evaluate((e) => e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1))
         .toBe(true);                                                             // in full, wrapped if need be
       await noErrors(page);
-      await shot('expanded');
+      await view('expanded');
 
       await top(page, 'c1').locator('.chain-fold').click();                     // ▸ shuts it
       await expect(row(page, 'c1').locator('.composite-body')).toHaveCount(0);
       await expect(top(page, 'c1').locator('.chain-note')).toHaveText('2 sub-layers · 3 modules');
-      await shot('collapsed');
+      await view('collapsed');
       await top(page, 'c1').locator('.chain-fold').click();
 
       // Sparkle in between Clouds and Bars, a sub-layer of its own; then Alt+↓ until it is back out.
       await drag(page, top(page, 't1').locator('.grip'), top(page, 'a1'), async () => {
         await expect(page.locator('.chain-row[data-module=b1][data-drop]')).toHaveCount(1);
-        if (!phone) await shot('drag-in');
+        if (!phone) await view('drag-in');
       });
       await expect.poll(leads).toEqual(['a1', 't1', 'b1']);
       await top(page, 't1').locator('.chain-name').focus();
@@ -257,8 +242,8 @@ for (const [device, use] of [['laptop', { viewport: { width: 1366, height: 768 }
       await expect(top(page, 'a1').locator('.chain-note')).toHaveText('Plays on #rose');
       await expect(page.locator('.viewer-msg').first()).toBeHidden({ timeout: 30_000 });
       await noErrors(page);
-      await shot('multi');
-      expect(errors).toEqual([]);
+      await view('multi');
+      expect(seen).toEqual([]);
     });
   });
 }

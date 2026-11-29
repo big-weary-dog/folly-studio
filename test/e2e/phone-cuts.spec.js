@@ -1,6 +1,5 @@
 // Phone authoring cuts preserve playback, palette, faders and sharing at the supported narrow widths.
-import path from 'node:path';
-import { expect, signupIn, test } from './studio.js';
+import { api, expect, shot, signupIn, test } from './studio.js';
 import { libraryCode as code } from '../fixtures/patterns.js';
 
 for (const width of [360, 390, 430]) {
@@ -14,18 +13,16 @@ for (const width of [360, 390, 430]) {
     await expect(page.locator('.auth-art')).toBeHidden();
     await expect(page.locator('.auth-lede')).toBeHidden();
     await expect(page.getByRole('textbox', { name: 'Username', exact: true })).toBeVisible();
-    const post = (url, data) => page.request.post(studio.origin + url, { data });
     await signupIn(page.request, studio.origin, `cuts-${width}`);
-    const { look } = await (await post('/api/looks', { title: 'Phone performance', layers: [{
+    const { look } = await api(page, studio.origin)('POST', '/api/looks', { title: 'Phone performance', layers: [{
       id: 'rose', title: 'Rose', modules: [
         { id: 'bars', title: 'Bars', kind: 'source', ref: 'bars', code: code('bars') },
         { id: 'hue', title: 'Hue shift', kind: 'filter', ref: 'hue-shift', code: code('hue-shift') },
       ],
     }],
-      globals: { macros: { energy: { value: 0.5, min: 0, max: 1 } } } })).json();
+      globals: { macros: { energy: { value: 0.5, min: 0, max: 1 } } } });
     await page.goto(`${studio.origin}/studio/${look.id}`);
-    const shot = (name) => page.screenshot({ path: process.env.PHONE_CUT_SHOTS
-      ? path.join(process.env.PHONE_CUT_SHOTS, `after-${width}-${name}.png`) : info.outputPath(`${name}.png`) });
+    const snap = shot(page, info, `${width}-`);
     await expect(page.locator('.studio')).toHaveAttribute('data-tab', 'layers');
     await expect(page.locator('.studio-tabs .tab')).toHaveText(['Layers', 'Look', 'More']);
     await expect(page.locator('.tl')).toHaveCount(0);
@@ -48,7 +45,7 @@ for (const width of [360, 390, 430]) {
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect.poll(async () => (await (await page.request.get(`${studio.origin}/api/looks/${look.id}`))
       .json()).look.title).toBe('Phone performance renamed');
-    await shot('layers');
+    await snap('layers');
     await page.locator('.layer-name').first().click();
     await expect(page.locator('.phone-head')).toBeVisible();
     await expect(page.locator('.param-mod')).toHaveCount(0);
@@ -97,20 +94,20 @@ for (const width of [360, 390, 430]) {
     await solo.click();
     await expect(page.getByRole('button', { name: 'Reset all to defaults', exact: true })).toHaveCount(0);
     await page.getByLabel('Layer menu', { exact: true }).click();
-    await shot('settings');
+    await snap('settings');
     await page.locator('.tab[data-tab=look]').click();
     await expect(page.getByRole('combobox', { name: 'Palette', exact: true })).toBeVisible();
     await expect(page.getByLabel('energy value')).toBeVisible();
     await expect(page.getByRole('textbox', { name: 'Description', exact: true })).toBeHidden();
     await expect(page.locator('.mod-card,[data-tour=macro-add]')).toHaveCount(0);
-    await shot('look');
+    await snap('look');
     await page.getByText('Share details', { exact: true }).click();
     await expect(page.getByRole('textbox', { name: 'Description', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Refine with AI', exact: true })).toHaveCount(0);
     await page.locator('.tab[data-tab=more]').click();
     await expect(page.getByRole('checkbox', { name: /Show unlit/ })).toBeVisible();
     await expect(page.getByText('Full detail')).toHaveCount(0);
-    await shot('more');
+    await snap('more');
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   });
 }

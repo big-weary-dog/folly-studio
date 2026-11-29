@@ -1,23 +1,17 @@
 // npm run smoke, too: a look's description is edited in place in the Studio (under the title on a laptop, the Look
-// tab on a phone), saves with the look, and shows on its card (the gallery's, once approved). Screenshots land in
-// DESCRIBE_SHOTS when set, else the test's output folder.
-import path from 'node:path';
-
-import { expect, signupIn, test } from './studio.js';
+// tab on a phone), saves with the look, and shows on its card (the gallery's, once approved).
+import { api, expect, shot, signupIn, test } from './studio.js';
 
 const WORDS = 'Ember waves roll up the spires and settle into a slow red glow.';
 
 for (const width of [390, 1366]) {
   test(`a look is described for the gallery at ${width}`, async ({ page, studio }, info) => {
-    const shot = (name) => page.screenshot({ path: process.env.DESCRIBE_SHOTS
-      ? path.join(process.env.DESCRIBE_SHOTS, `${width}-${name}.png`) : info.outputPath(`${name}.png`) });
+    const snap = shot(page, info, `${width}-`);
     await page.setViewportSize({ width, height: width < 600 ? 844 : 768 });
-    const post = (url, data) => page.context().request.post(studio.origin + url, { data });
-    const username = `describe-${width}`;
-    await signupIn(page.context().request, studio.origin, username);
-    const { look } = await (await post('/api/looks', { title: `Ember drift ${width}`, layers: [] })).json();
-    expect((await page.context().request.put(`${studio.origin}/api/looks/${look.id}`, { data: { shared: true } }))
-      .ok()).toBe(true);
+    const call = api(page, studio.origin), username = `describe-${width}`;
+    await signupIn(page.request, studio.origin, username);
+    const { look } = await call('POST', '/api/looks', { title: `Ember drift ${width}`, layers: [] });
+    await call('PUT', `/api/looks/${look.id}`, { shared: true });
 
     await page.goto(`${studio.origin}/studio/${look.id}`);
     let field;
@@ -29,7 +23,7 @@ for (const width of [390, 1366]) {
     await expect(field).toHaveAttribute('placeholder', 'Describe it for the gallery');
     await field.fill(WORDS);
     await field.blur();
-    await shot('studio-describe');
+    await snap('studio-describe');
     await page.locator('.save-btn').click();
     await expect(page.locator('.save-btn')).toBeEnabled();
     await expect.poll(async () => (await (await page.context().request.get(`${studio.origin}/api/looks/${look.id}`))
@@ -37,6 +31,6 @@ for (const width of [390, 1366]) {
 
     await page.goto(`${studio.origin}/looks`);
     await expect(page.locator('.card', { hasText: `Ember drift ${width}` }).locator('.card-summary')).toHaveText(WORDS);
-    await shot('looks-card');
+    await snap('looks-card');
   });
 }

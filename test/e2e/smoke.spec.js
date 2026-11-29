@@ -7,11 +7,10 @@
 // real render box in Check & bake (the laptop opens it from Export and bakes; the phone, from its Look tab, says to
 // bake from a larger screen and plays the baked frames).
 // The real server and a fresh build (studio.js); WebGL on SwiftShader. Every request stays on our origin, and the
-// console stays free of errors and CSP reports. Screenshots of each step land in the test's output folder.
+// console stays free of errors and CSP reports. Each step's screenshot is attached to the test.
 import { createRenderBox } from '../../src/render-box.ts';
 import { quiet } from '../fixtures/quiet.js';
-import { SIZES } from './sizes.js';
-import { blankStudio, expect, test } from './studio.js';
+import { blankStudio, expect, SIZES, shot, test } from './studio.js';
 
 const BAKE = /^(?:Save & bake|Bake|Bake again)$/;
 
@@ -19,25 +18,21 @@ for (const [name, device] of Object.entries(SIZES)) {
   test.describe(`${name}, ${device.viewport.width} × ${device.viewport.height}`, () => {
     test.use(device);
 
-    test('sign up → Studio (Playa) → save → timeline → bake', async ({ page, studio }, info) => {
+    test('sign up → Studio (Playa) → save → timeline → bake', async ({ page, studio, errors },
+      info) => {
       const { origin } = studio;
       const wide = name === 'laptop';
-      const shots = [];
-      const shot = async (step) => {
-        const file = info.outputPath(`${shots.length + 1}-${step}.png`);
-        await page.screenshot({ path: file, timeout: 60_000 });
-        shots.push(file);
-        await info.attach(step, { path: file, contentType: 'image/png' });
-      };
-      const external = [], errors = [];
+      const snap = shot(page, info);
+      let taken = 0;
+      const step = async (name) => info.attach(name, { body: await snap(`${++taken}-${name}`),
+        contentType: 'image/png' });
+      const external = [], seen = errors(page, { console: true });
       await page.route('**/*', (route) => {
         const url = route.request().url();
         if (url.startsWith(origin) || url.startsWith('blob:') || url.startsWith('data:')) return route.continue();
         external.push(url);
         return route.abort();
       });
-      page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-      page.on('pageerror', (e) => errors.push(String(e)));
       // A tab on the phone, a panel of the dock on the laptop.
       const open = (tab, dock) => (wide ? page.locator('.dock-tab', { hasText: dock })
         : page.locator(`.tab[data-tab=${tab}]`)).click();
@@ -72,7 +67,7 @@ for (const [name, device] of Object.entries(SIZES)) {
         await expect(page.locator('iframe')).toHaveCount(0);
         const canvas = await page.locator('canvas:visible').first().evaluate((c) => [c.width, c.height]);
         expect(canvas.every((n) => n > 0), `the 3D view's canvas is ${canvas.join(' × ')}`).toBe(true);
-        await shot('studio');
+        await step('studio');
       });
 
       await test.step('the Groups drawer: a group ticks with all under it; none ticked lights nothing', async () => {
@@ -92,7 +87,7 @@ for (const [name, device] of Object.entries(SIZES)) {
         await kid.click();
         await expect(top).toHaveJSProperty('indeterminate', true);
         await kid.locator('xpath=..').locator('.tree-toggle').click();     // its subgroups, ticked with it
-        await shot('groups');
+        await step('groups');
         await top.click();
         expect(await ticked()).not.toContain(false);
         await drawer.locator('.drawer-close').click();
@@ -111,7 +106,7 @@ for (const [name, device] of Object.entries(SIZES)) {
         await field.click();
         await page.keyboard.press('ArrowUp');
         await expect(field).not.toHaveAttribute('aria-valuenow', min);
-        await shot('params');
+        await step('params');
         await page.locator('.save-btn:visible').click();
         await expect(page.locator('.studio.is-dirty')).toHaveCount(0);
         await expect(page).toHaveURL(/\/studio\/[\w-]+$/);
@@ -125,7 +120,7 @@ for (const [name, device] of Object.entries(SIZES)) {
         }
         await open('time', 'Timeline');
         await expect(page.locator('.tl-rows:visible').first()).toBeVisible();
-        await shot('timeline');
+        await step('timeline');
       });
 
       await test.step("colours: a source's Colours take an accent (the pick tile)", async () => {
@@ -149,7 +144,7 @@ for (const [name, device] of Object.entries(SIZES)) {
         await expect(tile.getByLabel('Custom colour'), 'at 4, no more').toHaveCount(0);
         await tile.getByRole('button', { name: 'Remove #000003' }).click();
         await expect(tile.getByLabel('Custom colour'), 'its × removes one').toBeVisible();
-        await shot('colours');
+        await step('colours');
         await page.keyboard.press('Escape');
         await expect(page.locator('.pick-pop:popover-open')).toHaveCount(0);
         await expect(pick).toContainText('accent1 #ca1c1c');
@@ -164,7 +159,7 @@ for (const [name, device] of Object.entries(SIZES)) {
           await help.locator('.param-info').click();
           await expect(page.locator('.params .param-help:visible')).toHaveText(/\w{3}/);
         }
-        await shot('help');
+        await step('help');
       });
 
       await test.step('the pickers: a preset plays where the selected layer does; Add a module', async () => {
@@ -173,7 +168,7 @@ for (const [name, device] of Object.entries(SIZES)) {
         await page.locator('.pane-layers button', { hasText: 'Add' }).first().click();
         const picker = page.locator('dialog.shelf-dialog[open]');
         await picker.getByRole('tab', { name: 'Presets' }).click();
-        await shot('presets');
+        await step('presets');
         await picker.locator('.shelf-row', { hasText: 'Palette drift' }).click();
         await expect(page.locator('.layer-name:visible', { hasText: 'Palette drift' })).toHaveCount(1);
         await page.locator('.layer-name:visible', { hasText: 'Palette drift' }).click();
@@ -195,7 +190,7 @@ for (const [name, device] of Object.entries(SIZES)) {
         await picker.getByRole('tab', { name: 'Warps' }).click();
         await expect(picker.locator('.shelf-row[data-kind=warp]:visible').first()).toBeVisible();
         await expect(picker.locator('.shelf-row[data-kind=source]:visible')).toHaveCount(0);
-        await shot('warps');
+        await step('warps');
         await picker.locator('.shelf-row[data-kind=warp]:visible').first().click();     // added after the source
         const rows = page.locator('.chain-row');
         await expect(rows.nth(1)).toHaveClass(/selected/);
@@ -216,7 +211,7 @@ for (const [name, device] of Object.entries(SIZES)) {
         await expect(page.locator('.chain-params')).toHaveCount(0);
         await name.click();
         await expect(rows.first().locator('.chain-params .params')).toBeVisible();
-        await shot('chain');
+        await step('chain');
       });
 
       await test.step('bake', async () => {
@@ -228,7 +223,7 @@ for (const [name, device] of Object.entries(SIZES)) {
         const probe = await createRenderBox({ log: quiet }).probe();
         test.skip(!probe.ok, `render box unavailable here: ${probe.reason}`);
         await page.getByRole('button', { name: 'Export' }).click();
-        await shot('export');
+        await step('export');
         await page.getByRole('menuitem', { name: 'Check & bake…' }).click();
         const bake = page.locator('dialog section.bake');
         const pill = bake.locator('.bake-pill');
@@ -241,13 +236,11 @@ for (const [name, device] of Object.entries(SIZES)) {
         if (!(await badge.isVisible())) await play.click();   // on a phone's connection the first press says the size
         await expect(badge).toBeVisible({ timeout: 60_000 });
         await expect(play).toHaveAttribute('aria-pressed', 'true');
-        await shot('baked');
+        await step('baked');
       });
 
       expect(external, 'requests that left our origin').toEqual([]);
-      expect(errors.filter((e) => !/Failed to load resource: the server responded with a status of 40[14]|csp-probe/
-        .test(e)),
-        'console errors and CSP reports').toEqual([]);
+      expect(seen.filter((e) => !/csp-probe/.test(e)), 'console errors and CSP reports').toEqual([]);
     });
   });
 }

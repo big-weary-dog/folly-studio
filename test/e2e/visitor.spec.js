@@ -1,18 +1,16 @@
 // npm run smoke, too: a visitor, with no session (spec/http "Visitors"), at a laptop's and a phone's size. `/` is
 // the gallery, with Privacy at its foot; a share link opens the look in the Studio, theirs to play with, their edits
 // kept in the browser; Save asks them to sign up, and the new account takes the work to save.
-import { SIZES } from './sizes.js';
-import { expect, signup, test } from './studio.js';
+import { api, expect, SIZES, signupIn, test } from './studio.js';
 
-/** An approved look of `owner`'s: shared, and marked reviewed in the store (no bake needed to open it). */
-async function approvedLook(studio, owner) {
-  const cookie = await signup(studio.origin, owner);
-  const res = await fetch(`${studio.origin}/api/looks`, { method: 'POST', headers: { cookie,
-    'content-type': 'application/json' }, body: JSON.stringify({ title: `Shared by ${owner}`, shared: true,
-    layers: [{ id: 'l1', title: 'Wash', groups: ['cathedral'], blend: 'add', level: 1,
-      modules: [{ id: 'm1', kind: 'source', ref: 'colour-wash' }] }] }) });
-  expect(res.status).toBe(201);
-  const { look } = await res.json();
+/** An approved look of `owner`'s, made in a context of its own: shared, and marked reviewed in the store (no bake
+ * needed to open it). */
+async function approvedLook(browser, studio, owner) {
+  const context = await browser.newContext();
+  await signupIn(context.request, studio.origin, owner);
+  const { look } = await api(context, studio.origin)('POST', '/api/looks', { title: `Shared by ${owner}`,
+    shared: true, layers: [{ id: 'l1', title: 'Wash', groups: ['cathedral'], blend: 'add', level: 1,
+      modules: [{ id: 'm1', kind: 'source', ref: 'colour-wash' }] }] });
   studio.app.store.looks.update(look.id, { reviewed: true });
   return look;
 }
@@ -21,10 +19,10 @@ for (const [name, device] of Object.entries(SIZES)) {
   test.describe(`${name}, ${device.viewport.width} × ${device.viewport.height}`, () => {
     test.use(device);
 
-    test('a visitor sees the gallery, opens a share link, edits, and signs up to save it', async ({ page, studio }) => {
-      const errors = [];
-      page.on('pageerror', (e) => errors.push(String(e)));
-      const look = await approvedLook(studio, `visited-${name}`), layers = page.locator('li.layer');
+    test('a visitor sees the gallery, opens a share link, edits, and signs up to save it', async ({ browser, page,
+      studio, errors }) => {
+      const seen = errors(page);
+      const look = await approvedLook(browser, studio, `visited-${name}`), layers = page.locator('li.layer');
       const { store } = studio.app;
 
       await page.goto(`${studio.origin}/`);
@@ -56,7 +54,7 @@ for (const [name, device] of Object.entries(SIZES)) {
       else await expect(page.locator('.save-state')).toHaveText('Saved');
       const me = store.users.list((u) => u.username === `kept-${name}`)[0];
       expect(store.looks.list((l) => l.owner === me.id).map((l) => l.layers.length)).toEqual([2]);
-      expect(errors).toEqual([]);
+      expect(seen).toEqual([]);
     });
   });
 }

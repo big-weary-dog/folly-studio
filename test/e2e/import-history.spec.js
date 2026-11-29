@@ -1,7 +1,7 @@
 // An import accepts old library exports, as every server takes only library code.
 import { execFileSync } from 'node:child_process';
 
-import { expect, signupIn, test } from './studio.js';
+import { expect, shot, signupIn, test } from './studio.js';
 import { libraryCode } from '../fixtures/patterns.js';
 
 test('import an earlier library Noise', async ({ page, studio }, info) => {
@@ -27,5 +27,5 @@ test('import an earlier library Noise', async ({ page, studio }, info) => {
   expect(saved.look.layers[0].modules[0].code).toBe(current);
   expect(saved.look.layers[0].modules[0].params).toEqual({ speed: 0.2 });
   expect(saved.look.automation).toEqual({ breath: look.automation.breath });
-  await page.screenshot({ path: info.outputPath('imported-history.png') });
+  await shot(page, info)('imported-history');
 });
