@@ -93,7 +93,7 @@ test('a clip keeps a number typed before a click away; Esc closes its numbers', 
   await blankStudio(page, origin);
   await page.locator('.dock-tab', { hasText: 'Timeline' }).click();
   await page.getByRole('button', { name: '+ Clip' }).click();
-  const numbers = page.getByRole('group', { name: 'Selected clip' }), fade = numbers.getByLabel('Fade in');
+  const numbers = page.getByRole('group', { name: 'Selected clip', exact: true }), fade = numbers.getByLabel('Fade in');
   await expect(numbers).toBeVisible();
   await fade.fill('1');
   await page.locator('canvas.viewer-canvas').click();
