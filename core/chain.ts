@@ -57,6 +57,28 @@ export type Link = { id: string | null, title: string, kind: number, fn: Fn, fra
 
 export const isOn = (m: { enabled?: boolean }) => m.enabled !== false;
 const none = () => undefined;
+/** A link of `kind` with every field its default but those in `over`. */
+const newLink = (kind: number, over: Partial<Link>): Link => ({ id: null, title: '', kind, fn: none, frame: null,
+  P: {}, mods: [], picks: null, blend: OVER, hidden: false, input: -1, src: null, fixed: false, schema: {}, saved: {},
+  out: [0.5, 0, 0, 0], keep: null, end: false, ix: 0, at: 0, from: -1, to: -1, led: false, bright: false, ring: null,
+  op: null, subs: null, ...over });
+
+/** A chain's modules compiled by compileOne (null where switched off), a composite's sub-layers too (none for one
+ * switched off: it plays nothing). compileOne sees every module, depth first as the sandbox reports them, a
+ * composite before its sub-layers (what it gives for one is unused); off: it sits in a switched-off composite or
+ * sub-layer. */
+export function compileChain(modules: readonly Partial<Module>[],
+  compileOne: (m: Partial<Module>, off: boolean) => Compiled | null, off = false): (CompiledLink | null)[] {
+  return modules.map((m) => {
+    const c = compileOne(m, off), out = off || !isOn(m);
+    if (m.kind !== 'composite') return out ? null : c;
+    const subs = (m.layers ?? []).map((s) => {
+      const list = compileChain(s.modules, compileOne, out || !isOn(s));
+      return isOn(s) ? list : [];
+    });
+    return out ? null : { kind: 'composite', subs };
+  });
+}
 
 /** What a chain needs from its layer: the scene (sub-layers' places and slots), its clips (clocks); outer: the
  * sources of the chain round an attached run, which its filters' inputs may name. */
@@ -91,14 +113,12 @@ export function prepareChain(modules: Partial<Module>[], list: readonly (Compile
     const blend = isSourceBlend(m.blend) ? BLEND[m.blend] : shown ? ADD : OVER;
     if ((kind === SOURCE || kind === COMPOSITE) && !hidden) shown++;
     const src = kind === FILTER ? at.get(m.input) ?? null : null;
-    const base = { id: m.id ?? null, title: m.title || m.id || '', blend, hidden, input: src ? chain.indexOf(src) : -1,
-      src, fixed: false, schema: {}, saved: {}, out: [0.5, 0, 0, 0], keep: null,
-      ix: 0, at: 0, from: -1, to: -1, ring: null, op: null };
+    const head = { id: m.id ?? null, title: m.title || m.id || '', blend, hidden, input: src ? chain.indexOf(src) : -1,
+      src };
     let link: Link;
     if (isComposite(c)) {
       if (kind !== COMPOSITE) throw new Error('prepareLayer: layer is not compiled');
-      link = { ...base, kind, fn: none, frame: null, P: {}, mods: [], picks: null, end: false, led: false,
-        bright: false, subs: prepareSubs(m.layers ?? [], c, ctx, m.title || 'Composite') };
+      link = newLink(kind, { ...head, subs: prepareSubs(m.layers ?? [], c, ctx, m.title || 'Composite') });
     } else {
       const fn = (kind === SOURCE ? c.pixel : kind === WARP ? c.warp : c.filter) as Fn | undefined;
       if (kind === COMPOSITE || typeof fn !== 'function') throw new Error('prepareLayer: layer is not compiled');
@@ -107,10 +127,9 @@ export function prepareChain(modules: Partial<Module>[], list: readonly (Compile
       const P = resolveParams(c.params, saved), mods = paramMods(c.params, saved, c.picks?.rot);
       c.picks?.bind(c.params, saved, P);
       c.clocks?.bind(P, mods, ctx.clips);
-      link = { ...base, schema: c.params, saved: { ...saved }, kind, fn, frame: c.frame || null,
-        P, mods, picks: c.picks || null,
-        end: kind === SPATIAL || isStageEnd(m), led: readsLed(m.code), bright: kind === SOURCE && !!c.bright,
-        ring: c.history ?? null, op: c.spatial ?? null, subs: null };
+      link = newLink(kind, { ...head, schema: c.params, saved: { ...saved }, fn, frame: c.frame || null, P, mods,
+        picks: c.picks || null, end: kind === SPATIAL || isStageEnd(m), led: readsLed(m.code),
+        bright: kind === SOURCE && !!c.bright, ring: c.history ?? null, op: c.spatial ?? null });
     }
     if (kind === SOURCE || kind === COMPOSITE) at.set(m.id, link);
     chain.push(link);
@@ -131,10 +150,8 @@ function attachRun(modules: Partial<Module>[], list: readonly (CompiledLink | nu
   const bent = placeWarps(chain, WARP, SPATIAL), S = ctx.scene;
   const sub: Sub = { chain, warps: bent.order, qs: Array.from({ length: bent.slots }, () => makePixel(S)),
     c: [0, 0, 0, 0], blend: OVER, level: 1, mask: null, attach: true, pre: null, stages: null };
-  return { id: m.id ?? null, title: m.title || m.id || '', kind: COMPOSITE, fn: none, frame: null, P: {}, mods: [],
-    picks: null, schema: {}, saved: {}, blend: OVER, hidden: m.as === 'input', input: -1,
-    src: null, fixed: chain.some((M) => M.end), out: [0.5, 0, 0, 0], keep: null, end: false, ix: 0, at: 0, from: -1,
-    to: -1, led: false, bright: false, ring: null, op: null, subs: [sub] };
+  return newLink(COMPOSITE, { id: m.id ?? null, title: m.title || m.id || '', hidden: m.as === 'input',
+    fixed: chain.some((M) => M.end), subs: [sub] });
 }
 
 /** A composite's sub-layers, each a chain of its own; one holds no stage end (its colours are at a bent pixel, not

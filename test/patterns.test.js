@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { describe, test } from 'vitest';
 
 import {
-  compileLayer, compilePattern, prepareLayer, prepareScene, renderFrame, toChannels,
+  compileLayer, compileModule, prepareLayer, prepareScene, renderFrame, toChannels,
 } from '../core/pattern-core.ts';
 import { libraryCode as source, libraryIndex } from './fixtures/patterns.js';
 import { oneSource, sourceLayer } from './fixtures/layers.js';
@@ -34,7 +34,7 @@ describe('each source', () => {
     test(name, () => {
       const code = source(name);
       assert.ok(code.startsWith(`// ${title}: `), 'starts with a comment naming it and saying what it is');
-      const compiled = compilePattern(code);
+      const compiled = compileModule(code);
       let element = false;
       for (const groups of GROUPS) {
         const L = prepareLayer(scene, oneSource({ id: name, groups }), [compiled]);

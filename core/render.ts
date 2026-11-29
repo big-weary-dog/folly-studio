@@ -14,11 +14,11 @@ import { clipAt, clipFade, layerEnvelope, normalizeClips, type Transition, wipeC
 import { nearFor, PLACE } from './place.ts';
 import { makePixel, type Pixel, setPixel } from './pixel.ts';
 import { placeWarps } from './warps.ts';
-import { BLENDS, type Blend, type CompiledLink, FILTER, isOn, type Link, prepareChain, SPATIAL, type Sub,
-  subsPlace, WARP } from './chain.ts';
+import { BLENDS, type Blend, compileChain, type CompiledLink, FILTER, isOn, type Link, prepareChain, SPATIAL,
+  type Sub, subsPlace, WARP } from './chain.ts';
 import { bend, pass, PASS } from './pass.ts';
 export type { Pixel };
-export { BLENDS, CHAIN_KINDS, MODULE_KINDS, SOURCE_BLENDS } from './chain.ts';
+export { BLENDS, CHAIN_KINDS, compileChain, MODULE_KINDS, SOURCE_BLENDS } from './chain.ts';
 export type { Blend, ModuleKind, SourceBlend } from './chain.ts';
 const isBlend = (b: unknown): b is Blend => BLENDS.includes(b as Blend);
 
@@ -31,15 +31,10 @@ export function layerModules(layer?: LayerInput | null): Partial<Module>[] {
   return Array.isArray(layer?.modules) ? layer.modules.filter((m) => m && typeof m === 'object') : [];
 }
 
-/** Each module compiled (null where disabled), a composite's sub-layers too (none for one switched off, as the
- * sandbox counts no error of theirs). Throws on the first failure, as "<module title>: …" in a chain. */
+/** Each module compiled (compileChain), none switched off. Throws on the first failure, as "<module title>: …". */
 export function compileLayer(layer?: LayerInput | null): (CompiledLink | null)[] {
-  return layerModules(layer).map((m) => {
-    if (!isOn(m)) return null;
-    if (m.kind === 'composite') {
-      return { kind: 'composite', subs: (m.layers ?? []).map((s) => (isOn(s) ? compileLayer({ modules: s.modules })
-        : [])) };
-    }
+  return compileChain(layerModules(layer), (m, off) => {
+    if (off || !isOn(m) || m.kind === 'composite') return null;
     try {
       return compileModule(m.code, m.kind ?? 'source');
     } catch (e) {
@@ -202,7 +197,7 @@ export function prepareLayer(scene: Scene, layer: LayerInput | null | undefined,
     extent: Object.freeze([corner([x0, y0, z0]), corner([x1, y1, z1])]),  // extent()
     chain, all, failed: null as string | null,
     blend: isBlend(layer?.blend) ? layer.blend : 'add', level: isNum(layer?.level) ? clamp(layer.level) : 1,
-    clips: normalizeClips(layer?.clips), enabled: layer?.enabled !== false,
+    clips, enabled: layer?.enabled !== false,
     p: qs[0], qs, warps: bent.order, c: [0.5, 0, 0, 0],
     buf: new Float64Array(m * 4), ms: 0, stages: stagesOf(scene, chain, idx),
     runs: prepareRuns(scene, chain, idx),

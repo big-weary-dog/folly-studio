@@ -4,8 +4,7 @@
 export { DEFAULT_PALETTE, DIRECTIONS, OLD_DIRECTIONS, PALETTE_ROLES, STDLIB } from './stdlib.ts';
 export type { Colour, Direction, PaletteColours, PaletteHex, PaletteRole, RGB } from './stdlib.ts';
 export {
-  compileModule, compilePattern, describeError, normalizeParams, setLibrary, SOURCE_PARAMS, upgradedParams,
-  withSourceParams,
+  compileModule, describeError, normalizeParams, SOURCE_PARAMS, upgradedParams, withSourceParams,
 } from './compile.ts';
 export { pickText, readPick } from './picks.ts';
 export { pictureProblem, readPicture } from './picture.ts';
@@ -26,7 +25,7 @@ export {
   transitionWeight,
 } from './timeline.ts';
 export {
-  BLENDS, CHAIN_KINDS, compileLayer, layerModules, MODULE_KINDS, prepareLayer, renderFrame, SOURCE_BLENDS,
+  BLENDS, CHAIN_KINDS, compileChain, compileLayer, layerModules, MODULE_KINDS, prepareLayer, renderFrame, SOURCE_BLENDS,
 } from './render.ts';
 export { isStageEnd, stageOf } from './warps.ts';
 export { attachedTo, flatModules } from './tree.ts';
