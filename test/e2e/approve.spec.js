@@ -41,7 +41,7 @@ for (const width of [390, 1366]) {
     await expect(approved).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('.card')).toHaveCount(0);
     await expect(page.getByText('No approved looks match.', { exact: true })).toBeVisible();
-    await expect(page.getByText(/shared looks wait for review: switch Approved off/)).toBeVisible();
+    await expect(page.getByText(/shared looks wait for approval: switch Approved off/)).toBeVisible();
     if (width >= 900) await expect(page.getByRole('button', { name: 'Export all' })).toBeDisabled();
     await approved.click();
     if (width < 900) {
@@ -53,7 +53,7 @@ for (const width of [390, 1366]) {
     await card('Breathe').getByRole('button', { name: `Approve Breathe ${width}` }).click();
     await expect(card('Breathe').getByRole('button', { name: `Approve Breathe ${width}` })).toHaveText('Baking…');
     await shot('2-baking');
-    await expect(card('Breathe').locator('.tag', { hasText: 'Reviewed' })).toBeVisible({ timeout: 120_000 });
+    await expect(card('Breathe').locator('.tag', { hasText: 'Approved' })).toBeVisible({ timeout: 120_000 });
     await expect(card('Breathe').getByRole('button', { name: `Approve Breathe ${width}` })).toHaveCount(0);
     await shot('3-approved');
     await approved.click();
@@ -103,7 +103,7 @@ for (const width of [390, 1366]) {
     await why.getByLabel('Why is this flashing acceptable?').fill('The finale, announced and fenced off.');
     await shot('4-flash-reason');
     await why.getByRole('button', { name: 'Approve' }).click();
-    await expect(card('Strobe').locator('.tag', { hasText: 'Reviewed' })).toBeVisible();
+    await expect(card('Strobe').locator('.tag', { hasText: 'Approved' })).toBeVisible();
     if (width < 600) {
       const { looks } = await (await owner.request.get(`${studio.origin}/api/looks?scope=mine`)).json();
       for (const look of looks) {
@@ -113,14 +113,14 @@ for (const width of [390, 1366]) {
     await owner.close();
     if (width < 600) return;
 
-    // Check & bake on someone else's look, with edits here: it bakes and reviews the look as shared, never a copy.
+    // Check & bake on someone else's look, with edits here: it bakes and approves the look as shared, never a copy.
     await card('Breathe').getByRole('link', { name: 'Breathe' }).click();
     await page.getByRole('textbox', { name: 'Look title' }).selectText();
     await page.keyboard.type('Breathe, edited');
     await page.getByRole('button', { name: 'Export' }).click();
     await page.getByRole('menuitem', { name: 'Check & bake…' }).click();
     const bake = page.locator('dialog section.bake');
-    await expect(bake).toContainText('This bakes and reviews the look as shared: its saved version, not your edits.');
+    await expect(bake).toContainText('This bakes and approves the look as shared: its saved version, not your edits.');
     await expect(bake.getByRole('button', { name: 'Bake again' })).toBeVisible();
     await shot('5-bake-theirs');
   });

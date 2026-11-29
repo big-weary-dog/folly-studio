@@ -113,7 +113,7 @@ function ModPanel({ p, start, now, ctx, put, automate }: { p: Param; start: Para
       <Field label="Between" tour="mod-between">{num('lo', 'From')}<span class="mod-note">and</span>{num('hi', 'To')}
         {range}</Field>
       {ctx.share && <button type="button" class="btn small mod-share" onClick={share}
-        title="A new modulator moves this param; bind others to it to keep them in step">
+        title="A new modulator moves this setting; bind others to it to keep them in step">
         ⇪ Share this LFO as a modulator…</button>}</>}
     {f.mod === 'global' && <>
       {modulators.length > 0 && <List title="Modulators">{modulators.map(([n, m]) => <Pick f={f} n={n} set={set}
@@ -125,7 +125,8 @@ function ModPanel({ p, start, now, ctx, put, automate }: { p: Param; start: Para
       {faders.length > 0 && <List title="Faders">{faders.map((n) => <Pick f={f} n={n} set={set} glyph="◆"
         text={n} ctx={ctx} />)}</List>}
       {!names.length && <p class="mod-note">The look has no macros yet: add one in the Look panel.</p>}
-      <Field label="Between" title="The param at the fader's lowest, and at its highest">{num('from', 'At its lowest')}
+      <Field label="Between" title="The setting at the fader's lowest, and at its highest">
+        {num('from', 'At its lowest')}
         <span class="mod-note">and</span>{num('to', 'At its highest')}{range}</Field></>}
   </div>;
 }
@@ -144,7 +145,7 @@ function ModulatorEdit({ name, m, ctx, renamed }: { name: string; m: Macro; ctx:
         if (to === name) return;
         if (ctx.edit!.rename(name, to)) renamed(to); else e.currentTarget.value = name;
       }} />
-    <span class="mod-note">moves every param that follows it</span>
+    <span class="mod-note">moves every setting that follows it</span>
     <ModButton p={p} value={m.mod ?? m.value} now={m.value} ctx={{ ...ctx, self: name }}
       put={(v) => ctx.edit!.mod(name, v)} label={`Edit ${name}`} title={`How ${name} moves`} /></div>;
 }

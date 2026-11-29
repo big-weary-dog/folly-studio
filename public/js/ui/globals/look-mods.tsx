@@ -80,11 +80,11 @@ function Card({ st, name, m, uses, edit }: { st: Studio; name: string; m: Macro;
       <span class="mod-how">{moveText(mod).replace(/^\S+ /, '')}</span>
       <NowBar ctx={ctx} name={name} />
       <ModButton p={p} value={mod} now={m.value} ctx={ctx} put={(v) => edit.mod(name, v)} label={`Edit ${name}`}
-        title={`How ${name} moves, for every param that follows it`} />
+        title={`How ${name} moves, for every setting that follows it`} />
       <button type="button" class="icon-btn wide-only" aria-label={`Delete ${name}`}
-        title="Delete it: the params that follow it go back to their fields"
+        title="Delete it: the settings that follow it go back to their fields"
         onClick={() => st.edit((L) => renameMacro(L, name, null))}>×</button></div>
-    {uses.length ? <Drives st={st} uses={uses} /> : <p class="mod-note">Drives nothing yet: on a param, ∿ › Modulator
-      follows it.</p>}
+    {uses.length ? <Drives st={st} uses={uses} /> : <p class="mod-note">Drives nothing yet: on a setting,
+      ∿ › Modulator follows it.</p>}
   </li>;
 }

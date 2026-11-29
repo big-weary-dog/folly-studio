@@ -2,7 +2,7 @@
 // (spec/http "Who may do what").
 import { api } from '../../api.ts';
 import { can } from '../../../../shared/policy.ts';
-import { confirmDialog, toast } from '../kit.tsx';
+import { confirmDialog, titleOf, toast } from '../kit.tsx';
 import { user } from '../session.ts';
 
 type Gone = { id: string; title: string; owner: string; ownerName?: string; shared?: boolean };
@@ -16,7 +16,7 @@ export const mayDelete = (me: Me, look: Gone, gallery: boolean) =>
 /** Asks, naming the look (and its owner when it is someone else's), then deletes it; whether it went. */
 export async function deleteLook(look: Gone): Promise<boolean> {
   const theirs = look.owner !== user.value?.id ? ` by ${look.ownerName || 'someone else'}` : '';
-  const ok = await confirmDialog(`Delete “${look.title || 'Untitled look'}”${theirs}? This cannot be undone.`,
+  const ok = await confirmDialog(`Delete “${titleOf(look)}”${theirs}? This cannot be undone.`,
     { title: 'Delete look', ok: 'Delete', danger: true });
   if (!ok) return false;
   try {

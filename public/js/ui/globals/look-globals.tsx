@@ -45,7 +45,7 @@ export function GlobalsPanel({ st, palettes }: { st: Studio; palettes: (Palette 
       </section>
       {!st.narrow.value && mods.length > 0 && <section class="globals-mods" aria-label="Modulators">
         <div class="globals-h-row"><h3 class="globals-h">Modulators</h3>
-          <span class="mod-note">macros that move by themselves; params follow them in step</span></div>
+          <span class="mod-note">macros that move by themselves; settings follow them in step</span></div>
         <ModulatorCards st={st} mods={mods} uses={uses} /></section>}
       <section class="globals-macros" aria-label="Faders">
         <div class="globals-h-row"><h3 class="globals-h">{st.narrow.value || mods.length ? 'Faders' : 'Macros'}</h3>
