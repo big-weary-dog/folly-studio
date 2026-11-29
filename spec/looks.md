@@ -129,7 +129,7 @@ Sequencing lives on the look, xLights-style.
   on the way out carries on across, so the layer leaves from the side it came in. `transitionWeight(kind, direction,
   e, p, out?, softness?)` (`core/timeline.ts`, pure) is a pixel's share at envelope `e`.
 - Sequencing whole looks = importing another look's layers into this one, then placing clips.
-- Preview loops over `duration`; bakes and `.fseq` exports render `duration` from t = 0.
+- Preview loops over `duration`; bakes render `duration` from t = 0.
 
 How the Studio edits a look (its groups, timeline, chain, modulators, colours and the phone's panels): `spec/studio.md`,
 part of this contract.
@@ -142,11 +142,10 @@ A look file is JSON, `application/json`, named for its title (`<slug>.json`):
 { "origin", "title", "summary", "chain": 2, "duration", "layers", "bpm"?, "globals"?, "automation"? }
 ```
 
-the look's words, `chain`, and what plays (spec/looks "What plays"), as the Studio's Export → Look JSON writes it,
+the look's words, `chain`, and what plays (spec/looks "What plays"), as the Studio's Export → Export look file writes it,
 each module as its library `ref` and params, without code (the library it is imported into supplies it). An import
 takes modules as any save does: code a module carries is ignored, and each must name a library module (SPEC
-"Modules"). The
-FSEQ exports are unchanged.
+"Modules").
 `origin` names the look wherever it is copied: the look's `origin` when it came in by an import, else its own id (ids
 are random, so one Studio's never stands for another's); `GET /api/looks/:id` answers it when set. A file without
 `origin` (written before it was) imports as a new look each time.

@@ -3,7 +3,7 @@
 // dock on a wide screen; phones keep Layers, Look and More. Check & bake opens from Export on laptop.
 import { useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
-import { openBake } from './bake.tsx';
+import { mayBake, openBake } from './bake.tsx';
 import { ChainPane } from '../chain/chain.tsx';
 import { deleteLook, mayDelete } from '../gallery/delete-look.ts';
 import { DrawerSlot } from './drawer.tsx';
@@ -121,6 +121,7 @@ function Bar({ st, pv }: { st: Studio; pv: Preview }) {
 
 function ExportMenu({ st, pv }: { st: Studio; pv: Preview }) {
   const [open, setOpen] = useState(false), menu = useRef<HTMLDivElement>(null), btn = useRef<HTMLButtonElement>(null);
+  const bakes = mayBake(st);
   useLayoutEffect(() => {
     if (!open) return undefined;
     (menu.current?.querySelector('button') as HTMLElement | null)?.focus();
@@ -142,10 +143,8 @@ function ExportMenu({ st, pv }: { st: Studio; pv: Preview }) {
       <button type="button" class="btn" ref={btn} aria-haspopup="true" aria-expanded={open}
         onClick={() => setOpen(!open)}>Export</button>
       <div class="menu" role="menu" ref={menu} hidden={!open} onKeyDown={onKey}>
-        {!st.narrow.value && advanced.value   // wide, Advanced (spec/studio "Simple")
-          && item('Export .fseq…', () => exporter().then((m) => m.exportFseq(st, pv)))}
-        {item('Check & bake…', () => openBake(st, pv))}
-        {item('Export look JSON', () => exporter().then((m) => m.exportJson(st)))}
+        {item('Export look file', () => exporter().then((m) => m.exportJson(st)))}
+        {bakes && item('Check & bake…', () => openBake(st, pv))}
       </div>
     </div>);
 }

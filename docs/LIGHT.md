@@ -3,7 +3,7 @@
 How a colour in Studio becomes light on the sculpture, how Studio draws that light, and every correction on the
 way: where it is, why it is there, and the setting that tunes it. The real LEDs are the truth: the Light page
 calibrates the previews to them, and its output gamma is the one setting there that changes the bytes sent to the
-lights (an exported .fseq).
+lights (a bake's .fseq download).
 SPEC "Light and output" is the contract; this page is the reasoning.
 
 ## Two kinds of number
@@ -74,9 +74,9 @@ brightness and passes through the hues a viewer expects between the two ends:
 flowchart LR
   L["Look: palettes, levels, blends<br/>(colour values; add and blur in light, v^2.2)"] --> F["Frame<br/>(colour values, float)"]
   F --> B["Bake / preview frames<br/>(colour bytes, toChannels)"]
-  F --> T["Output transform<br/>v^gamma × balance × trim × cap,<br/>rounded once, floor"]
   B --> C["Bake checks<br/>(ledLight: bytes → light)"]
-  T --> E["Export .fseq"]
+  B --> T["Output transform<br/>v^gamma × balance × trim,<br/>rounded once, floor"]
+  T --> E["The bake's .fseq download"]
   X["F48: gamma None,<br/>port brightness 80 % / rose 70 %"]
   X --> LED["LEDs (light)"]
   E --> FPP["FPP → F48"] --> X
@@ -90,11 +90,10 @@ flowchart LR
 | Where | What | Why | Tune it |
 |---|---|---|---|
 | The engine's add and blur (`core/light.ts` `addLight`) | `value = (Σ v^2.2)^(1/2.2)`; blur averages light the same way | Light adds, values don't: two 50 % layers make 68 %, not 100 % | None: 2.2 is the swatches' curve, part of what a colour means |
-| Output transform (`core/light.ts` `ledChannels`) | `byte = round(255 · min(1, v^gamma · balance[colour] · trim[LED] · cap))` | Turns perceptual values into the PWM that looks like them. One curve, applied once, in float, rounded once at the end. While the cap holds (two frames running, no trims) it goes by a table of each byte's least value, which sends exactly the same bytes in a seventh of the time | Light page: Output gamma (1..3, default 2.65); the next export and bake take a saved one |
+| Output transform (`core/light.ts` `ledChannels`) | `byte = round(255 · min(1, v^gamma · balance[colour] · trim[LED] · cap))` | Turns perceptual values into the PWM that looks like them. One curve, applied once, in float, rounded once at the end. While the cap holds (two frames running, no trims) it goes by a table of each byte's least value, which sends exactly the same bytes in a seventh of the time | Light page: Output gamma (1..3, default 2.65); the next download and bake take a saved one |
 | Same, `balance` | × each colour's share | Trims the colour that runs strong. Never above 100 %: that would only clip | `light.json`: `balance` (default 100 %) |
 | Same, `floor` | A lit channel never sends less than `floor` | 8 bits run out at the bottom: at gamma 2.2 any value under about 0.06 rounds to 0 (at 1, under 0.002), so a faint bed vanishes. The floor keeps it glowing (at the cost of the very bottom of a fade looking stepped) | `light.json`: `floor` (default 0, off) |
 | Same, `trim` | A group's light × its level, by rig tag | A part that runs bright (denser LEDs, a different strip) can match the rest | `light.json`: `trims` (none by default) |
-| Same, `cap` | Light × Export's Brightness | A cap after the curve scales light, so dimming never shifts a hue (as WLED and FPP do). Before the curve it would, and it would also land the dim deep in the crushed bottom | Export's Brightness |
 | The F48 (the controller's own settings) | Port brightness 80 % (ports 5–32), 70 % (the rose, 33–48); gamma None | The electrical and thermal backstop, set on the controller. Its gamma is None so ours is the only curve | On the Falcon only. The Light page records them, and Studio never applies them |
 | Bake checks (`src/frames.ts`, `core/flash.ts`) | Each baked byte → its light through the same curve (`ledLight`) | Dark, harsh, flashing and power are about light, not colour values | Follows the output fields; judged at full output (no caps or trims), with the settings the bake ran with |
 | Preview transform (`core/light.ts` `previewChannels`, both views) | Each value's LED light, `v^gamma` × balance, unrounded but off where the LEDs round to off, at least the floor, in the output transform's order | The views show what the LEDs give, not the colour values: a 50 % swatch shows 22 % of full's light at gamma 2.2 (half at 1), on screen as on the sculpture | Follows the output fields; trims stay out |
@@ -138,7 +137,7 @@ built). At gamma 2.2, looks should keep a bed at 0.15 or more.
 
 - Studio: `<STUDIO_DATA>/light.json`. The admin **Light** page (`PUT /api/admin/light`) edits the output gamma, the
   calibration and the previews' display, and shows the other output fields, which change only by hand. Missing or
-  unreadable, every field is its default; a field missing from the file is its default. Export and every new bake read it.
+  unreadable, every field is its default; a field missing from the file is its default. Every download and new bake read it.
   A saved `gamma` keeps its value when the default changes.
 - The Light page downloads the saved file, for a player elsewhere to use.
 - A bake's checks are judged at the settings in force when it was checked. A new gamma changes no baked frame, so

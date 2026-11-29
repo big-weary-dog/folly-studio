@@ -6,7 +6,7 @@ import '../../../css/viewer.css';
 import { useComputed, useSignalEffect } from '@preact/signals';
 import { useEffect, useId, useRef } from 'preact/hooks';
 
-import { cx, mb } from '../kit.tsx';
+import { cx } from '../kit.tsx';
 import type { Preview } from './preview.ts';
 import { Rose } from '../rose.tsx';
 import type { Studio } from './store.ts';
@@ -60,8 +60,7 @@ export function PreviewPane({ st, pv, els }: Props & { els: Record<string, HTMLE
         <div class={cx('viewer-msg', msg?.error && 'error')} role="status" hidden={!msg}>
           {msg && !msg.error && <Rose detail="full" class="rose-loader" />}{msg?.text}</div>
         <div class="baked-badge" role="status" hidden={!baked}><span class="baked-dot" aria-hidden="true" />
-          <span class="baked-text">{baked && `Baked frames · ${baked.seconds.toFixed(baked.seconds % 1 ? 1 : 0)} s`}
-            <span class="baked-extra">{baked && ` · ${mb(baked.bytes)} · recorded, not live`}</span></span>
+          <span class="baked-text">{baked && `Baked · ${baked.seconds.toFixed(baked.seconds % 1 ? 1 : 0)} s`}</span>
           <button type="button" class="btn small" onClick={() => pv.playBaked(false)}>Back to live</button></div>
         <FlashBanner pv={pv} />
       </div>

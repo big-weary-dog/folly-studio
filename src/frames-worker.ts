@@ -1,7 +1,7 @@
 // The CPU-heavy side of baked frames, in a worker thread that src/frames-cache.ts starts. It lowers its own
 // priority (on Linux, nice is per thread) and compresses on its own thread, one job at a time, so the
 // server's event loop and its thread pool stay free for requests. Jobs: wire (<dir>/<n>.br chunks, then
-// manifest.json), gzip (the chunk for a client without br) and fseq (a compressed .fseq download).
+// manifest.json) and gzip (the chunk for a client without br).
 
 import { createHash } from 'node:crypto';
 import { promises as fs } from 'node:fs';
@@ -12,7 +12,7 @@ import { parentPort, workerData } from 'node:worker_threads';
 import { writeAtomic } from './bake.ts';
 import { parseFseq } from './frames.ts';
 import { CHUNK_FRAMES, encodeWire, gzipChunk } from './frames-wire.ts';
-import { type Codec, compressFseq, inflateBlock } from './fseq-codec.ts';
+import { inflateBlock } from './fseq-codec.ts';
 
 try {
   os.setPriority(Number(workerData?.nice) || 0);
@@ -42,9 +42,6 @@ const JOBS = {
   },
   async gzip({ br, channels, out }: { br: string, channels: number, out: string }) {
     await writeAtomic(out, await gzipChunk(await fs.readFile(br), channels, { sync: true }));
-  },
-  async fseq({ file, sha256, codec, out, maxBytes }: Frames & { codec: Codec, out: string }) {
-    await writeAtomic(out, await compressFseq(await readFrames(file, sha256, maxBytes), { codec, sync: true }));
   },
 };
 

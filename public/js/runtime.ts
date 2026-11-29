@@ -1,14 +1,14 @@
 // The app side of the pattern sandbox (SPEC "Sandbox protocol"). Pattern code never runs on this thread, which a
 // `while (true) {}` would freeze: it runs in a module Worker (sandbox-worker.ts) served under a CSP of its own, with
 // no network (src/static.ts). The runtime sends it the look, asks for frames (one in flight, at 40, 30 or 20 fps by
-// their cost) and exports, reads its answers as data (sandbox-messages.ts), and restarts it when the look hangs.
+// their cost), reads its answers as data (sandbox-messages.ts), and restarts it when the look hangs.
 import { extrasOf, type ExtraKey } from '../../shared/plays.ts';
 import type { Automation, Globals } from '../../shared/schemas/look.ts';
 import type { LibraryEntry, Rig } from '../../shared/schemas/rig.ts';
-import type { LayerInput, Light } from '../../core/pattern-core.ts';
+import type { LayerInput } from '../../core/pattern-core.ts';
 import {
-  channelsOf, compiledReport, frameErrors, frameRgb, type FromWorker, isTime, type Layer as Sent, type LayerReport,
-  layerTime, text,
+  compiledReport, frameErrors, frameRgb, type FromWorker, isTime, type Layer as Sent, type LayerReport, layerTime,
+  text,
 } from './sandbox-messages.ts';
 import type { Layer } from './ui/studio/model.ts';
 
@@ -18,8 +18,6 @@ const TICK_MS = 200;
 const FROZEN_GAP_MS = 600;       // a watchdog tick this late: this thread was busy, throttled or frozen
 const RESTARTS = 5;              // more restarts than this in RESTART_WINDOW_MS: give up
 const RESTART_WINDOW_MS = 20000;
-const PROGRESS_EVERY = 40;       // export progress goes on every 40 frames or 250 ms
-const PROGRESS_MS = 250;
 export const RATES = [40, 30, 20];
 export const BUDGET = 0.8;       // a frame's budget: this share of its interval (the rest: messages, the draw)
 const HEAVY = 0.4;        // a layer over this share of a 40 fps frame's budget is heavy
@@ -27,7 +25,7 @@ const budget = (rate: number) => (BUDGET * 1000) / rate;
 const SLACK_MS = 4;              // a frame due this soon goes now, on this display frame
 const ema = (old: number | undefined, v: number) => (old ? old + (v - old) * 0.15 : v);  // smoothed over ~10 frames
 const REPLY: Record<string, string | undefined> = {   // each request's answer
-  init: 'ready', look: 'compiled', frame: 'frame', render: 'rendered' };
+  init: 'ready', look: 'compiled', frame: 'frame' };
 const STOPPED = 'This look stopped responding: a frame or its code ran for over 1 s, so the preview stopped. '
   + 'Change the look to try again.';
 
@@ -41,14 +39,9 @@ export type FrameError = { id: string; module?: string; error: string };
 /** What the app asks of the worker (SPEC "Sandbox protocol"). */
 export type ToSandbox = { type: 'init'; rig: Rig; library: Pick<LibraryEntry, 'name' | 'kind' | 'code'>[] }
   | ({ type: 'look'; layers: (LayerInput & { id: string })[] } & Extra)
-  | { type: 'frame'; seq: number; t: number }
-  | { type: 'render'; seq: number; start: number; frames: number; fps: number; brightness: number;
-    light: Light };
+  | { type: 'frame'; seq: number; t: number };
 type Status = 'loading' | 'ready' | 'warning' | 'stopped' | 'dead';
 type Frame = { seq: number; t: number; look: number };
-type Render = { seq: number; frames: number; bytes: number; done: number; sentDone: number; sentAt: number;
-  look: Sent[]; resolve: (c: Uint8Array) => void; reject: (e: Error) => void;
-  onProgress?: (done: number, frames: number) => void };
 
 /** A pattern worker: one place for the URL, so the build emits it once (sandbox-worker-<hash>.js). */
 const spawnWorker = () => new Worker(new URL('./sandbox-worker.ts', import.meta.url),
@@ -61,7 +54,7 @@ export class Runtime {
   phase: 'idle' | 'init' | 'ready' | 'dead' = 'idle';
   layers: Layer[] = []; extra: Extra = {}; lookDirty = false; lookVersion = 0; frameLookVersion = -1; lastT = NaN;
   sent: Sent[] = [];                                // the newest look's layers, as given to the worker
-  seq = 0; restarts: number[] = []; render_: Render | null = null;
+  seq = 0; restarts: number[] = [];
   frame: Frame = { seq: 0, t: 0, look: 0 };     // reused: no garbage per frame
   frameMsg: { type: 'frame'; seq: number; t: number } = { type: 'frame', seq: 0, t: 0 };
   frameInFlight: Frame | null = null;
@@ -95,8 +88,6 @@ export class Runtime {
     for (const id of this.layerMs.keys()) if (!layers.some((l) => l.id === id)) this.layerMs.delete(id);
   }
 
-  /** A fresh frame on the next pump even if nothing changed (after an export). */
-  refresh() { this.lastT = NaN; }
   get ready() { return this.phase === 'ready'; }
   /** Layers whose time takes over HEAVY of a 40 fps frame's budget: Map id → ms. */
   heavy() {
@@ -110,7 +101,7 @@ export class Runtime {
   pump(t: number, playing = false) {
     this.held = false;
     this.playing = playing;
-    if (this.phase !== 'ready' || this.render_ || this.stopped) return;
+    if (this.phase !== 'ready' || this.stopped) return;
     if (this.lookDirty) this._sendLook();
     if (playing || t !== this.lastT || this.frameLookVersion !== this.lookVersion) this._request(t);
   }
@@ -129,34 +120,12 @@ export class Runtime {
 
   /** Should a paused loop keep ticking for time t? */
   pending(t: number) {
-    return this.phase === 'ready' && !this.render_ && !this.stopped && (this.lookDirty || !!this.frameInFlight
+    return this.phase === 'ready' && !this.stopped && (this.lookDirty || !!this.frameInFlight
       || t !== this.lastT || this.frameLookVersion !== this.lookVersion);
-  }
-
-  /** Render frames for export → Uint8Array(frames × channelsPerFrame). */
-  render({ start = 0, frames, fps = 40, brightness = 1, light, onProgress }: { start?: number; frames: number;
-    fps?: number; brightness?: number; light: Light; onProgress?: Render['onProgress'] }) {
-    return new Promise<Uint8Array>((resolve, reject) => {
-      if (this.phase !== 'ready') return reject(new Error('The pattern engine is not ready yet.'));
-      if (this.stopped) return reject(new Error('This look stopped responding. Change it, then export again.'));
-      if (this.render_) return reject(new Error('An export is already running.'));
-      if (this.lookDirty) this._sendLook();
-      const seq = ++this.seq, out = this.rig.output, now = performance.now();
-      this._post({ type: 'render', seq, start, frames, fps, brightness, light });
-      this.render_ = { seq, resolve, reject, onProgress, frames, done: 0, sentDone: 0, sentAt: now, look: this.sent,
-        bytes: Math.max(0, Math.floor(frames)) * out.universes * out.channelsPerUniverse };
-    });
-  }
-
-  cancelRender() {
-    if (!this.render_) return;
-    this._failRender('Export cancelled.');
-    this._restart(); // the worker is busy rendering: start over with a fresh one
   }
 
   destroy() {
     this.phase = 'dead';
-    this._failRender('Closed.');
     this._kill();
   }
 
@@ -185,29 +154,21 @@ export class Runtime {
       overdue: false });
   }
 
-  _failRender(message: string) {
-    const r = this.render_;
-    this.render_ = null;
-    r?.reject(new Error(message));
-  }
-
   _restart() {
     const now = performance.now();
     this.restarts = [...this.restarts.filter((t) => now - t < RESTART_WINDOW_MS), now];
     this._kill();
-    this._failRender('Export stopped: the pattern engine restarted.');
     if (this.restarts.length > RESTARTS) return this._die('The pattern engine keeps stopping. Reload the page.');
     this._spawn();
   }
 
   _die(detail: string) {
     this._kill();
-    this._failRender(detail);
     this.phase = 'dead';
     this.onStatus('dead', detail);
   }
 
-  /** Owed anything: the scene, a frame, a compile, an export? */
+  /** Owed anything: the scene, a frame, a compile? */
   get owed() { return this.jobs.length > 0; }
 
   _post(msg: ToSandbox) {
@@ -253,29 +214,17 @@ export class Runtime {
     if (next && now - this.rateAt > 1000) { this.rate = next; this.rateAt = now; }
     if (!this.held) this.onFrame(frameRgb(m.rgb, this.black.length / 3, this.black), f.t);
     this.onFrameErrors(frameErrors(m.errors, sent));
-    if (this.playing && !this.lookDirty && !this.render_) this._request(this.time());
-  }
-
-  _progress(r: Render, done: number) {
-    const now = performance.now();
-    r.done = done;
-    if (done - r.sentDone < PROGRESS_EVERY && now - r.sentAt < PROGRESS_MS) return;
-    r.sentDone = done;
-    r.sentAt = now;
-    r.onProgress?.(done, r.frames);
+    if (this.playing && !this.lookDirty) this._request(this.time());
   }
 
   _message(m: FromWorker) {
     if (!m || typeof m !== 'object' || typeof m.type !== 'string') return;
-    const r = this.render_, head = this.jobs[0];
-    // Pattern code can post too, even from a loop that hangs: only the answer to the request at the head ends it,
-    // and only an export's progress, each frame once, counts as the worker being busy.
-    const mine = head === 'frame' ? m.seq === this.frameInFlight?.seq : head === 'render' ? m.seq === r?.seq : !!head;
-    if (mine && (m.type === 'error' ? m.request === head : m.type === REPLY[head!])) {
-      this.jobs.shift();
-      this.jobLooks.shift();
-    } else if (!(m.type === 'progress' && mine && head === 'render' && Number(m.done) > r!.done
-      && Number(m.done) <= r!.frames)) return;
+    const head = this.jobs[0];
+    // Pattern code can post too, even from a loop that hangs: only the answer to the request at the head ends it.
+    const mine = head === 'frame' ? m.seq === this.frameInFlight?.seq : !!head;
+    if (!(mine && (m.type === 'error' ? m.request === head : m.type === REPLY[head!]))) return;
+    this.jobs.shift();
+    this.jobLooks.shift();
     this.heard = performance.now();
     this.overdue = false;
     switch (m.type) {
@@ -294,24 +243,12 @@ export class Runtime {
       case 'frame':
         if (this.frameInFlight && m.seq === this.frameInFlight.seq) this._frame(m, this.frameInFlight);
         break;
-      case 'progress':
-        this._progress(r!, Number(m.done));
-        break;
-      case 'rendered': {
-        if (!r || m.seq !== r.seq) break;
-        this.render_ = null;
-        const channels = channelsOf(m.channels, r.bytes), errors = frameErrors(m.errors, r.look);
-        if (errors.length) this.onFrameErrors(errors);
-        if (typeof channels === 'string') r.reject(new Error(channels)); else r.resolve(channels);
-        break;
-      }
       case 'error': {
         const error = text(m.error);
         if (m.request === 'init') return this._die(`The pattern engine could not start: ${error}`);
         if (m.request === 'look') this.lookQueue.shift();
         if (m.request === 'frame' && this.frameInFlight && m.seq === this.frameInFlight.seq) this.frameInFlight = null;
-        if (m.request === 'render' && r && m.seq === r.seq) this._failRender(error);
-        else this.onStatus('warning', error);
+        this.onStatus('warning', error);
         break;
       }
       default:
@@ -328,7 +265,6 @@ export class Runtime {
     if (!this.overdue) { this.overdue = true; return; }   // overdue on two ticks in a row: a queued reply had its turn
     // The look the worker was on stops, unless a newer one is sent or waiting: that one gets its turn.
     if (this.phase === 'ready' && !this.lookDirty && this.jobLooks[0] === this.lookVersion) this.stopped = true;
-    this._failRender('Export stopped: the look stopped responding (a frame took over 1 s).');
     this._restart();
   }
 }

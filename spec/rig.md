@@ -131,16 +131,17 @@ How a colour value becomes light (docs/LIGHT.md has the why and every number):
   blur work in light, at a fixed `v^2.2` (not the Light gamma), and colour fades in OKLab, from that light.
 - **The LEDs give linear light.** One output transform turns a value into an output byte, in float, then rounds:
   `byte = round(255 · min(1, v^gamma · balance[colour] · trim[LED] · cap))`, then a lit channel never below `floor`.
-  The Falcon's own gamma is None, so this is the only curve. Export's .fseq uses it; bakes and the preview
-  keep the encoded values (`toChannels`), and the bake checks decode those bytes through the same curve (`ledLight`).
-- **Caps are linear and come after the curve**: Export's Brightness and each
-  group's `trim` scale light, as WLED's and FPP's brightness do, so dimming never shifts a colour's hue.
+  The Falcon's own gamma is None, so this is the only curve. Bakes and the preview keep the encoded values
+  (`toChannels`); the bake checks decode those bytes through the same curve (`ledLight`), and the bake's .fseq
+  download sends each through it (`ledChannels` at `cap` 1, with the settings now: spec/frames "Baked frames").
+- **Caps are linear and come after the curve**: each group's `trim` scales light, as WLED's and FPP's brightness
+  do, so dimming never shifts a colour's hue.
 - **The checks judge the look at full output**: `gamma`, `balance` and `floor`, never the caps.
   A bake is judged at the settings in force when it is checked. A new gamma changes no baked frame (they are
   values), so every bake still plays, through the new curve; its report keeps the old gamma's numbers until a rebake.
 
 The light settings, `shared/schemas/light.ts`, are stored once: `<STUDIO_DATA>/light.json`, written by the Light page
-(Admin) and read by Export, the bake checks and the previews. The page edits `gamma`, `calibration` and `preview`;
+(Admin) and read by the .fseq download, the bake checks and the previews. The page edits `gamma`, `calibration` and `preview`;
 the other output fields change by hand.
 Missing, unreadable or out of range, each field is its default:
 
