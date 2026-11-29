@@ -218,7 +218,7 @@ export function createStudio(me: User | null) {
     },
 
     /** Version `n` becomes the work (its words too), as one step, and is saved: a new version that names it. Its
-     * reply is dropped after an edit, a newer restore or the Studio closing. */
+     * reply is dropped after an edit, a newer restore or the Studio closing; a save already running finishes first. */
     async restore(n: number) {
       const id = look.peek().id, since = rev, live = st.request('restore');
       if (!id) return false;
@@ -233,7 +233,10 @@ export function createStudio(me: User | null) {
         duration: cleanDuration(v.duration), bpm: cleanBpm(v.bpm), globals: copy(v.globals) || {},
         automation: copy(v.automation) }), { step: `Restored version ${n}`, kind: 'restore' });
       setTitle(look.peek().title);
-      return st.save({ restoredFrom: n });
+      if (saving.peek()) await new Promise<void>((done) => {
+        const off = saving.subscribe((busy) => { if (!busy) { done(); queueMicrotask(off); } });
+      });
+      return live() && st.save({ restoredFrom: n });
     },
 
     /** The server sent a newer copy of this look (after a save, a bake, a review). */

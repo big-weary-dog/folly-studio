@@ -89,4 +89,19 @@ describe('a restore', () => {
     assert.equal(st.look.peek().title, 'Typed meanwhile');
     assert.equal(saved.mock.calls.length, 0);
   });
+
+  test('a save running when the version lands finishes first, then the restore saves', async () => {
+    const st = studio(), reply = held<ReturnType<typeof version>>(), first = held<{ look: Look }>();
+    st.edit(() => ({ title: 'Mine' }));
+    const saved = vi.fn<typeof api.updateLook>().mockReturnValueOnce(first.promise)
+      .mockResolvedValue({ look: { ...LOOK, title: 'Old' } });
+    Object.assign(api, { version: () => reply.promise, updateLook: saved });
+    const restoring = st.restore(1), saving = st.save();
+    reply.resolve(version(1, 'Old'));
+    await Promise.resolve();
+    first.resolve({ look: { ...LOOK, title: 'Mine' } });
+    assert.deepEqual([await saving, await restoring], [true, true]);
+    assert.deepEqual(saved.mock.calls.map((c) => c[1].restoredFrom), [undefined, 1]);
+    assert.equal(st.look.peek().title, 'Old');
+  });
 });
