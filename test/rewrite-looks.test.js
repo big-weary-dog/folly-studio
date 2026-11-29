@@ -11,6 +11,8 @@ import { promisify } from 'node:util';
 import { test } from 'vitest';
 
 import { compileLayer, prepareLayer, prepareLook, prepareScene, renderFrame } from '../core/pattern-core.ts';
+import { hash } from '../core/stdlib.ts';
+import { readPicks } from '../public/js/ui/params/bindings.ts';
 import { layersHash, renderFields } from '../src/bake.ts';
 import { libraryRefs } from '../src/library-refs.ts';
 import { createLoaders } from '../src/static.ts';
@@ -258,6 +260,14 @@ test('a mask by region a petal mask of the same panes where petals and cells say
   const spiral = regionToPetals({ rule: 'spiral', size: 2, pick: 'even' });
   assert.equal(spiral.exact, false);
   assert.ok(spiral.petals && spiral.cells, 'the nearest picks show something');
+  // Random, seed 1: 33 panes differ at the nearest petals and cells, a ring set no petal shows by itself.
+  const shown = (r) => Array.from({ length: 112 }, (_, k) => {
+    const s = k % 16, j = Math.floor(k / 16);
+    return Math.floor(hash(s * 7 + j * 131 + 977) * 64) % 2 === 1;
+  }).filter((v, k) => v !== (readPicks(r.petals, 16)[k % 16]
+    && [[1], [2, 3], [4], [5, 6], [7, 8, 9], [10, 11], [12, 13, 14]][Math.floor(k / 16)]
+      .every((c) => readPicks(r.cells, 14)[c - 1]))).length;
+  assert.equal(shown(regionToPetals({ rule: 'random' })), 33);
   const WHITE = ['white', {}, 'function pixel() { return 1; }'];
   const L = at(layerOn(['rose-window'], WHITE, ['petal-mask', { ...regionToPetals({ rule: 'petal', pick: 'odd' }),
     softness: 0.01 }]), 1);

@@ -120,10 +120,10 @@ export function regionToPetals(params: Node) {
   const shows = (i: number) => (pick === 'even' || pick === 'odd' ? i % 2 === (pick === 'odd' ? 1 : 0)
     : pick === 'one' ? i === n % count : pick === 'every' ? i % Math.max(1, n) === 0 : true);
   const rows = Array.from({ length: 16 }, (_, s) => Array.from({ length: 7 }, (_, j) => shows(rule.at(s, j, w, seed))));
-  const key = (r: boolean[]) => r.map(Number).join('');
-  // Each ring set a row shows (or all) against every row: a petal takes it when nearer it than nothing.
+  // Every ring set, all rings first, against every row: a petal takes it when nearer it than nothing.
   let best = { cost: Infinity, petals: [] as boolean[], rings: [] as boolean[] };
-  for (const rings of new Map([...rows, Array(7).fill(true)].map((r) => [key(r), r])).values()) {
+  for (let set = 127; set > 0; set--) {
+    const rings = Array.from({ length: 7 }, (_, j) => (set >> j & 1) === 1);
     let cost = 0;
     const petals = rows.map((r) => {
       const off = r.filter((v, j) => v !== rings[j]).length, on = r.filter(Boolean).length;
