@@ -26,10 +26,8 @@ const pages = () => import('./gallery/pages.tsx');
 /** An admin page, under the Admin tabs. */
 const adminTab = (tab: string, load: Route['load']) => () => Promise.all([import('./admin/admin.tsx'), load()])
   .then(([m, Page]) => m.withTabs(Page, tab));
-// /admin opens its first tab (a phone's, Baking); the admin pages' old URLs lead to theirs.
-const MOVED: Record<string, string> = { '/admin': '/admin/light', '/admin/models': '/admin/light',
-  '/admin/access': '/admin/light', '/models': '/admin/light', '/access': '/admin/light', '/light': '/admin/light',
-  '/reports': '/admin/reports' };
+// /admin opens its first tab (a phone's, Baking).
+const MOVED: Record<string, string> = { '/admin': '/admin/light' };
 const ROUTES: Route[] = [
   { re: /^\/login\/?$/, name: 'auth', title: 'Sign in', public: true,
     load: () => import('./account/auth.tsx').then((m) => m.Auth) },
@@ -128,16 +126,8 @@ async function logout() {
 
 const NAV = [['/studio', 'Studio'], ['/looks', 'My looks'], ['/gallery', 'Gallery']];
 const ADMIN_NAV = [...NAV, ['/admin', 'Admin']];
-/** The header's links: no My looks for a guest; the gallery alone for a visitor. */
-const navOf = (me: User | null) => (!me ? [['/gallery', 'Gallery']] : can(me, 'admin') ? ADMIN_NAV : NAV)
-  .filter(([href]) => !(me?.guest && href === '/looks'));
-
-/** A visitor's Try it in the header: in as a guest where they are, the page kept (a Studio's edits with it: the
- * Studio already treats a visitor as a guest). */
-async function tryIt() {
-  try { signedIn(await api.guest()); } catch (err) { toast((err as Error).message, { kind: 'error' }); return; }
-  welcomeOnce(user.value);
-}
+/** The header's links: the gallery alone for a visitor. */
+const navOf = (me: User | null) => (!me ? [['/gallery', 'Gallery']] : can(me, 'admin') ? ADMIN_NAV : NAV);
 
 /** The user menu drops under its button at a desktop's width; on a phone it sits open in the nav panel. */
 function placeUserMenu(e: { newState: string; currentTarget: HTMLElement }) {
@@ -147,11 +137,10 @@ function placeUserMenu(e: { newState: string; currentTarget: HTMLElement }) {
   }
 }
 
-/** A visitor's Try it and Log in: in the bar, or in the menu where a phone's Studio leaves the bar no room. */
+/** A visitor's Log in: in the bar, or in the menu where a phone's Studio leaves the bar no room. */
 function VisitorWayIn({ where }: { where: 'visitor-box' | 'visitor-menu' }) {
   return <div class={where}>
-    <button class="btn primary small" type="button" onClick={() => void tryIt()}>Try it</button>
-    <a class="btn ghost small" href={`/login?next=${encodeURIComponent(here())}`}>Log in</a>
+    <a class="btn primary small" href={`/login?next=${encodeURIComponent(here())}`}>Log in</a>
   </div>;
 }
 
@@ -190,19 +179,18 @@ function Header({ me, nav }: { me: User | null; nav?: string }) {
           <button class="user-menu-btn" id="user-menu-btn" type="button" popovertarget="user-menu" disabled={phone}
             aria-haspopup="menu" data-tour="user-menu"><span class="user-name">{me.username}</span></button>
           {me.role === 'admin' ? <span class="tag tag-sapphire">Admin</span>
-            : me.role === 'curator' ? <span class="tag tag-amber">Curator</span>
-              : me.guest && <span class="tag">Guest</span>}
+            : me.role === 'curator' && <span class="tag tag-amber">Curator</span>}
           <div class="user-menu" id="user-menu" popover="auto" onBeforeToggle={placeUserMenu}
             onClick={(e) => { if ((e.target as Element).closest('.btn')) e.currentTarget.hidePopover?.(); }}>
             <button class="btn ghost small tutorials-btn" type="button" onClick={() => openTour('menu')}>
               Tutorials</button>
             <button class="btn ghost small advanced-btn" type="button" aria-pressed={advanced.value}
               onClick={() => setAdvanced(!advanced.peek())}>Advanced editing</button>
-            {!me.guest && <a class="btn ghost small" href="/account">Account</a>}
+            <a class="btn ghost small" href="/account">Account</a>
             <a class="btn ghost small" href="/privacy">Privacy</a>
             {canReport(me) && <button class="btn ghost small report-btn" type="button" title="Report a problem (F8)"
               onClick={() => { setOpen(false); void fileBugReport(); }}>Report a problem</button>}
-            <button class="btn ghost small" type="button" onClick={logout}>{me.guest ? 'Leave' : 'Log out'}</button>
+            <button class="btn ghost small" type="button" onClick={logout}>Log out</button>
           </div>
         </div>}
       </div>

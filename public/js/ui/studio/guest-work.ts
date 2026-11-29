@@ -1,11 +1,10 @@
-// A guest's work (spec/http "Guests"): the Studio's look as saved, kept in this browser as it changes and opened
-// again on a blank Studio; Save asks them to sign in, and the first account to open a blank Studio here takes it,
-// the copy here going once that account saves or discards it.
+// A visitor's work (spec/http "Visitors"): the Studio's look as saved, kept in this browser as it changes; Save asks
+// them to sign in, and the first account to open a blank Studio here takes it, the copy here going once that account
+// saves or discards it.
 import { effect } from '@preact/signals';
 
-import { api } from '../../api.ts';
 import type { Look } from '../../../../shared/schemas/api.ts';
-import { confirmDialog, toast } from '../kit.tsx';
+import { confirmDialog } from '../kit.tsx';
 import { navigate, user } from '../session.ts';
 import type { Studio } from './store.ts';
 
@@ -34,7 +33,7 @@ const write = (st: Pick<Studio, 'body'>) => {
   try { localStorage.setItem(KEY, JSON.stringify(st.body.peek())); } catch { /* storage off: kept for this visit */ }
 };
 
-/** Keeps a guest's edits here, half a second after each: the returned function stops (and writes what is due). */
+/** Keeps a visitor's edits here, half a second after each: the returned function stops (and writes what is due). */
 export function keepGuestWork(st: Pick<Studio, 'body' | 'dirty'>) {
   let due = 0;
   const flush = () => { if (due) { clearTimeout(due); due = 0; write(st); } };
@@ -48,14 +47,12 @@ export function keepGuestWork(st: Pick<Studio, 'body' | 'dirty'>) {
   return () => { stop(); flush(); removeEventListener('pagehide', flush); };
 }
 
-/** Save, for a guest: saving is for accounts, so offer to sign in, the work coming along. */
+/** Save, for a visitor: saving is for accounts, so offer to sign in, the work coming along. */
 export async function guestSave(st: Pick<Studio, 'body'>) {
   const go = await confirmDialog('Saving is for accounts. Log in or sign up and this look comes with you to save; '
     + 'until then it stays in this browser.', { title: 'Log in to save', ok: 'Log in or sign up' });
   if (!go) return false;
   write(st);
-  try { await api.logout(); } catch (err) { toast((err as Error).message, { kind: 'error' }); return false; }
-  user.value = null;
   await navigate('/login?mode=signup&next=/studio', { force: true, replace: true });
   return false;
 }

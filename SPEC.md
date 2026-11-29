@@ -40,7 +40,7 @@ in whichever area file holds it.
 - [spec/looks.md](spec/looks.md): **Looks** (what gets saved), **Library only** (what stored looks hold),
   **Timeline**, **Look files**, **Versions and History**.
 - [spec/http.md](spec/http.md): **Static files**, **Updates**, **HTTP API** (every route), **Accounts and access**
-  (accounts, guests, visitors, roles, moderation, Admin, People, Privacy, Stats, No AI).
+  (accounts, visitors, roles, moderation, Admin, People, Privacy, Stats, No AI).
 - [spec/frames.md](spec/frames.md): **Baked frames** (the render box, checks, storage, wire, playback, downloads),
   **Where bakes run** (verification, the bake setting, library only), **Gallery previews**.
 - [spec/studio.md](spec/studio.md): The Studio's editor (**Groups**, **Timeline**, **Composition**, **New look**,

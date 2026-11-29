@@ -20,7 +20,9 @@ export const test = base.extend({
   // The tutorial's welcome opens for a new account; every context starts as a browser that has shown it, unless a
   // spec asks for it (tour.spec.js).
   tourWelcome: [false, { scope: 'worker', option: true }],
-  browser: [async ({ browser, tourWelcome }, use) => {
+  // Every context starts with Advanced editing chosen, unless a spec asks for Simple (simple.spec.js).
+  advancedEditing: [true, { scope: 'worker', option: true }],
+  browser: [async ({ browser, tourWelcome, advancedEditing }, use) => {
     const make = browser.newContext.bind(browser);
     browser.newContext = async (options) => {
       const context = await make(options);
@@ -28,6 +30,11 @@ export const test = base.extend({
       context.on('close', () => opened.delete(context));
       if (!tourWelcome) {
         await context.addInitScript(() => { try { localStorage.setItem('studio.tour.welcomed', '1'); } catch {} });
+      }
+      if (advancedEditing) {
+        await context.addInitScript(() => {
+          try { if (!localStorage.getItem('studio.advanced')) localStorage.setItem('studio.advanced', '1'); } catch {}
+        });
       }
       return context;
     };
@@ -53,6 +60,16 @@ export async function signup(origin, username, password = 'correct horse') {
     headers: { 'content-type': 'application/json' } });
   if (res.status !== 201) throw new Error(`signup ${username}: ${res.status} ${await res.text()}`);
   return res.headers.getSetCookie()[0].split(';')[0];
+}
+
+/** Opens a blank Studio and closes the Start a look picker it opens with (spec/studio "New look"), keeping the blank
+ * look. */
+export async function blankStudio(page, origin) {
+  await page.goto(`${origin}/studio`);
+  const picker = page.getByRole('dialog', { name: 'Start a look' });
+  await expect(picker).toBeVisible({ timeout: 60_000 });
+  await page.keyboard.press('Escape');
+  await expect(picker).toBeHidden();
 }
 
 /** Signs `username` up in `request`'s context (a page's or a browser context's), which keeps its session. */
