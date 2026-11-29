@@ -117,47 +117,52 @@ const SCOPES = { mine: 'My looks', gallery: 'Gallery' } as const;
 /** The picker; this look is listed last (importing it repeats it). */
 function importLookDialog(st: Studio, tl: TimelineState) {
   const currentId = st.look.peek().id, cache = new Map<string, Listed[]>();
-  return openDialog<boolean>({ title: 'Add a look as a clip', className: 'import-dialog', body: (close) => {
-    const [scope, setScope] = useState<keyof typeof SCOPES | null>(null);
-    const [list, setList] = useState<Listed[] | string>('Loading…'), [status, setStatus] = useState('');
-    /** An API call → its result, or null after saying why. */
-    const ask = <T,>(call: Promise<T>, said: (m: string) => void) => call.catch((err) => {
-      said(err.message);
-      return null;
-    });
-    async function show(to: keyof typeof SCOPES) {
-      setScope(to);
-      setStatus('');
-      setList('Loading…');
-      const looks = cache.get(to) || (await ask(api.looks(to), setList))?.looks;
-      if (!looks) return;
-      cache.set(to, looks);
-      const sorted = looks.filter((l) => l.id !== currentId).concat(looks.filter((l) => l.id === currentId));
-      setList(sorted.length ? sorted : to === 'mine' ? 'You have no saved looks yet.' : 'The gallery is empty.');
-    }
-    async function pick(look: Listed) {
-      const full = (await ask(api.look(look.id), setStatus))?.look;
-      const error = full && tl.importLook(full);
-      if (error) setStatus(error); else if (full) close(true);
-    }
-    useEffect(() => { show('mine'); }, []);
-    return <>
-      <p class="dialog-text">Its layers are added to this look, each with a clip that starts where this look’s content
-        ends. Layers here that play throughout end there, so the two follow each other.</p>
-      <div class="import-tabs" role="group" aria-label="Which looks">
-        {Object.entries(SCOPES).map(([k, text]) => <button type="button" class="tab import-tab"
-          aria-pressed={scope === k} onClick={() => show(k as keyof typeof SCOPES)}>{text}</button>)}</div>
-      <ul class="library-list import-list" aria-live="polite">
-        {typeof list === 'string' ? <li class="pane-hint">{list}</li> : list.map((look) => {
-          const n = look.layerCount;     // lists carry metadata only
-          const meta = `${n} layer${n === 1 ? '' : 's'} · ${clock(look.duration || DEFAULT_DURATION)}`
-            + `${look.id === currentId ? ' · this look (saved version)' : ''}`
-            + `${scope === 'gallery' && look.ownerName ? ` · by ${look.ownerName}` : ''}`;
-          return <li><button type="button" class="library-item" onClick={() => pick(look)}>
-            <span class="library-title">{titleOf(look)}</span>
-            <span class="library-summary">{meta}</span></button></li>;
-        })}</ul>
-      <p class="import-status" role="status">{status}</p>
-    </>;
-  } });
+  return openDialog<boolean>({ title: 'Add a look as a clip', className: 'import-dialog',
+    body: (close) => <ImportLook tl={tl} currentId={currentId} cache={cache} close={close} /> });
+}
+
+/** The picker's tabs, its list and what it says; `cache` keeps each tab's list while the dialog is open. */
+function ImportLook({ tl, currentId, cache, close }: { tl: TimelineState; currentId: string | null;
+  cache: Map<string, Listed[]>; close: (added?: boolean) => void }) {
+  const [scope, setScope] = useState<keyof typeof SCOPES | null>(null);
+  const [list, setList] = useState<Listed[] | string>('Loading…'), [status, setStatus] = useState('');
+  /** An API call → its result, or null after saying why. */
+  const ask = <T,>(call: Promise<T>, said: (m: string) => void) => call.catch((err) => {
+    said(err.message);
+    return null;
+  });
+  async function show(to: keyof typeof SCOPES) {
+    setScope(to);
+    setStatus('');
+    setList('Loading…');
+    const looks = cache.get(to) || (await ask(api.looks(to), setList))?.looks;
+    if (!looks) return;
+    cache.set(to, looks);
+    const sorted = looks.filter((l) => l.id !== currentId).concat(looks.filter((l) => l.id === currentId));
+    setList(sorted.length ? sorted : to === 'mine' ? 'You have no saved looks yet.' : 'The gallery is empty.');
+  }
+  async function pick(look: Listed) {
+    const full = (await ask(api.look(look.id), setStatus))?.look;
+    const error = full && tl.importLook(full);
+    if (error) setStatus(error); else if (full) close(true);
+  }
+  useEffect(() => { show('mine'); }, []);
+  return <>
+    <p class="dialog-text">Its layers are added to this look, each with a clip that starts where this look’s content
+      ends. Layers here that play throughout end there, so the two follow each other.</p>
+    <div class="import-tabs" role="group" aria-label="Which looks">
+      {Object.entries(SCOPES).map(([k, text]) => <button type="button" class="tab import-tab"
+        aria-pressed={scope === k} onClick={() => show(k as keyof typeof SCOPES)}>{text}</button>)}</div>
+    <ul class="library-list import-list" aria-live="polite">
+      {typeof list === 'string' ? <li class="pane-hint">{list}</li> : list.map((look) => {
+        const n = look.layerCount;     // lists carry metadata only
+        const meta = `${n} layer${n === 1 ? '' : 's'} · ${clock(look.duration || DEFAULT_DURATION)}`
+          + `${look.id === currentId ? ' · this look (saved version)' : ''}`
+          + `${scope === 'gallery' && look.ownerName ? ` · by ${look.ownerName}` : ''}`;
+        return <li><button type="button" class="library-item" onClick={() => pick(look)}>
+          <span class="library-title">{titleOf(look)}</span>
+          <span class="library-summary">{meta}</span></button></li>;
+      })}</ul>
+    <p class="import-status" role="status">{status}</p>
+  </>;
 }

@@ -36,7 +36,7 @@ const recipes = new Map(readdirSync(path.join(root, 'public/data/tutorial')).map
   [f.replace(/\.json$/, ''), JSON.parse(read(`public/data/tutorial/${f}`)) as Recipe]));
 type Made = { title: string; modules: { ref?: string }[] };
 const id = new URLSearchParams(PATH.start.split('?')[1]).get('tour')!;
-const routes = [...read('public/js/ui/app.tsx').matchAll(/\['(\/[a-z]*)'/g)].map((m) => m[1]);
+const routes = [...read('public/js/ui/header.tsx').matchAll(/\['(\/[a-z]*)'/g)].map((m) => m[1]);
 
 /** Every name a step can point at: its list, or what its function gives with no Studio and on the path's look. */
 function anchors(s: Step, layers: Made[]) {

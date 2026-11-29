@@ -1,4 +1,4 @@
-// The Admin pages (spec/http "Admin"), in tab order: app.tsx routes them, admin.tsx shows them as tabs (a phone's
+// The Admin pages (spec/http "Admin"), in tab order: router.ts routes them, admin.tsx shows them as tabs (a phone's
 // picker leaves out the laptop's), each tab in its colour.
 import type { ComponentType } from 'preact';
 

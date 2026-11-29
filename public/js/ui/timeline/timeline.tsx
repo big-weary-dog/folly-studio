@@ -4,6 +4,7 @@
 import '../../../css/timeline.css';
 
 import { computed, effect, useSignalEffect } from '@preact/signals';
+import type { RefObject as Ref } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 
 import type { Layer } from '../studio/model.ts';
@@ -12,10 +13,9 @@ import { useLazy } from '../kit/lazy.ts';
 import type { Preview } from '../studio/preview.ts';
 import type { Studio } from '../studio/store.ts';
 import { attachInput } from './input.ts';
-import { clock, MAX_DURATION, rulerStep, shownFades } from './model.ts';
+import { clock, rulerStep, shownFades } from './model.ts';
+import { drawRuler, rulerColors, type RulerColors } from './ruler.ts';
 import type { TimelineState } from './state.ts';
-
-const RULER_H = 16;
 
 export function Timeline({ st, pv, tl }: { st: Studio; pv: Preview; tl: TimelineState }) {
   const scroll = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null);
@@ -31,70 +31,9 @@ export function Timeline({ st, pv, tl }: { st: Studio; pv: Preview; tl: Timeline
     });
     ro.observe(sc);
     const detach = attachInput(sc, tl);
-    // The ruler and the playhead follow the scroll and the zoom, and the playhead the clock, with no re-render.
-    let px = -1, colors: Record<string, string> | null = null;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    function placeHead() {
-      const h = head.current, x = sc.scrollLeft, w = tl.viewW.peek();
-      if (!h) return;
-      const away = px < x - 1 || px > x + w;
-      if (h.hidden !== away) h.hidden = away;
-      h.style.transform = `translateX(${px}px)`;
-    }
-    function drawRuler() {
-      const cv = canvas.current, ctx = cv?.getContext('2d'), w = tl.viewW.peek(), p = tl.pps.peek();
-      if (!cv || !ctx || w <= 1) return;
-      if (cv.width !== Math.round(w * dpr)) Object.assign(cv, { width: Math.round(w * dpr), height: RULER_H * dpr });
-      cv.style.width = `${w}px`;
-      if (!colors) {
-        const cs = getComputedStyle(sc), v = (name: string, fb: string) => cs.getPropertyValue(name).trim() || fb;
-        colors = { tick: v('--tl-tick', '#4d4258'), text: v('--text-3', '#a3949f'), end: v('--amber', '#f4b04f'),
-          beat: v('--cobalt-t', '#9bb6ff') };
-      }
-      const x0 = sc.scrollLeft, end = Math.min(MAX_DURATION, (x0 + w) / p);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, w, RULER_H);
-      ctx.font = '10px ui-monospace, Menlo, Consolas, monospace';
-      ctx.textBaseline = 'top';
-      const minor = rulerStep(p) / 4;
-      for (let k = Math.floor(x0 / p / minor); k * minor <= end; k++) {
-        const x = Math.round(k * minor * p - x0);
-        ctx.fillStyle = colors.tick;
-        ctx.fillRect(x, k % 4 ? 12 : 8, 1, RULER_H);
-        if (k % 4 === 0) { ctx.fillStyle = colors.text; ctx.fillText(clock(k * minor), x + 3, 1); }
-      }
-      const b = st.look.peek().bpm, beat = b ? 60 / b : 0;
-      if (beat && beat * p >= 6) {
-        ctx.fillStyle = colors.beat;
-        for (let k = Math.ceil(x0 / p / beat); k * beat <= end; k++) {
-          ctx.fillRect(Math.round(k * beat * p - x0), 14, 1, 2);
-        }
-      }
-      ctx.fillStyle = colors.end;
-      ctx.fillRect(Math.round(tl.duration.peek() * p - x0) - 1, 0, 2, RULER_H);
-    }
-    const onScroll = () => { drawRuler(); placeHead(); };
-    sc.addEventListener('scroll', onScroll, { passive: true });
-    const offFrame = pv.onFrame((t, playing) => {
-      const p = Math.round(t * tl.pps.peek());
-      if (p === px) return;
-      px = p;
-      const x = sc.scrollLeft, w = tl.viewW.peek();
-      if (playing && (p > x + w - 6 || p < x) && !tl.drag.peek()) {
-        sc.scrollLeft = Math.max(0, p - 16);       // its scroll event redraws the ruler
-      }
-      placeHead();
-    });
-    // Geometry changes (zoom, size, length, tempo) redraw the ruler and place the playhead.
-    const geometry = computed(() => [tl.pps.value, tl.viewW.value, tl.duration.value, st.look.value.bpm].join());
-    const stopGeometry = effect(() => {
-      void geometry.value;
-      px = Math.round(st.clock.t * tl.pps.peek());
-      drawRuler();
-      placeHead();
-    });
-    return () => { ro.disconnect(); detach(); sc.removeEventListener('scroll', onScroll); offFrame(); stopGeometry(); };
+    return () => { ro.disconnect(); detach(); };
   }, []);
+  usePlayhead(st, pv, tl, scroll, canvas, head);
   useSignalEffect(() => {    // a clip selected on another layer is let go
     const s = tl.sel.value;
     if (s && s.id !== st.selectedId.value) tl.sel.value = null;
@@ -118,6 +57,48 @@ export function Timeline({ st, pv, tl }: { st: Studio; pv: Preview; tl: Timeline
         </div>
       </div>
     </div>);
+}
+
+/** The ruler and the playhead follow the scroll and the zoom, and the playhead the clock, with no re-render. */
+function usePlayhead(st: Studio, pv: Preview, tl: TimelineState, scroll: Ref<HTMLDivElement | null>,
+  canvas: Ref<HTMLCanvasElement | null>, head: Ref<HTMLDivElement | null>) {
+  useEffect(() => {
+    const sc = scroll.current as HTMLDivElement;
+    let px = -1, colors: RulerColors | null = null;
+    function placeHead() {
+      const h = head.current, x = sc.scrollLeft, w = tl.viewW.peek();
+      if (!h) return;
+      const away = px < x - 1 || px > x + w;
+      if (h.hidden !== away) h.hidden = away;
+      h.style.transform = `translateX(${px}px)`;
+    }
+    const ruler = () => {
+      const cv = canvas.current;
+      if (cv) drawRuler(cv, colors ??= rulerColors(sc), sc.scrollLeft, tl.viewW.peek(), tl.pps.peek(),
+        st.look.peek().bpm, tl.duration.peek());
+    };
+    const onScroll = () => { ruler(); placeHead(); };
+    sc.addEventListener('scroll', onScroll, { passive: true });
+    const offFrame = pv.onFrame((t, playing) => {
+      const p = Math.round(t * tl.pps.peek());
+      if (p === px) return;
+      px = p;
+      const x = sc.scrollLeft, w = tl.viewW.peek();
+      if (playing && (p > x + w - 6 || p < x) && !tl.drag.peek()) {
+        sc.scrollLeft = Math.max(0, p - 16);       // its scroll event redraws the ruler
+      }
+      placeHead();
+    });
+    // Geometry changes (zoom, size, length, tempo) redraw the ruler and place the playhead.
+    const geometry = computed(() => [tl.pps.value, tl.viewW.value, tl.duration.value, st.look.value.bpm].join());
+    const stopGeometry = effect(() => {
+      void geometry.value;
+      px = Math.round(st.clock.t * tl.pps.peek());
+      ruler();
+      placeHead();
+    });
+    return () => { sc.removeEventListener('scroll', onScroll); offFrame(); stopGeometry(); };
+  }, []);
 }
 
 function Row({ l, st, tl }: { l: Layer; st: Studio; tl: TimelineState }) {

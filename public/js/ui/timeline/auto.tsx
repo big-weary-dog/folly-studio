@@ -3,18 +3,18 @@
 // double-click one to remove it.
 import { useId, useLayoutEffect, useRef } from 'preact/hooks';
 
-import { MAX_MACROS, MAX_POINTS } from '../../../../core/globals.ts';
+import { MAX_MACROS } from '../../../../core/globals.ts';
 import type { Automation } from '../../../../shared/schemas/look.ts';
 import { humanize } from '../kit/format.ts';
 import { onSpan } from '../kit/range.ts';
 import { automate } from '../params/automation-edit.ts';
 import type { Studio } from '../studio/store.ts';
+import { laneAt, laneY, pointDrag, type Point } from './lane-drag.ts';
 import { clock } from './model.ts';
 import type { TimelineState } from './state.ts';
 
 const H = 42, PAD = 8;              // room for full endpoint circles, including their strokes
 type Range = { min: number; max: number; value: number };
-type Point = [number, number];
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
 
 export const automationLevel = (v: number, range: Range) => v <= range.min ? 'low' : v >= range.max ? 'high' : 'mid';
@@ -56,38 +56,13 @@ function Lane({ name, pts, range, tl, get, set }: { name: string; pts: Point[]; 
   const svg = useRef<SVGSVGElement>(null), drag = useRef<Point | null>(null);
   const gradient = useId();
   const w = tl.contentW.value || 1, pps = tl.pps.value, span = range.max - range.min || 1;
-  const xy = pts.map(([t, v]) => [t * pps, PAD + (1 - (v - range.min) / span) * (H - 2 * PAD)]);
+  const xy = pts.map(([t, v]) => [t * pps, laneY((v - range.min) / span, H, PAD)]);
   const line = [[0, xy[0][1]], ...xy, [w, xy[xy.length - 1][1]]].map((p) => p.join(',')).join(' ');
-  /** Pointer → [t, v] on the lane (t snapped like clips, within the look; v within the range). */
-  function at(e: PointerEvent): Point {
-    const box = (svg.current as SVGSVGElement).getBoundingClientRect(), step = tl.step();
-    let t = Math.max(0, Math.min(tl.duration.peek(), (e.clientX - box.left) / tl.pps.peek()));
-    if (step) t = Math.round(t / step) * step;
-    const k = Math.max(0, Math.min(1, 1 - (e.clientY - box.top - PAD) / (H - 2 * PAD)));
-    return [r3(t), onSpan(range.min + k * span, span)];
-  }
-  const sorted = (list: Point[]) => list.sort((a, b) => a[0] - b[0]);
-  function down(e: PointerEvent) {
-    if (e.button !== 0 || e.detail > 1) return;
-    const i = (e.target as SVGElement).dataset?.i, now = get();
-    let point = i !== undefined ? now[Number(i)] : null;
-    if (!point) {
-      const p = at(e);
-      if (now.length >= MAX_POINTS || now.some((q) => q[0] === p[0])) return;
-      point = p;
-      set(sorted([...now, p]));
-    }
-    drag.current = point;
-    svg.current?.setPointerCapture(e.pointerId);
-  }
-  function move(e: PointerEvent) {
-    const was = drag.current;
-    if (!was) return;
-    const now = get(), [t, v] = at(e), p: Point = [now.some((q) => q !== was && q[0] === t) ? was[0] : t, v];
-    drag.current = p;
-    set(sorted(now.map((q) => (q === was ? p : q))));
-  }
-  const up = () => { drag.current = null; };
+  const at = (e: PointerEvent): Point => {
+    const [t, k] = laneAt(e, { svg: svg.current, h: H, pad: PAD }, tl);
+    return [t, onSpan(range.min + k * span, span)];
+  };
+  const { down, move, up } = pointDrag(drag, () => svg.current, at, get, set);
   // The lane holds the pointer from its press, so a double-click lands on the lane: take the dot under it.
   function remove(e: MouseEvent) {
     const box = (svg.current as SVGSVGElement).getBoundingClientRect(), now = get();

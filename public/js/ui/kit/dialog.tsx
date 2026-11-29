@@ -7,7 +7,7 @@ import { cx, randomId } from './format.ts';
 
 interface DialogOptions<T> {
   title: string; className?: string; dismissable?: boolean; onClose?: (result: T | undefined) => void;
-  /** The dialog's body, drawn as a component (it may use hooks); close(value) resolves the dialog. */
+  /** The dialog's body (hooks belong in a component it renders); close(value) resolves the dialog. */
   body: (close: (value?: T) => void) => ComponentChildren;
 }
 
@@ -18,7 +18,6 @@ export function openDialog<T>({ title, className, dismissable = true, onClose, b
     let result: T | undefined, dlg: HTMLDialogElement | null = null;
     const close = (value?: T) => { result = value; if (dlg?.open) dlg.close(); };
     const closed = () => { render(null, host); host.remove(); onClose?.(result); resolve(result); };
-    const Content = () => <>{body(close)}</>;
     function Dialog() {
       // Not useId: this is a render root of its own, whose ids would repeat the app's.
       const ref = useRef<HTMLDialogElement>(null), [titleId] = useState(() => randomId('dlg-'));
@@ -31,7 +30,7 @@ export function openDialog<T>({ title, className, dismissable = true, onClose, b
             {dismissable && <button class="icon-btn" type="button" aria-label="Close" onClick={() => close()}>
               ×</button>}
           </header>
-          <div class="dialog-body"><Content /></div>
+          <div class="dialog-body">{body(close)}</div>
         </dialog>);
     }
     render(<Dialog />, host);
@@ -57,13 +56,17 @@ export function confirmDialog(message: string, { title = 'Are you sure?', ok = '
 /** Text asked for in a dialog, `min`–`max` characters, trimmed; undefined when cancelled. */
 export function askText({ title, text, label, ok, min = 1, max = 500 }: { title: string; text: ComponentChildren;
   label: string; ok: string; min?: number; max?: number }) {
-  return openDialog<string>({ title, body: (close) => {
-    const [value, setValue] = useState('');
-    return <form class="details-form" onSubmit={(e) => { e.preventDefault(); close(value.trim()); }}>
-      <p class="dialog-text">{text}</p>
-      <Field label={label} stack>{(id) => <textarea id={id} rows={3} required minlength={min} maxlength={max}
-        value={value} onInput={(e) => setValue(e.currentTarget.value)} />}</Field>
-      <DialogActions ok={ok} cancel={() => close()} />
-    </form>;
-  } });
+  return openDialog<string>({ title, body: (close) => <AskText text={text} label={label} ok={ok} min={min} max={max}
+    close={close} /> });
+}
+
+function AskText({ text, label, ok, min, max, close }: { text: ComponentChildren; label: string; ok: string;
+  min: number; max: number; close: (text?: string) => void }) {
+  const [value, setValue] = useState('');
+  return <form class="details-form" onSubmit={(e) => { e.preventDefault(); close(value.trim()); }}>
+    <p class="dialog-text">{text}</p>
+    <Field label={label} stack>{(id) => <textarea id={id} rows={3} required minlength={min} maxlength={max}
+      value={value} onInput={(e) => setValue(e.currentTarget.value)} />}</Field>
+    <DialogActions ok={ok} cancel={() => close()} />
+  </form>;
 }
