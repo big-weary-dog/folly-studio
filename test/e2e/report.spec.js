@@ -45,10 +45,11 @@ test('F8 freezes the Studio under the form and files a report; an admin replays 
   await expect(dialog).toBeVisible();
   const frozenAt = await time(page);
   await dialog.locator('textarea').fill('The spires flicker');
-  await page.keyboard.press('Shift+Enter');
-  await page.keyboard.type('after a second');
-  await shot(page, info, '1-f8-form-desktop');
   await page.keyboard.press('Enter');
+  await page.keyboard.type('after a second');
+  await expect(dialog.locator('textarea'), 'Enter is a new line').toHaveValue('The spires flicker\nafter a second');
+  await shot(page, info, '1-f8-form-desktop');
+  await dialog.getByRole('button', { name: 'Send' }).click();
   await expect(dialog.locator('.report-status')).toHaveText(/Sent/);
   await expect(dialog).toBeHidden();
 

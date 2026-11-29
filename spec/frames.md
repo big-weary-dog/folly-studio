@@ -133,7 +133,7 @@ realm. Without prlimit, env or the box's files → 503. `GET /api/baking`'s `box
 
 ### The bake setting
 
-Admin → Baking (`/admin/baking`) sets how the render box runs, kept in `<STUDIO_DATA>/baking.json` as `{ mode }`
+Admin → Stats (`/admin/stats`, "The server") sets how the render box runs, kept in `<STUDIO_DATA>/baking.json` as `{ mode }`
 (any other key there is ignored) and read at each bake, so it takes effect without a restart (a
 missing or broken file is `on`). **On**: as SPEC "Baked frames" says. **Throttled**: still one at a time, at `nice` 19
 whatever `STUDIO_BAKE_NICE` says, and each render (a bake's or a gallery preview's) starts at least 30 s after the
