@@ -36,7 +36,7 @@ function Panel({ title, children, wide }: { title: string; children: preact.Comp
 
 function Welcome() {
   return <Panel title="Welcome to Folly Studio">
-    <p>Studio turns show ideas into light on the Folly. The tour shows you the basics.</p>
+    <p>Studio turns your ideas into light on the Folly. The tour shows you the basics.</p>
     <p class="tour-note">Studio is still in development. With an account, your name › Report a problem (or F8)
       tells us if something breaks.</p>
     <div class="tour-actions">
