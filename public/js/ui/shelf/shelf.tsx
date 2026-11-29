@@ -1,29 +1,24 @@
-// Library pickers (spec/studio "Composition"). Audition and Add share insertion and groups; closing restores
-// the look and view and forgets the groups. Tabs are remembered for the session; groups start on the whole rig.
+// Library pickers (spec/studio "Composition"). Audition and Add share insertion; closing restores the look and view.
+// Tabs are remembered for the session.
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import type { Module } from '../../../../shared/schemas/look.ts';
 import type { LibraryEntry } from '../../../../shared/schemas/rig.ts';
-import { GroupsTree } from './groups-drawer.tsx';
-import { cx, humanize, openDialog } from '../kit.tsx';
+import { humanize, openDialog } from '../kit.tsx';
 import type { Extra } from '../../runtime.ts';
 import { isPreset, moduleFromLibrary, type Layer, withPresetGlobals } from '../studio/model.ts';
 import type { Preview } from '../studio/preview.ts';
-import type { Studio } from '../studio/store.ts';
 
 type Kind = Module['kind'];
 export type Entry = LibraryEntry;
-type Audition = { pv: Preview; layer?: Pick<Layer, 'groups'> & Partial<Layer>;
+type Audition = { pv: Preview; layer?: Partial<Layer>;
   layers?: (e: Entry) => Layer[] | null; insert?: (mods: Module[], m: Module) => Module[]; replace?: boolean };
 type Tab = Kind | 'preset';
 type Mode = 'module' | 'layer' | 'look';
-const TABS: Record<Mode, [Tab, string, string][]> = {
-  module: [['source', 'Sources', 'Draw onto what is above them.'], ['warp', 'Warps', 'Bend everything above them.'],
-    ['filter', 'Filters', 'Rework everything above them, some by another source (their input).']],
-  layer: [['source', 'Sources', 'Start a layer from one source.'],
-    ['preset', 'Presets', 'Layers of modules put together, ready to play.']],
-  look: [['preset', 'Presets', 'Looks ready to play: pick one to start from, then make it yours.'],
-    ['source', 'Sources', 'Start from one source.']],
+const TABS: Record<Mode, [Tab, string][]> = {
+  module: [['source', 'Sources'], ['warp', 'Warps'], ['filter', 'Filters']],
+  layer: [['source', 'Sources'], ['preset', 'Presets']],
+  look: [['preset', 'Presets'], ['source', 'Sources']],
 };
 const TRY = '~audition';
 const remembered = (mode: string): Tab | null => {
@@ -45,13 +40,12 @@ function clearOf(canvas: HTMLElement, dlg: HTMLElement) {
 }
 
 /** The audition: the look the app sent is kept, and put back unless something was picked. With `replace`, what is
- * auditioned plays in place of the look's layers, not above them. */
+ * auditioned plays in place of the look's layers, not above them. A new layer plays where `layer` does. */
 export function auditioner({ pv, layer, layers, insert, replace }: Partial<Audition> = {}) {
   let saved: { layers: Layer[]; extra: Extra } | null = null, mine: Layer[] | null = null, timer = 0;
-  let shown: Entry | null = null, groups: string[] | undefined;    // a new layer's groups, once picked
+  const where = layer?.groups ? { groups: layer.groups, ...(layer.tags ? { tags: layer.tags } : {}) } : {};
   const show = (e: Entry) => {
     const r = pv?.runtime;
-    shown = e;
     if (!r?.ready || !layer) return;
     if (!saved || r.layers !== mine) saved = { layers: r.layers, extra: r.extra };   // the look as the app sent it
     const under = replace ? [] : saved.layers;
@@ -59,13 +53,12 @@ export function auditioner({ pv, layer, layers, insert, replace }: Partial<Audit
     if (isPreset(e)) {
       const made = layers?.(e);
       if (!made) return;
-      mine = [...under, ...made.map((l, i) => ({ ...l, id: `${TRY}${i}`, ...(groups ? { groups } : {}) }))];
+      mine = [...under, ...made.map((l, i) => ({ ...l, id: `${TRY}${i}`, ...where }))];
       if (e.globals) extra = { ...extra, globals: withPresetGlobals(extra.globals, e) ?? null };   // as Add gives it
     } else {
       const m = { ...moduleFromLibrary(e), id: TRY };
       mine = m.kind === 'source' && !insert
-        ? [...under, { id: TRY, title: m.title, groups: groups ?? layer.groups, blend: 'over', level: 1,
-          modules: [m] }]                                    // as a new layer would be
+        ? [...under, { id: TRY, title: m.title, ...where, blend: 'over', level: 1, modules: [m] }]   // a new layer
         : saved.layers.map((l) => (l.id !== layer.id ? l : { ...l,
           modules: insert!(l.modules, m) }));
     }
@@ -75,64 +68,53 @@ export function auditioner({ pv, layer, layers, insert, replace }: Partial<Audit
   const restore = () => {
     const r = pv?.runtime;
     if (saved && r && r.layers === mine) { r.setLook(saved.layers, saved.extra); pv?.kick(); }
-    saved = mine = shown = null;
+    saved = mine = null;
   };
   const later = (fn: () => void, ms: number) => { clearTimeout(timer); timer = window.setTimeout(fn, ms); };
   return {
     want: (e: Entry | null) => later(() => (e ? show(e) : restore()), e ? 120 : 80), // gliding skips the restore
     now: (e: Entry | null) => { clearTimeout(timer); if (e) show(e); else restore(); },
-    drop: () => { clearTimeout(timer); saved = mine = shown = null; },   // picked: the app sends the real look next
-    hold: () => clearTimeout(timer),                                     // into the groups: what is auditioned stays
-    /** The new layer's groups changed: what is auditioned plays on them. */
-    regroup: (g: string[]) => { groups = g; if (shown && mine && pv?.runtime?.layers === mine) show(shown); },
+    drop: () => { clearTimeout(timer); saved = mine = null; },   // picked: the app sends the real look next
   };
 }
 
-/** Add a module (`mode: 'module'`), Add a layer (`'layer'`; given `st`, with the new layer's groups, handed to
- * `onPick`) or Start a look (`'look'`: presets first, no groups). */
-export function openShelf({ library, onPick, audition, mode, st, sourcesOnly = false }: { library: LibraryEntry[];
-  onPick: (e: Entry, groups?: string[]) => void; audition?: Audition; mode: Mode; st?: Studio;
-  sourcesOnly?: boolean }) {
-  const A = auditioner(audition), tabs = sourcesOnly ? TABS.module.slice(0, 1) : TABS[mode];
-  const root = st?.data.index?.root;
-  const where = mode === 'layer' && st && root ? st : null;
+/** Add a module (`mode: 'module'`; `only` one kind's tab, `replacing` titled so), Add a layer (`'layer'`) or Start
+ * a look (`'look'`: presets first). A row auditions while pointed at or focused; on touch, the first tap auditions it
+ * and the second picks it. */
+export function openShelf({ library, onPick, audition, mode, only, replacing = false }: { library: LibraryEntry[];
+  onPick: (e: Entry) => void; audition?: Audition; mode: Mode; only?: Kind; replacing?: boolean }) {
+  const A = auditioner(audition), tabs = only ? TABS.module.filter(([t]) => t === only) : TABS[mode];
   let picked = false;
-  const title = mode === 'look' ? 'Start a look' : mode === 'layer' ? 'Add a layer'
-    : sourcesOnly ? 'Add a source' : 'Add a module';
-  if (where) { where.newGroups.value = [root!]; A.regroup([root!]); }
-  return openDialog({ title, className: cx('library-dialog shelf-dialog', where && 'has-groups'),
+  const title = mode === 'look' ? 'Start a look' : mode === 'layer' ? 'Add a layer' : replacing ? 'Replace a module'
+    : only === 'source' ? 'Add a source' : 'Add a module';
+  return openDialog({ title, className: 'library-dialog shelf-dialog',
     onClose: () => {
       if (!picked) A.now(null);
-      if (where) where.newGroups.value = where.hoverGroup.value = where.pinnedGroup.value = null;
       audition?.pv.viewer?.setClear(null);
     }, body: (close) => {
       const [tried, setTried] = useState<Entry | null>(null), [query, setQuery] = useState('');
-      const [groups, setGroups] = useState(() => [root!]), [placing, setPlacing] = useState(false);
       const [tab, setTab] = useState<Tab>(() => tabs.find(([t]) => t === remembered(mode))?.[0] ?? tabs[0][0]);
-      const hovered = useRef<Entry | null>(null), bar = useRef<HTMLDivElement>(null);
-      const reframe = useRef<(animate: boolean) => void>(() => {});
+      const hovered = useRef<Entry | null>(null), main = useRef<HTMLDivElement>(null), touch = useRef(false);
       useLayoutEffect(() => {
-        const v = audition?.pv.viewer, d = bar.current?.closest('dialog');
+        const v = audition?.pv.viewer, d = main.current?.closest('dialog');
         if (!v || !d) return;
         let last = '';
-        reframe.current = (animate) => {
+        const reframe = (animate: boolean) => {
           const r = clearOf(v.canvas, d), key = JSON.stringify(r);
           if (key !== last) { last = key; v.setClear(r, { animate }); }
         };
-        const ro = new ResizeObserver(() => reframe.current(false));     // a resize keeps the framing, at once
+        reframe(true);
+        const ro = new ResizeObserver(() => reframe(false));     // a resize keeps the framing, at once
         ro.observe(d); ro.observe(v.canvas);
         return () => ro.disconnect();
       }, []);
-      useLayoutEffect(() => {
-        const d = bar.current?.closest('dialog');
-        d?.classList.toggle('is-trying', !!tried);
-        d?.classList.toggle('is-placing', placing);
-        reframe.current(true);
-      }, [tried, placing]);
-      const pick = (e: Entry) => { picked = true; A.drop(); close(); onPick(e, where ? groups : undefined); };
-      const regroup = (g: string[]) => { setGroups(g); A.regroup(g); if (where) where.newGroups.value = g; };
-      const want = (e: Entry | null) => { if (!tried) A.want(e); };     // a phone's preview holds until Add or Back
-      const trying = (e: Entry | null) => { A.now(e); setTried(e); };
+      const pick = (e: Entry) => { picked = true; A.drop(); close(); onPick(e); };
+      const want = (e: Entry | null) => { if (!tried) A.want(e); };     // a tapped audition holds until the next tap
+      const tap = (e: Entry) => {
+        if (!touch.current || tried === e) return pick(e);
+        A.now(e);
+        setTried(e);
+      };
       const words = query.toLowerCase().split(/\s+/).filter(Boolean);
       const shows = (e: Entry) => words.every((w) => [e.title, e.name, e.summary, e.category, ...e.tags].join(' ')
         .toLowerCase().includes(w));
@@ -142,7 +124,10 @@ export function openShelf({ library, onPick, audition, mode, st, sourcesOnly = f
         const text = e.title || e.name, summary = e.summary || '';
         return <li class="shelf-entry" hidden={!shows(e)}>
           <button type="button" class="shelf-row" data-kind={e.kind} data-tour={`shelf:${e.name}`}
-            title={summary} onClick={() => pick(e)} onFocus={() => want(e)} onBlur={() => want(null)}
+            aria-current={tried === e || undefined} title={summary} onClick={() => tap(e)}
+            onPointerDown={(ev) => { touch.current = ev.pointerType !== 'mouse'; }}
+            onKeyDown={() => { touch.current = false; }}
+            onFocus={() => want(e)} onBlur={() => want(null)}
             // only a mouse that moves: a list opening (or hiding) under a resting pointer auditions nothing
             onPointerMove={(ev) => {
               if (ev.pointerType === 'mouse' && (ev.movementX || ev.movementY) && hovered.current !== e) {
@@ -152,22 +137,11 @@ export function openShelf({ library, onPick, audition, mode, st, sourcesOnly = f
             onPointerLeave={() => { if (hovered.current === e) { hovered.current = null; want(null); } }}>
             <i class="kind-dot" aria-hidden="true" /><span class="shelf-name">{text}</span>
             <span class="shelf-sum">{summary}</span></button>
-          <button type="button" class="icon-btn shelf-try" aria-label={`Preview ${text}`}
-            onClick={() => trying(e)}>▶</button>
         </li>;
       };
       const list = entriesOf(tab), cats = [...new Set(list.map((e) => e.category || 'other'))];
       const inCat = (c: string) => list.filter((e) => (e.category || 'other') === c);
-      const text = tabs.find(([t]) => t === tab)![2];
-      const playsOn = where && <button type="button" class="btn small shelf-where" onClick={() => setPlacing(true)}
-        title="Choose the groups the new layer plays on">Plays on: {where.groupNames(groups)}</button>;
-      return <>
-        {where && <section class="shelf-groups" aria-label="Plays on" onPointerEnter={A.hold} onFocusIn={A.hold}>
-          <div class="drawer-head"><h3 class="drawer-title">Groups · new layer</h3>
-            <button type="button" class="btn small shelf-back" onClick={() => setPlacing(false)}>Done</button></div>
-          <div class="tree-wrap"><GroupsTree st={where} groups={groups} set={regroup} /></div></section>}
-        <div class="shelf-main">
-        {playsOn}
+      return <div class="shelf-main" ref={main}>
         <div class="shelf-head">
           <div class="shelf-tabs" role="tablist" aria-label="Kind">{tabs.map(([t, label]) => {
             const n = query ? entriesOf(t).filter(shows).length : 0;
@@ -178,18 +152,11 @@ export function openShelf({ library, onPick, audition, mode, st, sourcesOnly = f
           <input type="search" class="shelf-find" placeholder="Filter: fire, rose, chase, sky…"
             aria-label="Filter the library" value={query} onInput={(e) => setQuery(e.currentTarget.value)} />
         </div>
-        <p class="shelf-text">{text}</p>
         <div class="shelves" role="tabpanel">
           {cats.map((c) => <section class="shelf-group" hidden={!inCat(c).some(shows)}>
             <h4 class="shelf-cat">{humanize(c)}</h4><ul class="shelf-list">{inCat(c).map(row)}</ul></section>)}
           <p class="pane-hint" hidden={list.some(shows)}>Nothing here matches. Try another tab.</p>
         </div>
-        </div>
-        <div class="shelf-bar" ref={bar} hidden={!tried}><span>Previewing <b>{tried?.title}</b>
-          {tried && <small class="shelf-said">{tried.summary}</small>}</span>
-          {playsOn}
-          <button type="button" class="btn small primary" onClick={() => { if (tried) pick(tried); }}>Add</button>
-          <button type="button" class="btn small" onClick={() => trying(null)}>Back</button></div>
-      </>;
+      </div>;
     } });
 }

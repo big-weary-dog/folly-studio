@@ -1,16 +1,18 @@
 // The layer stack, top of the list = top of the composite (index 0 is the bottom); what the Studio does to layers:
-// add from the library, duplicate, delete (with undo), move (by the buttons, or a row's grip dragged).
-import { useId, useRef } from 'preact/hooks';
+// add from the library, duplicate, delete (with undo), move (by the buttons, or a row's grip dragged), rename (a
+// double-click on its name, or F2).
+import type { JSX } from 'preact';
+import { useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { useDragOrder } from './drag-order.ts';
 import { cx, loadFailed, Scrub, toast } from '../kit.tsx';
 import {
-  BLEND_MODES, cleanLayer, isPreset, type Layer, layerFromPattern, makeLayer, presetLayers, withPresetGlobals,
+  blendOptions, cleanLayer, isPreset, type Layer, layerFromPattern, makeLayer, presetLayers, withPresetGlobals,
 } from '../studio/model.ts';
 import type { Preview } from '../studio/preview.ts';
 import { SideFold } from '../studio/side-panels.tsx';
 import type { Entry } from '../shelf/shelf.tsx';
-import { STATE_TEXT } from '../studio/layer-status.ts';
+import { heavyText, STATE_TEXT } from '../studio/layer-status.ts';
 import type { Studio } from '../studio/store.ts';
 import { tourName } from '../tour/view.ts';
 
@@ -67,13 +69,15 @@ export function LayersPane({ st, pv }: Props) {
     toast(`Deleted “${l.title}”.`, { action: { label: 'Undo', onClick: () => st.undoStep(step) } });
   }
   // Add a layer (shelf.tsx): one source, or a preset's layers above the selected one, with the globals it
-  // needs; each on the groups picked in the shelf.
+  // needs; each where the selected layer plays (none selected: the whole rig).
   const made = (e: Entry) => (isPreset(e) ? presetLayers(e, st.data.library, st.data.rig) : null);
+  const placed = (x: Layer): Layer => (l ? { ...x, groups: [...(l.groups ?? [])],
+    ...(l.tags?.length ? { tags: [...l.tags] } : {}) } : x);
   const add = () => import('../shelf/shelf.tsx').then(({ openShelf }) => openShelf({
-    mode: 'layer', library: st.data.library, audition: { pv, layer: l || {}, layers: made }, st,
-    onPick: (e, groups) => {
+    mode: 'layer', library: st.data.library, audition: { pv, layer: l || {}, layers: made },
+    onPick: (e) => {
       if (isPreset(e)) {
-        const list = made(e)?.map((x) => (groups ? { ...x, groups: [...groups] } : x));
+        const list = made(e)?.map(placed);
         if (!list) return toast(`${e.title} needs a module this library lacks.`, { kind: 'warn' });
         const at = st.selected.peek() ? st.look.peek().layers.indexOf(st.selected.peek()!) + 1 : undefined;
         const o = { step: `Added the preset “${e.title}”`, kind: 'add', merge: `preset:${Date.now()}` } as const;
@@ -81,8 +85,7 @@ export function LayersPane({ st, pv }: Props) {
         list.forEach((layer, i) => insertLayer(st, layer, at === undefined ? undefined : at + i, o));
         return;
       }
-      const one = layerFromPattern(e, st.data.rig);
-      insertLayer(st, groups ? { ...one, groups } : one);
+      insertLayer(st, placed(layerFromPattern(e, st.data.rig)));
     } })).catch(loadFailed);
   return (
     <section class="pane pane-layers" data-pane="layers" aria-label="Layers" data-tour="layers">
@@ -100,13 +103,13 @@ export function LayersPane({ st, pv }: Props) {
         </div></div>
       <div class="pane-body">
         <ol class="layer-list" aria-label="Layers, top first" ref={listRef}>
-          {layers.map((x, k) => <LayerRow key={x.id} l={x} index={k} st={st} grip={order.grip(n - 1 - k)}
+          {layers.map((x, k) => <LayerRow key={x.id} l={x} st={st} grip={order.grip(n - 1 - k)}
             drop={order.drop(n - 1 - k, n)} dragging={order.dragging === n - 1 - k} />).reverse()}</ol>
       </div>
     </section>);
 }
 
-function LayerRow({ l, index, st, grip, drop, dragging }: { l: Layer; index: number; st: Studio;
+function LayerRow({ l, st, grip, drop, dragging }: { l: Layer; st: Studio;
   grip: ReturnType<ReturnType<typeof useDragOrder>['grip']>; drop?: string; dragging: boolean }) {
   const id = l.id, status = st.status.of(id), title = l.title || 'Layer';
   const said = STATE_TEXT[status.kind];
@@ -124,7 +127,6 @@ function LayerRow({ l, index, st, grip, drop, dragging }: { l: Layer; index: num
       }}>
       <div class="layer-top"><span class="grip" title="Drag to reorder" aria-hidden="true"
         data-tour={`layer-grip:${tourName(title)}`} {...grip} />
-        <span class="layer-index" aria-hidden="true">{index + 1}</span>
         <div class="ms" role="group" aria-label="Mute and solo">
           <button type="button" class="ms-btn mute" aria-pressed={muted} aria-label={`Mute ${title}`}
             title="Mute in the preview"
@@ -132,13 +134,10 @@ function LayerRow({ l, index, st, grip, drop, dragging }: { l: Layer; index: num
           <button type="button" class="ms-btn solo" aria-pressed={soloed} aria-label={`Solo ${title}`}
             title="Solo in the preview"
             data-tour={`solo:${tourName(title)}`} onClick={() => st.toggle(st.solo, id)}>S</button></div>
-        <button type="button" class="layer-name" aria-current={selected} onClick={select}
-          title={`${title} — ${said}${status.message ? `: ${status.message}` : ''}`}>{title}</button>
-        <span class="kind-badge layer-heavy" hidden={!ms}
-          title={ms ? `${ms.toFixed(1)} ms a frame: over 40 % of a 40 fps frame, so phones preview it slower.`
-            : undefined}>
-          Heavy</span>
-        <span class="status-dot" aria-hidden="true" title={said} />
+        <LayerName st={st} l={l} class="layer-name" show={(rename) => <button type="button" class="layer-name"
+          aria-current={selected} onClick={select} {...rename}
+          title={`${title} — ${said}${status.message ? `: ${status.message}` : ''}${ms ? `. ${heavyText(ms)}` : ''}`}>
+          {title}</button>} />
         <span class="sr-only">{`, ${said}`}</span></div>
       <div class="layer-bottom" data-tour={`level:${tourName(title)}`}>
         <label for={blendId} class="sr-only">Blend for {title}</label>
@@ -147,10 +146,41 @@ function LayerRow({ l, index, st, grip, drop, dragging }: { l: Layer; index: num
             const blend = e.currentTarget.value as Layer['blend'];
             st.editLayer(id, () => ({ blend }));
           }}>
-          {BLEND_MODES.map((b) => <option value={b.value} title={b.help}>{b.label}</option>)}</select>
+          {blendOptions().map(([v, label, help]) => <option value={v} title={help}>{label}</option>)}</select>
         <Scrub label={`Level for ${title}`} min={0} max={100} step={1} unit="%" value={Math.round(l.level * 100)}
           set={(v) => st.editLayer(id, () => ({ level: v / 100 }))} /></div>
       <span class={cx('layer-groups', failing && 'layer-issue')}>
         {failing ? `${said}${status.message ? `: ${status.message}` : ''}` : st.groupNames(l.groups, l.tags)}</span>
     </li>);
+}
+
+/** What starts a rename on a layer's name: a double-click, or F2 with it focused. */
+type Rename = { 'aria-keyshortcuts': string; 'data-layer-name': string; onDblClick: () => void;
+  onKeyDown: (e: KeyboardEvent) => void };
+
+/** A layer's name, renamed in place: `show` draws it, spreading `rename` on it; Enter or leaving the field keeps the
+ * new name, Escape the old. The row's and a phone's settings head's. The field is uncontrolled, so a redraw while it
+ * is open (a status, a heavy layer) keeps what is typed. */
+export function LayerName({ st, l, show, class: cls }: { st: Studio; l: Layer; class: string;
+  show: (rename: Rename) => JSX.Element }) {
+  const [renaming, setRenaming] = useState(false), ref = useRef<HTMLInputElement>(null), kept = useRef(false);
+  useLayoutEffect(() => { if (renaming) { ref.current?.focus(); ref.current?.select(); } }, [renaming]);  // keys go in
+  if (!renaming) {
+    return show({ 'aria-keyshortcuts': 'F2', 'data-layer-name': l.id, onDblClick: () => setRenaming(true),
+      onKeyDown: (e) => { if (e.key === 'F2') { e.preventDefault(); setRenaming(true); } } });
+  }
+  return <input type="text" class={`${cls} layer-rename`} aria-label="Layer name" maxlength={80} spellcheck={false}
+    ref={ref} defaultValue={l.title} onBlur={(e) => {
+      const to = e.currentTarget.value.trim();
+      setRenaming(false);
+      if (!kept.current && to !== l.title) st.editLayer(l.id, () => ({ title: to || 'Layer' }));
+      kept.current = false;
+    }} onKeyDown={(e) => {
+      if (e.key !== 'Enter' && e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopPropagation();
+      kept.current = e.key === 'Escape';         // the name stays as it was
+      e.currentTarget.blur();
+      requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-layer-name="${l.id}"]`)?.focus());
+    }} />;
 }

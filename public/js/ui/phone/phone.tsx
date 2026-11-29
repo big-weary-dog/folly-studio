@@ -8,6 +8,7 @@ import { closeOnPick, placeMenu, useMenuId } from '../studio/menu.ts';
 import { cx, humanize, Switch } from '../kit.tsx';
 import type { Preview } from '../studio/preview.ts';
 import type { Studio, Tab } from '../studio/store.ts';
+import { LayerName } from '../layers/layers.tsx';
 
 const TABS: Tab[] = ['layers', 'look', 'more'];
 
@@ -46,7 +47,8 @@ export function SettingsHead({ st }: { st: Studio }) {
     <div class="phone-head">
       <button type="button" class="btn small ghost phone-back" onClick={() => { drill.value = null; }}>
         ‹ Layers</button>
-      <h2 class="phone-title">{l.title || 'Layer'}</h2>
+      <LayerName st={st} l={l} class="phone-title" show={(rename) => <h2 class="phone-title" tabIndex={0} {...rename}>
+        {l.title || 'Layer'}</h2>} />
       <div class="phone-ms" role="group" aria-label="Layer actions">
         {toggle(st.muted, 'Mute')}
         <button type="button" class="phone-layer-menu" popovertarget={menu} aria-haspopup="menu"

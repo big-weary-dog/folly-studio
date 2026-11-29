@@ -1,5 +1,5 @@
-// Add a layer's groups (shelf.tsx): what is auditioned plays on the groups picked for the new layer, and the view
-// focuses them (studio-store's focusKey) while the shelf is open, then goes back to a layer's Groups drawer, if any.
+// Add a layer's groups (shelf.tsx): what is auditioned plays where the selected layer does, and the view focuses the
+// Groups drawer's layer (studio-store's focusKey).
 import assert from 'node:assert/strict';
 
 import { describe, test } from 'vitest';
@@ -51,26 +51,24 @@ describe('Add a layer: where the new layer plays', () => {
       assert.equal(pv.runtime.layers[0], base);
     }
   });
-  test('the audition plays on the groups picked, follows each change, and Escape puts the look back', () => {
-    const pv = fakePreview(), A = auditioner({ pv, layer: { groups: ['g1'] } });
-    A.regroup(['root']);
+  test('the audition plays where the selected layer does, and Escape puts the look back', () => {
+    const pv = fakePreview(), A = auditioner({ pv, layer: { groups: ['g2', 'g3'], tags: ['t'] } });
     A.now(SOURCE);
-    assert.deepEqual(pv.runtime.layers.at(-1)?.groups, ['root']);
-    A.regroup(['g2', 'g3']);
     assert.deepEqual(pv.runtime.layers.at(-1)?.groups, ['g2', 'g3']);
+    assert.deepEqual(pv.runtime.layers.at(-1)?.tags, ['t']);
     assert.equal(pv.runtime.layers.length, 2);
     A.now(null);
     assert.equal(pv.runtime.layers, BASE);
-    A.regroup(['g4']);                                   // nothing auditioned: nothing sent
-    assert.equal(pv.runtime.layers, BASE);
   });
 
-  test("a preset's layers all play on the groups picked", () => {
+  test("a preset's layers all play where the selected layer does, or as made with none selected", () => {
     const pv = fakePreview(), two = [{ ...BASE[0], id: 'p1' }, { ...BASE[0], id: 'p2' }];
-    const A = auditioner({ pv, layer: {}, layers: () => two });
-    A.regroup(['g2']);
-    A.now({ ...SOURCE, kind: 'preset', layers: [] } as never);
+    const PRESET = { ...SOURCE, kind: 'preset', layers: [] } as never;
+    auditioner({ pv, layer: { groups: ['g2'] }, layers: () => two }).now(PRESET);
     assert.deepEqual(pv.runtime.layers.slice(1).map((l) => l.groups), [['g2'], ['g2']]);
+    const none = fakePreview();
+    auditioner({ pv: none, layer: {}, layers: () => two }).now(PRESET);
+    assert.deepEqual(none.runtime.layers.slice(1).map((l) => l.groups), [['g1'], ['g1']]);
   });
 
   test('Start a look auditions a preset (its globals too) or a source in place of the look, and puts it back', () => {
@@ -87,16 +85,11 @@ describe('Add a layer: where the new layer plays', () => {
     assert.equal(pv.runtime.layers, BASE);
   });
 
-  test('the view focuses the new layer\'s groups while they are picked, then the Groups drawer\'s layer', () => {
+  test('the view focuses the Groups drawer\'s layer', () => {
     const st = createStudio(null);
     st.look.value = { ...st.look.value, layers: BASE };
+    assert.equal(st.focusKey.value, null);
     st.groupsFor.value = 'a';
-    assert.equal(st.focusKey.value, JSON.stringify([['g1'], null]));
-    st.newGroups.value = ['g2'];
-    assert.equal(st.focusKey.value, JSON.stringify([['g2'], null]));
-    st.newGroups.value = [];                              // none ticked: the new layer lights nothing, all dim
-    assert.equal(st.focusKey.value, JSON.stringify([[], null]));
-    st.newGroups.value = null;
     assert.equal(st.focusKey.value, JSON.stringify([['g1'], null]));
   });
 });

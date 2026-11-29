@@ -2,10 +2,10 @@
 // look in the Studio in the Playa view with the sandbox running, a layer's Groups drawer's ticks (a group with all
 // under it, none at all), a param dragged and stepped, the look saved, the timeline, a source's Colours played in an
 // accent and custom colours added to 4 and one removed (the pick tile), a param's help, a preset added from Add a
-// layer on the groups picked there and one kind of module shown in Add a module, added and moved by Alt+↑ with its
-// Combine in its row, its settings under it closed and opened by a click, and a bake in the real render box in Check
-// & bake (the laptop opens it from Export and bakes; the phone, from its Look tab, says to bake from a larger screen
-// and plays the baked frames).
+// layer where the selected layer plays and renamed by F2 on its row, one kind of module shown in Add a module, added
+// and moved by Alt+↑ with its Blend in its row, its settings under it closed and opened by a click, and a bake in the
+// real render box in Check & bake (the laptop opens it from Export and bakes; the phone, from its Look tab, says to
+// bake from a larger screen and plays the baked frames).
 // The real server and a fresh build (studio.js); WebGL on SwiftShader. Every request stays on our origin, and the
 // console stays free of errors and CSP reports. Screenshots of each step land in the test's output folder.
 import { createRenderBox } from '../../src/render-box.ts';
@@ -167,35 +167,30 @@ for (const [name, device] of Object.entries(SIZES)) {
         await shot('help');
       });
 
-      await test.step('the pickers: a preset adds its layer where picked; Add a module shows one kind', async () => {
+      await test.step('the pickers: a preset plays where the selected layer does; Add a module', async () => {
+        const where = await page.locator('.plays-on-btn:visible').textContent();     // the selected layer's
         if (!wide) await page.locator('.tab[data-tab=layers]').click();
-        const add = page.locator('.pane-layers button', { hasText: 'Add' }).first();
-        await add.click();
-        const picker = page.locator('dialog.shelf-dialog[open]'), tree = picker.locator('.shelf-groups');
-        await expect(picker.locator('.shelf-where:visible')).toHaveCount(wide ? 0 : 1);
-        await expect(tree).toBeVisible({ visible: wide });
-        await page.keyboard.press('Escape');                                 // closed: nothing kept
-        await add.click();
-        if (!wide) await picker.locator('.shelf-where:visible').click();
-        const top = tree.locator('.tree > .tree-item > .tree-row'), kid = top.locator('xpath=..')
-          .locator('.tree-children > .tree-item > .tree-row').first();
-        await expect(top.locator('.tree-box')).toBeChecked();                // the whole rig, as Add gives it
-        await top.locator('.tree-box').click();
-        await kid.locator('.tree-box').click();
-        const where = await kid.locator('.tree-label').textContent();
-        await shot('add-groups');
-        if (!wide) {
-          await expect(picker.locator('.shelf-main')).toBeHidden();
-          await tree.getByRole('button', { name: 'Done' }).click();
-          await expect(picker.locator('.shelf-where:visible')).toHaveText(`Plays on: ${where}`);
-        }
+        await page.locator('.pane-layers button', { hasText: 'Add' }).first().click();
+        const picker = page.locator('dialog.shelf-dialog[open]');
         await picker.getByRole('tab', { name: 'Presets' }).click();
         await shot('presets');
         await picker.locator('.shelf-row', { hasText: 'Palette drift' }).click();
         await expect(page.locator('.layer-name:visible', { hasText: 'Palette drift' })).toHaveCount(1);
         await page.locator('.layer-name:visible', { hasText: 'Palette drift' }).click();
-        await expect(page.locator('.plays-on-btn:visible')).toHaveText(where);
+        await expect(page.locator('.plays-on-btn:visible')).toHaveText(where ?? '');
         if (!wide) return;
+        const named = page.locator('.layer.selected .layer-name');          // F2 renames in place; Escape keeps it
+        await named.focus();
+        await page.keyboard.press('F2');
+        await page.keyboard.type('Drift');
+        await page.keyboard.press('Enter');
+        await expect(named).toHaveText('Drift');
+        await expect(named).toBeFocused();
+        await page.keyboard.press('F2');
+        await page.keyboard.type('Gone');
+        await page.keyboard.press('Escape');
+        await expect(named).toHaveText('Drift');
+        await expect(page.locator('dialog[open]')).toHaveCount(0);
         await page.locator('.chain-add').click();
         await picker.getByRole('tab', { name: 'Warps' }).click();
         await expect(picker.locator('.shelf-row[data-kind=warp]:visible').first()).toBeVisible();
@@ -212,7 +207,7 @@ for (const [name, device] of Object.entries(SIZES)) {
         await expect(page.locator('.attach-list .chain-row')).toHaveCount(0);
         await expect(rows.first()).toHaveAttribute('data-kind', 'warp');
         await expect(rows.first().locator('.chain-name')).toBeFocused();
-        await rows.nth(1).getByRole('combobox', { name: 'Combine' }).selectOption('max');   // in the row's own line
+        await rows.nth(1).getByRole('combobox', { name: 'Blend' }).selectOption('max');   // in the row's own line
         await expect(rows.nth(1)).toHaveAttribute('data-join', 'max');
         const name = rows.first().locator('.chain-name');      // its settings under it; a click closes and opens them
         await expect(rows.first().locator('.chain-params .params')).toBeVisible();
