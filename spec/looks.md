@@ -228,8 +228,8 @@ restored from (the restore is a version of its own, unnamed).
 
 ### The History drawer
 
-In the Studio, History (`ui/history/`) is a drawer beside the view, opened from the bar, with two tabs and Undo and
-Redo. Only the steps model and the keys are in the main bundle; the drawer loads when first opened.
+In the Studio, History (`ui/history/`) is a drawer beside the view, opened from the bar, with Undo and Redo in its
+head and one list: this session's steps above, the look's saved versions below. Only the steps model and the keys are in the main bundle; the drawer loads when first opened.
 
 **Steps** (`history/steps.ts`, held by the store as `st.history`): this session's edits of the look, oldest first,
 from "Opened the look" (or "New look"). Each edit through `st.edit(fn, { step?, kind?, merge? })` that changes
@@ -244,10 +244,8 @@ is unsaved. The keys are ignored while typing in a field or a dialog. At most 20
 A toast's Undo (a deleted layer, module or clip) is ordinary undo: it undoes its own step while it is the step now,
 and says so otherwise.
 
-**Versions** lists the look's versions newest first (its own saved looks only), each with a strip of its palette's
-colours and tags (Saved, In gallery, Approved). Preview plays one in the view in place of the work (`st.previewing`
-holds the work, which still decides `dirty` and what saves), the view says "Previewing version n", and editing and
-saving wait; "Back to my work" puts the work back, "Restore this version" makes it the work, as a step, and saves.
-Preview and restore include the version's title and summary as well as what plays.
+**Versions**, under the steps, are the look's versions newest first (its own saved looks only), each with a strip of
+its palette's colours and tags (Saved, In gallery, Approved). Restore on one fetches it and makes it the work, its
+title and summary as well as what plays, as one step ("Restored version n", which Undo takes back), and saves.
 "Save a named version…" asks a name and saves; ✎ on a version names it, renames it, or (left empty) unnames it.
 Named ones are tagged Named.
