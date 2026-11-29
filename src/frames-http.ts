@@ -4,8 +4,7 @@
 //   GET /api/looks/:id/frames/:hash/manifest           the manifest (JSON, immutable)
 //   GET /api/looks/:id/frames/:hash/:n                 chunk n (immutable; br, else gzip, else plain)
 import { createHash } from 'node:crypto';
-import { promises as fsp } from 'node:fs';
-import { pipeline, Readable } from 'node:stream';
+import { pipeline } from 'node:stream';
 import zlib from 'node:zlib';
 
 import type { FastifyReply, FastifyRequest } from 'fastify';
@@ -56,24 +55,26 @@ export function framesRoutes({ framesDir, cache, visibleLook, loadRig, loadLight
     const look = visibleLook(req.params.id, req.user);
     // Replays revalidate (the ETag: the bake's hash and the light settings'), and gzip makes LED frames ~3× smaller.
     const sha = look.bake?.frames?.sha256, light = loadLight();
-    const lit = createHash('sha256').update(JSON.stringify(light)).digest('hex').slice(0, 16);
-    const etag = sha ? `W/"${String(sha).slice(0, 40)}-${lit}"` : null;
+    const curve = createHash('sha256').update(JSON.stringify(light)).digest('hex').slice(0, 16);
+    const etag = sha ? `W/"${String(sha).slice(0, 40)}-${curve}"` : null;
     const headers = { 'cache-control': etag ? 'private, no-cache' : 'private, no-store', ...(etag ? { etag } : {}),
       vary: 'Accept-Encoding' };
     if (etag && etagMatches(req.headers['if-none-match'], etag)) return reply.headers(headers).code(304).send();
-    const bytes = await fsp.readFile(framesPath(framesDir, req.params.id)).catch(() => null);
-    if (!bytes) throw (await cache.restore(look)) ? rebaking() : noFrames();
     const rig = loadRig();
     if (!rig) throw new HttpError(503, 'The rig has not loaded. Try again in a minute.');
-    const pieces = Readable.from(litFseq(bytes, rig, light), { objectMode: false });
+    const lit = await litFseq(framesPath(framesDir, req.params.id), rig, light).catch((err) => {
+      if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null;
+      throw err;
+    });
+    if (!lit) throw (await cache.restore(look)) ? rebaking() : noFrames();
     cache.touch(look);
     reply.headers({ ...headers, 'content-disposition': `attachment; filename="${fileName(look)}.fseq"` })
       .type('application/octet-stream');
     if (!pickEncoding(req.headers['accept-encoding'], ['gzip'])) {
-      return reply.header('content-length', bytes.length).send(pieces);
+      return reply.header('content-length', lit.size).send(lit.stream);
     }
     reply.header('content-encoding', 'gzip');
-    return reply.send(pipeline(pieces, zlib.createGzip({ level: 4 }), () => {}));
+    return reply.send(pipeline(lit.stream, zlib.createGzip({ level: 4 }), () => {}));
   }
 
   async function wire(req: Req, reply: FastifyReply) {

@@ -2,6 +2,9 @@
 // frame is what ledChannels sends for the baked frame's values (byte / 255), with the light settings given, on the
 // Folly and on a GRB rig of two universes; the header and size are the stored file's.
 import assert from 'node:assert/strict';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 
 import { test } from 'vitest';
 
@@ -12,7 +15,8 @@ import { parseFseq } from '../src/frames.ts';
 import { litFseq } from '../src/fseq-light.ts';
 import { folly, mini } from './fixtures/rigs.js';
 
-const FRAMES = 5;
+const FRAMES = 80;   // on the Folly, over 1 MB: two pieces, split mid-frame
+const dir = mkdtempSync(path.join(tmpdir(), 'folly-lit-'));
 
 /** A sparse baked file over the rig's LEDs: every value somewhere, frame by frame. */
 function baked(rig: Rig) {
@@ -22,11 +26,14 @@ function baked(rig: Rig) {
 }
 
 for (const [name, rig] of [['the Folly', folly], ['the mini rig', mini]] as [string, Rig][]) {
-  test(`on ${name}, each frame downloads as ledChannels of its baked values`, () => {
+  test(`on ${name}, each frame downloads as ledChannels of its baked values`, async () => {
     const tag = rig.groups![0].id;
     const light = core.lightOf({ gamma: 2.4, balance: [1, 0.8, 0.9], floor: 3, trims: [{ tag, level: 0.6 }] });
-    const bytes = baked(rig), lit = Buffer.concat([...litFseq(bytes, rig, light)]);
+    const bytes = baked(rig), file = path.join(dir, `${rig.count}.fseq`);
+    writeFileSync(file, bytes);
+    const { size, stream } = await litFseq(file, rig, light), lit = Buffer.concat(await stream.toArray());
     assert.equal(lit.length, bytes.length);
+    assert.equal(size, bytes.length);
     const before = parseFseq(bytes), after = parseFseq(lit);
     assert.deepEqual(lit.subarray(0, before.dataOffset), Buffer.from(bytes.subarray(0, before.dataOffset)));
     const scene = core.prepareScene(rig), prepared = core.prepareLight(scene, light);

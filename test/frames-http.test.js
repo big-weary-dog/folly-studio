@@ -203,7 +203,8 @@ describe('.fseq downloads', () => {
     assert.equal(plain.status, 200);
     const stored = await readFile(file);
     assert.deepEqual(Uint8Array.from(parseFseq(stored).data), bakedData(8));
-    assert.deepEqual(plain.body, Buffer.concat([...litFseq(stored, lineRig(2), LIGHT)]), 'as the LEDs get it');
+    const lit = await litFseq(file, lineRig(2), LIGHT);
+    assert.deepEqual(plain.body, Buffer.concat(await lit.stream.toArray()), 'as the LEDs get it');
     assert.notDeepEqual(plain.body, stored, 'the curve changes the values');
     assert.equal(Number(plain.headers['content-length']), stored.length);
     assert.equal(plain.headers['content-disposition'], 'attachment; filename="Down-load.fseq"');
