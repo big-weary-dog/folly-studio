@@ -22,7 +22,7 @@ as here; any other failure says why and points to Check & bake.
   reparented. The server reads only `frames.fseq` and `result.json` from out/, each bounded. Library code only; the
   bake setting: `spec/frames "Where bakes run"`.
   One bake at a time, under `nice` (`STUDIO_BAKE_NICE`, default 10), in a lane it shares with wire encodes
-  (`src/bake.ts` `createLane`). Both run the same core and `renderer.ts`.
+  (`src/lane.ts` `createLane`). Both run the same core and `renderer.ts`.
 - **Length.** A bake renders the look's `duration` from t = 0, honouring clips, but at most
   `STUDIO_BAKE_SECONDS` (default 120 s, ≤ 600) in the render box. `look.bake.seconds` records what was baked; a bake is
   dropped if the layers or duration change before its record is attached (after its frames are stored). The box's wall-clock and CPU budgets
@@ -58,13 +58,13 @@ as here; any other failure says why and points to Check & bake.
   front or the side. Flashes are counted per cell (a later change of direction), so a wave crossing the rig flashes
   each place once a pass. Flashing over the limit on a large area fails `ok` (`regions`: the top-level groups where);
   elsewhere alone (on the real map: spirelets, rose window, wash) it goes to `small`, a warning. The limits come from
-  `STUDIO_FLASH_PER_SECOND`, `_DELTA` and `_AREA` (`flashSettings(config)`, `src/box-output.ts`; `FLASH` when unset or
+  `STUDIO_FLASH_PER_SECOND`, `_DELTA` and `_AREA` (`flashSettings(config)`, `src/frames-check.ts`; `FLASH` when unset or
   out of range); `STUDIO_FLASH_CHECK=off` (local use, never a public server) still measures, but large-area
   flashing only warns.
 - **Stored.** `<STUDIO_DATA>/frames/<lookId>.fseq` and `look.bake = { source, status:
   queued|running|done|failed, ok, reason?, warning?, checkedAt, layersHash, renderKey?, seconds?, analysis?, frames?: {
   bytes, sha256 }, boxStats? }`. Every record is the server's own check (`verifyBake`, `src/bake.ts`, using
-  `src/box-output.ts`) of the bytes it attaches, whether rendered now or reused: with the current light and flash
+  `src/frames-check.ts`) of the bytes it attaches, whether rendered now or reused: with the current light and flash
   settings, the frames must be
   the asked shape (the rig's step, `seconds` × fps frames, every LED's channels) and the box must not have said a
   layer failed (its words can only fail a bake, never pass one). `ok` is false when the frames are missing, malformed,

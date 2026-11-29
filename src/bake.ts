@@ -1,123 +1,27 @@
-// Baked frames on the trusted side (SPEC "Baked frames"): their files (<STUDIO_DATA>/frames/<lookId>.fseq), the
-// queue that runs the render box (src/render-box.ts) one look at a time (in the low-priority lane it shares with frame
-// encoding), and what review needs. Bakes are deterministic, so a look that renders what another already baked (the
-// same renderKey) takes its frames instead of baking again (look.bake: Bake).
+// The bake queue on the trusted side (SPEC "Baked frames"): it runs the render box (src/render-box.ts) one look at a
+// time, in the low-priority lane it shares with frame encoding (lane.ts), and keeps each bake's frames (frame-files.ts)
+// and record (look.bake: Bake). A look that renders what another already baked takes its frames (render-key.ts).
 
 import { promises as fs, readFileSync } from 'node:fs';
-import path from 'node:path';
 
-import { DEFAULT_DURATION, type LayerInput, type Light } from '../core/pattern-core.ts';
-import { findModule } from '../shared/look-modules.ts';
+import type { Light } from '../core/pattern-core.ts';
 import type { Bake, FlashSettings } from '../shared/schemas/api.ts';
-import { EXTRAS, extrasOf, type PlaysKey } from '../shared/schemas/look.ts';
+import { extrasOf } from '../shared/schemas/look.ts';
 import type { Rig } from '../shared/schemas/rig.ts';
 import { atomically, writeFileAtomic } from './atomic-file.ts';
-import { BakeError, checkFrames, failedBake } from './box-output.ts';
-import { bundle } from './core-script.ts';
-import { DEFAULT_MAX_BYTES, flickerReason } from './frames.ts';
-import { sha256 } from './hash.ts';
-import { FPS } from '../render-box/renderer.ts';
-import type { Logger } from './http.ts';
+import { boxDigester } from './box-digest.ts';
+import { BakeError } from './box-output.ts';
+import { framesPath, removeFrames } from './frame-files.ts';
+import { checkFrames, failedBake } from './frames-check.ts';
+import { createLane } from './lane.ts';
+import type { Logger } from './log.ts';
 import type { RenderBox } from './render-box.ts';
+import { bakeSeconds, layersHash, renderFields, renderKey } from './render-key.ts';
 import type { Store, StoredLook } from './store.ts';
-
-export const DEFAULT_BAKE_SECONDS = 120;
-const LOOK_ID = /^[A-Za-z0-9_-]{1,64}$/;
-// Sparse frames hold the LED map's 14,610 channels: about 0.6 MB a second at 40 fps.
-const BYTES_PER_SECOND = FPS * 15_000;
-
-/** A queue that runs one task at a time, in order: run(fn) → fn()'s result; size: tasks queued or running. */
-export function createLane() {
-  let tail: Promise<unknown> = Promise.resolve(), size = 0;
-  const run = <T>(fn: () => T | Promise<T>) => {
-    size++;
-    const p = tail.then(fn).finally(() => { size--; });
-    tail = p.catch(() => {});
-    return p;
-  };
-  return { run, get size() { return size; } };
-}
-
-/** Room for `seconds` of sparse frames: 64 MB, or more for a long bake. */
-export function framesBytesFor(seconds: number) {
-  return Math.max(DEFAULT_MAX_BYTES, Math.ceil(seconds * BYTES_PER_SECOND) + 1024 * 1024);
-}
-/** Room for the longest bake there can be: the cap on reading a bake's frames back. */
-export const MAX_FRAMES_BYTES = framesBytesFor(600);
-
-/** The seconds a bake of `look` renders: its duration (default 30), at most `max`. */
-export function bakeSeconds(look: { duration?: unknown } | null | undefined, max = DEFAULT_BAKE_SECONDS) {
-  const d = Number(look?.duration);
-  return Math.min(max, Number.isFinite(d) && d > 0 ? d : DEFAULT_DURATION);
-}
-
-// A binding that counts beats (an LFO in beats, or the tempo): a number param's, a colour pick's rotate or a
-// modulator's (a macro's mod).
-const beatsLfo = (params: object | undefined | null): boolean => Object.values(params || {})
-  .some((v) => v && typeof v === 'object' && (v.mod === 'lfo' ? v.unit === 'beats' : v.mod === 'beats'
-    || beatsLfo({ r: v.rotate })));
-/** What a bake renders of a look: what plays (PLAYS; the duration as the seconds baked). */
-type Renders = { [K in PlaysKey]?: unknown } & { layers?: readonly LayerInput[] };
-
-const readsBpm = (code: unknown) => typeof code === 'string'
-  && /\bG(?:\s|\/\*[\s\S]*?\*\/)*(?:\.\s*bpm\b|\[\s*(['"])bpm\1\s*\])/.test(code);
-
-/**
- * What a bake renders besides the duration: the plain `layers` when the look has no globals, no automation, no LFO
- * in beats and no code that may read tempo, else { layers, globals, automation, bpm }.
- */
-export function renderFields(look: Renders | null | undefined) {
-  const layers = look?.layers ?? [];
-  const macros = (look?.globals as { macros?: Record<string, { mod?: unknown }> } | null)?.macros;
-  const beats = !!findModule(layers, ({ module: m }) => m && (beatsLfo(m.params as object) || readsBpm(m.code)))
-    || beatsLfo(Object.fromEntries(Object.entries(macros ?? {}).map(([k, m]) => [k, m?.mod])));
-  if (!look?.globals && !look?.automation && !beats) return layers;
-  // Keys in PLAYS order (layers, globals, automation, bpm): the hash of every bake made so far depends on it.
-  return { layers, ...Object.fromEntries(EXTRAS.map((k) => [k, k === 'bpm' && !beats ? null : look![k] ?? null])) };
-}
-
-/** Which version of a look's code a bake belongs to: layersHash(renderFields(look)). */
-export function layersHash(fields: unknown) {
-  return sha256(JSON.stringify(fields ?? []));
-}
-
-/** What a bake's frames depend on: the look's render fields, the seconds baked and the box's own files. */
-export function renderKey(look: Renders, seconds: number, boxDigest = '') {
-  return sha256(JSON.stringify({ v: 1, fields: renderFields(look), seconds, boxDigest }));
-}
-
-/** The box's inputs as one digest (its script, renderer, core, LED map and Node), re-read on change. */
-function boxDigester(config: Partial<RenderBox['config']> | undefined) {
-  let memo: { sig: string | null, digest: string, core: string[] } = { sig: null, digest: '', core: [] };
-  const statSig = (f: string) => fs.stat(f).then((st) => `${st.size}:${st.mtimeMs}`, () => '-');
-  const signature = async (files: string[]) => (await Promise.all(files.map(async (f) => `${f}=${await statSig(f)}`)))
-    .join('|');
-  return async () => {
-    if (!config?.script || !config.files || !config.coreFile) return '';
-    const own = [config.script, ...Object.values(config.files)];
-    const sig = await signature([...own, config.coreFile, ...memo.core]);
-    if (sig === memo.sig) return memo.digest;
-    const parts: (string | Uint8Array)[] = [`${process.version}\0`];
-    for (const f of own) parts.push(`${path.basename(f)}\0`, await fs.readFile(f), '\0');
-    const core = bundle(config.coreFile);
-    memo = { sig: null, digest: sha256(...parts, core.text), core: core.files };
-    memo.sig = await signature([...own, config.coreFile, ...memo.core]);
-    return memo.digest;
-  };
-}
-
-export function framesPath(dir: string, lookId: string) {
-  if (!LOOK_ID.test(String(lookId))) throw new Error(`bad look id ${String(lookId).slice(0, 80)}`);
-  return path.join(dir, `${lookId}.fseq`);
-}
 
 /** The rig file's LED count, or null when it cannot be read. */
 function readRigCount(rigFile: string) {
   try { return (JSON.parse(readFileSync(rigFile, 'utf8')) as Rig).count; } catch { return null; }
-}
-
-export async function removeFrames(dir: string | undefined, lookId: string) {
-  if (dir && LOOK_ID.test(String(lookId))) await fs.rm(framesPath(dir, lookId), { force: true }).catch(() => {});
 }
 
 /**
@@ -317,26 +221,4 @@ export function createBakeQueue({ store, box, framesDir, rigFile, maxQueue = 16,
     stop() { pending.length = 0; box.stop?.(); },
     get size() { return pending.length + (running ? 1 : 0); },
   };
-}
-
-/**
- * Why a look cannot be marked reviewed yet ('' when it can): it needs a passing bake of its code. Failing
- * only the flash check, it passes when a curator gives a reason (`override`).
- */
-export function reviewBlocker(look: StoredLook, { override = '', seconds = bakeSeconds(look) } = {}) {
-  const b = look?.bake;
-  const flashing = b?.status === 'done' && b.ok === false && b.analysis?.flicker?.ok === false;
-  if (flashing && !override) {
-    return `${flickerReason(b.analysis)} A look that fails the flash check needs a curator's reason to be marked `
-      + 'reviewed.';
-  }
-  if (!b || !['done', 'failed'].includes(b.status)) {
-    return 'Bake this look in the render box first: only looks with a passing bake can be marked reviewed.';
-  }
-  if (b.layersHash !== layersHash(renderFields(look))) {
-    return 'The code changed since the last bake. Bake it again first.';
-  }
-  if (b.seconds !== seconds) return 'The length changed since the last bake. Bake it again first.';
-  if (!b.ok && !flashing) return `The last bake failed: ${b.reason || 'no reason given'}`;
-  return '';
 }

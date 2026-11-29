@@ -7,7 +7,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { DEFAULT_BAKE_SECONDS, framesBytesFor } from './bake.ts';
+import { framesBytesFor } from './frame-files.ts';
+import { DEFAULT_BAKE_SECONDS } from './render-key.ts';
 import { busEnv, scopeLimits } from './box-limits.ts';
 import { BakeError, cleanBoxStats, readUntrusted } from './box-output.ts';
 import { CONTROL } from './frames.ts';
@@ -16,7 +17,7 @@ import { type Config, configOf } from './config.ts';
 import { rigFileOf, rigOf } from './rig-choice.ts';
 import { bundle } from './core-script.ts';
 import { FPS } from '../render-box/renderer.ts';
-import type { Logger } from './http.ts';
+import type { Logger } from './log.ts';
 
 const STUDIO = fileURLToPath(new URL('../', import.meta.url));
 const SECOND = 1000;

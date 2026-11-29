@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import { describe, test } from 'vitest';
 
 import * as core from '../core/pattern-core.ts';
-import { upgradeLook } from '../shared/chain-order.ts';
+import { upgradeLook } from '../src/chain-order.ts';
 import { folly } from './fixtures/rigs.js';
 
 const frozen = JSON.parse(readFileSync(new URL('./fixtures/rigs/folly-frames.json', import.meta.url), 'utf8'));

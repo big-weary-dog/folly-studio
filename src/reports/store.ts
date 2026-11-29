@@ -6,7 +6,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 
 import { REPORT_ID, type ReportBody, type ReportSummary } from '../../shared/schemas/report.ts';
-import type { Logger } from '../http.ts';
+import type { Logger } from '../log.ts';
 
 const DAY_MS = 86_400_000;
 const FOLDER = /^(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d)-([a-z0-9]{6,24})$/;

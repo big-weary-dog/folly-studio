@@ -7,7 +7,7 @@ import { writeFseq } from '../core/fseq.ts';
 import {
   compileLayer, FlashWatch, ledLight, pixelsForGroups, prepareLayer, prepareLook, prepareScene, renderFrame,
 } from '../core/pattern-core.ts';
-import { checkFrames, flashSettings } from '../src/box-output.ts';
+import { checkFrames, flashSettings } from '../src/frames-check.ts';
 import { configOf } from '../src/config.ts';
 import { analyzeFrames, FseqError, flickerReason, flickerWarning, MAX_CHANNELS, parseFseq } from '../src/frames.ts';
 import { folly } from './fixtures/rigs.js';

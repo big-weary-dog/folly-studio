@@ -7,7 +7,8 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 
 import type { ServerStats, StatsDay } from '../shared/schemas/api.ts';
 import { sha256 } from './hash.ts';
-import { forAdmins, type Log } from './http.ts';
+import { forAdmins } from './http.ts';
+import type { Log } from './log.ts';
 import type { Store } from './store.ts';
 
 const DAYS = 7, SLOW_MS = 1000, SLOWEST = 10, MAX_VISITORS = 100_000, DAY_MS = 86_400_000;

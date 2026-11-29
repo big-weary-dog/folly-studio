@@ -9,7 +9,8 @@ import { fileURLToPath } from 'node:url';
 
 import { afterAll, beforeAll, beforeEach, describe, test } from 'vitest';
 
-import { BakeError, checkFrames } from '../src/box-output.ts';
+import { BakeError } from '../src/box-output.ts';
+import { checkFrames } from '../src/frames-check.ts';
 import { scopeLimits } from '../src/box-limits.ts';
 import { createRenderBox } from '../src/render-box.ts';
 import { parseFseq } from '../src/frames.ts';

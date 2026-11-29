@@ -8,9 +8,9 @@ import { fileURLToPath } from 'node:url';
 
 import { test } from 'vitest';
 
-import { layersHash, renderFields } from '../src/bake.ts';
+import { layersHash, renderFields } from '../src/render-key.ts';
 import { libraryRefs } from '../src/library-refs.ts';
-import { createLoaders } from '../src/static.ts';
+import { createLoaders } from '../src/library-loaders.ts';
 import { createStore } from '../src/store.ts';
 import { signup } from './fixtures/app.js';
 import { libraryCode as file } from './fixtures/patterns.js';

@@ -1,7 +1,7 @@
 // The looks routes of the HTTP API (SPEC "HTTP API"): list, create, read, edit (with versions and review), delete, bake
 // and the gallery preview (spec/frames "Gallery previews"). Who may see a look: its owner, or anyone signed in when it
 // is shared. Bodies are checked by the shared schemas (shared/schemas/api.ts, look.ts); chains from before the one rule
-// are converted (shared/chain-order.ts).
+// are converted (chain-order.ts).
 import { promises as fs } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 
@@ -9,7 +9,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 
 import { DEFAULT_DURATION, upgradeGlobals } from '../core/pattern-core.ts';
-import { CHAIN, convertLayers, upgradeLook } from '../shared/chain-order.ts';
+import { CHAIN, convertLayers, upgradeLook } from './chain-order.ts';
 import { keepStandardTitles } from '../shared/standard-modules.ts';
 import { type Listed, LookCreate, LookPatch, LooksQuery } from '../shared/schemas/api.ts';
 import {
@@ -19,12 +19,17 @@ import type { LibraryEntry } from '../shared/schemas/rig.ts';
 import { stamp } from './clock.ts';
 import { type Action, approved } from '../shared/policy.ts';
 import type { Auth } from './auth.ts';
-import { type createBakeQueue, layersHash, renderFields, reviewBlocker } from './bake.ts';
+import type { createBakeQueue } from './bake.ts';
+import { reviewBlocker } from './look-review.ts';
+import { layersHash, renderFields } from './render-key.ts';
 import { BakeError } from './box-output.ts';
 import type { CodeGate } from './library-gate.ts';
 import { withCode } from './library-refs.ts';
-import { etagMatches, forAnyone, HttpError, type Logger, parse } from './http.ts';
-import { currentN, nameFields, reviewFor, revisedFields, versionRoutes, versionsOf } from './look-versions.ts';
+import { forAnyone, HttpError, parse } from './http.ts';
+import { etagMatches } from './json-send.ts';
+import type { Logger } from './log.ts';
+import { reviewFor } from './look-review.ts';
+import { currentN, nameFields, revisedFields, versionRoutes, versionsOf } from './look-versions.ts';
 import { roomForLook, roomToGrow } from './look-cap.ts';
 import type { createPreviews } from './previews/index.ts';
 import { CACHE_PRIVATE_IMMUTABLE } from './static.ts';

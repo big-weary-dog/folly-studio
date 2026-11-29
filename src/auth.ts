@@ -1,63 +1,19 @@
-// Accounts and sessions. Passwords: scrypt at OWASP's minimum cost (N = 2^17, r = 8, p = 1), a 16-byte salt each,
-// compared with timingSafeEqual. Each hash carries its parameters, so one made at an older cost still verifies, and
-// is made again at the current cost on its next successful login. Sessions: 32 random bytes in the `studio_session`
-// cookie for 30 days; the store only sees sha256(token), the session's id. At most HASH_SLOTS hashes run at once
-// (each takes 128 MiB) and HASH_QUEUE wait: past that, signup and login answer 429 rather than exhaust memory.
-import { randomBytes, scrypt as scryptCb, type ScryptOptions, timingSafeEqual } from 'node:crypto';
-import { promisify } from 'node:util';
-
-import type { FastifyRequest } from 'fastify';
+// Accounts and sessions (passwords.ts hashes the passwords). Sessions: 32 random bytes in the `studio_session` cookie
+// for 30 days; the store only sees sha256(token), the session's id. At most HASH_SLOTS hashes run at once (each takes
+// 128 MiB) and HASH_QUEUE wait: past that, signup and login answer 429 rather than exhaust memory.
+import { randomBytes } from 'node:crypto';
 
 import { type Action, can, ROLES, type Role } from '../shared/policy.ts';
 import type { User } from '../shared/schemas/api.ts';
 import { sha256 } from './hash.ts';
 import { HttpError } from './http.ts';
+import { type Cost, hashPassword, SCRYPT, verifyPassword, weaker } from './passwords.ts';
 import type { Store, StoredUser as Stored } from './store.ts';
 
-const scrypt = promisify(scryptCb) as (password: string, salt: Buffer, keylen: number, o: ScryptOptions) =>
-  Promise<Buffer>;
-export const COOKIE_NAME = 'studio_session';
 const DAY = 24 * 60 * 60 * 1000;
 export const SESSION_TTL_MS = 30 * DAY;
 const MAX_SESSIONS_PER_USER = 20;
 const HASH_SLOTS = 3, HASH_QUEUE = 30;
-export type Cost = { N: number, r: number, p: number };
-export const SCRYPT: Cost = Object.freeze({ N: 2 ** 17, r: 8, p: 1 });
-const KEYLEN = 64;
-// scrypt takes 128 × N × r bytes (128 MiB at N = 2^17); Node refuses past maxmem, 32 MiB unless told.
-const options = ({ N, r, p }: Cost): ScryptOptions => ({ N, r, p, maxmem: 128 * N * r + 32 * 1024 * 1024 });
-
-
-/** `scrypt$N$r$p$salt$key` (base64url). */
-export async function hashPassword(password: string, cost: Cost = SCRYPT): Promise<string> {
-  const salt = randomBytes(16);
-  const key = await scrypt(password.normalize('NFC'), salt, KEYLEN, options(cost));
-  return ['scrypt', cost.N, cost.r, cost.p, salt.toString('base64url'), key.toString('base64url')].join('$');
-}
-
-/** The cost a stored hash was made with, if it is one of ours (and not absurd: a store is data too). */
-export function costOf(stored: unknown): Cost | null {
-  const [kind, N, r, p] = String(stored).split('$').map((x, i) => (i ? Number(x) : x));
-  const ok = kind === 'scrypt' && Number.isInteger(N) && Number.isInteger(r) && Number.isInteger(p)
-    && (N as number) > 1 && (N as number) <= 2 ** 20 && (r as number) <= 32 && (p as number) <= 16;
-  return ok ? { N: N as number, r: r as number, p: p as number } : null;
-}
-
-export async function verifyPassword(password: unknown, stored: unknown): Promise<boolean> {
-  const cost = costOf(stored);
-  if (typeof password !== 'string' || !cost) return false;
-  const [, , , , salt = '', keyB64 = ''] = String(stored).split('$');
-  const expected = Buffer.from(keyB64, 'base64url');
-  const key = await scrypt(password.normalize('NFC'), Buffer.from(salt, 'base64url'), expected.length, options(cost))
-    .catch(() => null);
-  return !!key && expected.length > 0 && timingSafeEqual(key, expected);
-}
-
-/** Was this hash made at less than `cost`? Then a login makes it again. */
-export const weaker = (stored: string, cost: Cost) => {
-  const was = costOf(stored);
-  return !!was && (was.N < cost.N || was.r < cost.r || was.p < cost.p);
-};
 
 const names = (list: string | string[]) => new Set((typeof list === 'string' ? list.split(',') : list)
   .map((s) => String(s).trim().toLowerCase()).filter(Boolean));
@@ -214,15 +170,3 @@ export function createAuth({ store, curators = [], admins = [], cost = SCRYPT, s
       can(user && publicUser(user), action, look) };
 }
 export type Auth = ReturnType<typeof createAuth>;
-
-const NEEDS = { admin: 'admin', curator: 'curate' } as const;
-/**
- * The session (an onRequest hook): `req.user` from the cookie. A route needs a session unless it is `public` (401
- * without one), and its `role` when it names one (403).
- */
-export const sessionHook = (auth: Auth) => async (req: FastifyRequest) => {
-  req.user = auth.authenticate(req.cookies[COOKIE_NAME])?.user ?? null;
-  const { public: open, role } = req.routeOptions.config;
-  if (!open && !req.user) throw new HttpError(401, 'Log in first.');
-  if (role && !auth.can(req.user, NEEDS[role])) throw new HttpError(403, `Only ${role}s can do that.`);
-};

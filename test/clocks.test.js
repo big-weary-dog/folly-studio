@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'vitest';
 
 import { layerEnvelope, prepareLook, prepareScene, renderFrame } from '../core/pattern-core.ts';
-import { renderFields } from '../src/bake.ts';
+import { renderFields } from '../src/render-key.ts';
 import { mini } from './fixtures/rigs.js';
 import { prepared } from './fixtures/layers.js';
 
