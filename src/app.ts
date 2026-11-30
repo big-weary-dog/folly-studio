@@ -8,7 +8,6 @@ import fastifyRateLimit from '@fastify/rate-limit';
 import Fastify from 'fastify';
 
 import { apiRoutes } from './api.ts';
-import { upgradeStored } from './api-looks.ts';
 import { createAuth } from './auth.ts';
 import type { Cost } from './passwords.ts';
 import { createBakeQueue } from './bake.ts';
@@ -33,7 +32,7 @@ import { buildSha } from './reports/build.ts';
 import { createReports } from './reports/store.ts';
 import { createLoaders } from './library-loaders.ts';
 import { CSP_APP, DEFAULT_DIST_DIR, DEFAULT_PUBLIC_DIR, serveApp } from './static.ts';
-import { createStore, type StoredLook } from './store.ts';
+import { createStore } from './store.ts';
 import type { FlashSettings } from '../shared/schemas/api.ts';
 import type { RigName } from '../shared/schemas/rig.ts';
 
@@ -74,9 +73,7 @@ export async function createServer(opts: Options = {}) {
   const loaders = createLoaders(publicDir, { log, rigFile });
   // A look's code is its modules' library files, never what is stored (spec/looks "Modules").
   const views = { looks: libraryRefs(loaders.loadLibrary) };
-  const filled = (look: StoredLook) => views.looks.read(structuredClone(look));
-  const store = await createStore(dataDir, { log, views,
-    upgrade: { looks: (l) => upgradeStored(l, { ...views.looks, filled }) } });
+  const store = await createStore(dataDir, { log, views });
   const auth = createAuth({ store, curators, admins, cost: scrypt });
   auth.pruneSessions();
   const { loadRig } = loaders;

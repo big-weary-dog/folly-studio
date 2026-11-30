@@ -18,7 +18,7 @@ async function account(context, origin, username, share = 0) {
   const call = api(context, origin);
   await signupIn(context.request, origin, username);
   for (const [name, made] of share ? Object.entries(LOOKS) : []) {
-    const { look } = await call('POST', '/api/looks', { title: `${name} ${share}`, duration: 2,
+    const { look } = await call('POST', '/api/looks', { chain: 2, title: `${name} ${share}`, duration: 2,
       layers: [made(share)] });
     await call('PUT', `/api/looks/${look.id}`, { shared: true });
   }

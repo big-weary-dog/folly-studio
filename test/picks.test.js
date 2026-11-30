@@ -1,6 +1,6 @@
 // Colour picks (SPEC "Palettes"): what pal(role, t) always did is unchanged; a colour param takes a pick at every
-// rung of the ladder, step by default; rotate turns without a cut; looks round-trip, a layer's old role remap
-// dropped; played and sought land on the same frame.
+// rung of the ladder, step by default; rotate turns without a cut; looks round-trip, a layer's role remap dropped;
+// played and sought land on the same frame.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -11,7 +11,6 @@ import {
   compileModule, DEFAULT_PALETTE, prepareLook, prepareScene, renderFrame, resolveParams,
 } from '../core/pattern-core.ts';
 import { LookCreate } from '../shared/schemas/api.ts';
-import { dropRemaps } from '../shared/schemas/look.ts';
 import { fade } from './fixtures/oklab.js';
 import { oneSource, prepared } from './fixtures/layers.js';
 
@@ -40,8 +39,9 @@ const swatches = (s, n) => Array.from({ length: n }, (_, i) => s.swatch('c', i))
 describe('pal(role, t) as before', () => {
   // Frozen from the runtime before picks: float frames at t = 0, 1.3 and 7.9 s, default params, under chapel and a
   // palette with empty roles (sha256, 16 hex), of the library as it was (fixtures/library-v1.json): code that names
-  // roles, as saved looks and AI code do. Pinwheel, galaxy and rose-bloom re-made when a r moved to the LEDs' mean;
-  // all when colour fades moved to OKLab, and when palette ramps were tabled in light.
+  // roles, as saved looks and AI code do, and reads G.energy (a macro, at 0.5). Pinwheel, galaxy and rose-bloom
+  // re-made when a r moved to the LEDs' mean; all when colour fades moved to OKLab, and when palette ramps were tabled
+  // in light.
   const FROZEN = {
     'colour-wash': ['cfe7975bb720ae60', '7a374f65ab621165'], garlands: ['0e18ac84640c2cfd', '85b50cb77d3a7646'],
     pinwheel: ['1ccb426d205b1da1', '25f9ceca93012198'], wave: ['b16f118a46d7d260', 'd297b70585966957'],
@@ -55,7 +55,7 @@ describe('pal(role, t) as before', () => {
       [null, SPARSE].forEach((palette, i) => {
         const layer = oneSource({ id: 'a', code: LIB[name].code });
         const L = prepared(scene, layer);
-        const look = prepareLook({ globals: { palette }, layers: [layer] });
+        const look = prepareLook({ globals: { palette, macros: { energy: { value: 0.5 } } }, layers: [layer] });
         const h = createHash('sha256'), rgb = new Float32Array(scene.count * 3);
         for (const t of [0, 1.3, 7.9]) h.update(renderFrame(scene, [L], t, rgb, look).rgb);
         assert.equal(h.digest('hex').slice(0, 16), sums[i], palette ? 'sparse' : 'chapel');
@@ -176,8 +176,8 @@ describe('roles in code from before one colour param', () => {
 });
 
 describe('looks', () => {
-  const base = { title: 'Picks', layers: [{ modules: [{ ref: 'clouds', params: { c: '#ff0000' } }] }] };
-  test('picks round-trip; an old look keeps its shape; a layer\'s role remap is dropped', () => {
+  const base = { title: 'Picks', chain: 2, layers: [{ modules: [{ ref: 'clouds', params: { c: '#ff0000' } }] }] };
+  test('picks round-trip; a layer\'s role remap is dropped', () => {
     const old = LookCreate.parse(base);
     assert.equal('palette' in old.layers[0], false);
     assert.deepEqual(old.layers[0].modules[0].params, { c: '#ff0000' });
@@ -189,9 +189,6 @@ describe('looks', () => {
     assert.deepEqual(twice, once);
     assert.equal('palette' in once.layers[0], false, 'the remap is dropped');
     assert.deepEqual(once.layers[0].modules[0].params, params);
-    const stored = [{ id: 'a', palette: { body: 'high' } }, { id: 'b' }], plain = [{ id: 'b' }];
-    assert.deepEqual(dropRemaps(stored), [{ id: 'a' }, { id: 'b' }]);
-    assert.equal(dropRemaps(plain), plain, 'nothing to drop: the same layers');
   });
 
   test('played and sought land on the same frame', () => {

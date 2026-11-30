@@ -100,7 +100,7 @@ describe('routes that need a role', () => {
   test('DELETE /api/looks/:id: an admin deletes a shared look, never an unshared one; a curator or member cannot '
     + 'delete others\'; the owner deletes their own', async () => {
     const look = async (shared) => {
-      const r = await member.post('/api/looks', { title: 'Embers', layers: [] });
+      const r = await member.post('/api/looks', { chain: 2, title: 'Embers', layers: [] });
       assert.equal(r.status, 201, r.text);
       if (shared) assert.equal((await member.put(`/api/looks/${r.json.look.id}`, { shared: true })).status, 200);
       return r.json.look.id;

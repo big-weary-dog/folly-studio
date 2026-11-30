@@ -16,7 +16,7 @@ import {
 } from './fixtures/server.js';
 
 useFixture();
-const look = (title) => ({ title, layers: [layer()] });
+const look = (title) => ({ title, chain: 2, layers: [layer()] });
 
 describe('server', () => {
   let app;
@@ -208,7 +208,7 @@ describe('server', () => {
         assert.equal((await anon.get(p)).status, 401, p);
       }
       assert.equal((await anon.get('/api/looks/abc')).status, 404, 'a visitor reads approved looks only');
-      assert.equal((await anon.post('/api/looks', { title: 't', layers: [] })).status, 401);
+      assert.equal((await anon.post('/api/looks', { chain: 2, title: 't', layers: [] })).status, 401);
     });
   });
 

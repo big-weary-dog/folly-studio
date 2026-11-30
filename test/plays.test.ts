@@ -58,10 +58,10 @@ describe('PLAYS through the API', () => {
 
   test('each field changed by a save is kept, as it was, in the version the save leaves', async () => {
     const alice = await signup(app, 'plays-alice');
-    const { look } = (await alice.post('/api/looks', { title: 'Plays', ...base })).json;
+    const { look } = (await alice.post('/api/looks', { chain: 2, title: 'Plays', ...base })).json;
     for (const k of PLAYS) {
       const was = (await alice.get(`/api/looks/${look.id}`)).json.look;
-      const r = await alice.put(`/api/looks/${look.id}?versions=1`, { [k]: OTHER[k] });
+      const r = await alice.put(`/api/looks/${look.id}?versions=1`, { chain: 2, [k]: OTHER[k] });
       assert.equal(r.status, 200, r.text);
       assert.deepEqual(playsOf(r.json.look.versions.at(-1)), playsOf(was), k);
     }

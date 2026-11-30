@@ -30,9 +30,11 @@ describe('versions', () => {
 
   test('listed newest first, the look as saved on top; one read with its content', async () => {
     const palette = { low: ['#000000'], body: ['#ff0000'], accent: ['#00ff00'], high: ['#ffffff'] };
-    const { look } = (await alice.post('/api/looks', { title: 'V', layers: [layer()], globals: { palette } })).json;
+    const { look } = (await alice.post('/api/looks', { chain: 2, title: 'V', layers: [layer()],
+      globals: { palette } })).json;
     assert.equal(look.version, 1);
-    const put = await alice.put(`/api/looks/${look.id}`, { layers: [layer({ level: 0.5 }), layer({ id: 'l2' })] });
+    const put = await alice.put(`/api/looks/${look.id}`, { chain: 2, layers: [layer({ level: 0.5 }),
+      layer({ id: 'l2' })] });
     assert.equal(put.json.look?.version, 2, put.text);
     assert.equal((await alice.put(`/api/looks/${look.id}`, { title: 'Words' })).json.look.version, 2);
 
@@ -58,12 +60,14 @@ describe('versions', () => {
     assert.equal(full.versions.length, 1, 'identical-layer and title-only saves add no version');
     await alice.put(`/api/looks/${look.id}`, { shared: true });
     assert.equal('versions' in (await carol.get(legacy)).json.look, false);
-    assert.equal((await alice.put(`/api/looks/${look.id}`, { layers: [layer({ blend: 'nope' })] })).status, 400);
+    assert.equal((await alice.put(`/api/looks/${look.id}`, { chain: 2, layers: [layer({ blend: 'nope' })] })).status,
+      400);
     assert.equal((await alice.get(`/api/looks/${look.id}`)).json.look.layers[0].level, 0.5);
   });
 
   test("the owner's alone: others, curators too, get 404 even on a shared look", async () => {
-    const { look } = (await alice.post('/api/looks', { title: 'Mine', layers: [layer()], shared: true })).json;
+    const { look } = (await alice.post('/api/looks', { chain: 2, title: 'Mine', layers: [layer()],
+      shared: true })).json;
     for (const who of [bob, carol]) {
       assert.equal((await who.get(`/api/looks/${look.id}/versions`)).status, 404);
       assert.equal((await who.get(`/api/looks/${look.id}/versions/1`)).status, 404);
@@ -72,15 +76,16 @@ describe('versions', () => {
   });
 
   test('a restore names its version, and keeps the review when it plays as the reviewed one', async () => {
-    const { look } = (await alice.post('/api/looks', { title: 'R', layers: [layer()], shared: true })).json;
+    const { look } = (await alice.post('/api/looks', { chain: 2, title: 'R', layers: [layer()], shared: true })).json;
     assert.equal((await alice.post(`/api/looks/${look.id}/bake`)).status, 202);
     await app.bakes.idle();
     assert.equal((await carol.put(`/api/looks/${look.id}`, { reviewed: true })).status, 200);
-    const edited = (await alice.put(`/api/looks/${look.id}`, { layers: [layer({ level: 0.3 })] })).json.look;
+    const edited = (await alice.put(`/api/looks/${look.id}`, { chain: 2, layers: [layer({ level: 0.3 })] })).json.look;
     assert.equal(edited.reviewed, false);
-    assert.equal((await alice.put(`/api/looks/${look.id}`, { layers: [layer()], restoredFrom: 7 })).status, 400);
+    assert.equal((await alice.put(`/api/looks/${look.id}`, { chain: 2, layers: [layer()], restoredFrom: 7 })).status,
+      400);
 
-    const back = await alice.put(`/api/looks/${look.id}`, { layers: [layer()], restoredFrom: 1 });
+    const back = await alice.put(`/api/looks/${look.id}`, { chain: 2, layers: [layer()], restoredFrom: 1 });
     assert.equal(back.status, 200, back.text);
     const { reviewed, reviewedBy, version } = back.json.look;
     assert.deepEqual([reviewed, reviewedBy, version], [true, 'v-carol', 3]);
@@ -88,23 +93,26 @@ describe('versions', () => {
     assert.deepEqual([top.how, top.from, top.reviewed], ['restore', 1, true]);
 
     // Other content is reviewed afresh, restore or not.
-    const other = await alice.put(`/api/looks/${look.id}`, { layers: [layer({ level: 0.6 })], restoredFrom: 2 });
+    const other = await alice.put(`/api/looks/${look.id}`, { chain: 2, layers: [layer({ level: 0.6 })],
+      restoredFrom: 2 });
     assert.equal(other.json.look.reviewed, false);
   });
 
   test('the last 20 unnamed versions are kept, numbers never reused', async () => {
-    const { look } = (await alice.post('/api/looks', { title: 'Many', layers: [layer({ level: 0 })] })).json;
-    for (let i = 1; i <= 23; i++) await alice.put(`/api/looks/${look.id}`, { layers: [layer({ level: i / 100 })] });
+    const { look } = (await alice.post('/api/looks', { chain: 2, title: 'Many', layers: [layer({ level: 0 })] })).json;
+    for (let i = 1; i <= 23; i++) await alice.put(`/api/looks/${look.id}`, { chain: 2,
+      layers: [layer({ level: i / 100 })] });
     const { versions } = (await alice.get(`/api/looks/${look.id}/versions`)).json;
     assert.equal(versions.length, 21);
     assert.deepEqual([versions[0].n, versions.at(-1).n], [24, 4]);
   });
 
   test('a named version is kept past the 20, renamed or unnamed by its owner alone', async () => {
-    const { look } = (await alice.post('/api/looks', { title: 'Named', layers: [layer({ level: 0 })], shared: true }))
+    const { look } = (await alice.post('/api/looks', { chain: 2, title: 'Named', layers: [layer({ level: 0 })],
+      shared: true }))
       .json;
     const url = `/api/looks/${look.id}`;
-    const saved = await alice.put(url, { layers: [layer({ level: 0.5 })], versionName: ' Before the drop ' });
+    const saved = await alice.put(url, { chain: 2, layers: [layer({ level: 0.5 })], versionName: ' Before the drop ' });
     assert.equal(saved.status, 200, saved.text);
     let top = (await alice.get(`${url}/versions`)).json.versions[0];
     assert.deepEqual([top.n, top.name, top.current], [2, 'Before the drop', true]);
@@ -113,13 +121,13 @@ describe('versions', () => {
 
     const named = await alice.put(`${url}/versions/1`, { name: 'First' });
     assert.deepEqual([named.status, named.json.version?.name], [200, 'First'], named.text);
-    for (let i = 1; i <= 22; i++) await alice.put(url, { layers: [layer({ level: i / 100 })] });
+    for (let i = 1; i <= 22; i++) await alice.put(url, { chain: 2, layers: [layer({ level: i / 100 })] });
     let { versions } = (await alice.get(`${url}/versions`)).json;
     assert.deepEqual(versions.filter((v: { name?: string }) => v.name).map((v: { n: number }) => v.n), [2, 1]);
     assert.equal(versions.length, 23);
 
     assert.equal((await alice.put(`${url}/versions/1`, { name: null })).status, 200);
-    await alice.put(url, { layers: [layer({ level: 0.9 })] });
+    await alice.put(url, { chain: 2, layers: [layer({ level: 0.9 })] });
     ({ versions } = (await alice.get(`${url}/versions`)).json);
     assert.ok(!versions.some((v: { n: number }) => v.n === 1), 'unnamed, it is pruned at the next save');
     assert.equal((await alice.put(`${url}/versions/99`, { name: 'x' })).status, 404);

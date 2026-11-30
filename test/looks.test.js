@@ -32,7 +32,7 @@ describe('looks', () => {
   });
 
   test('create validates and defaults', async () => {
-    const r = await alice.post('/api/looks', { title: ' Coral reef ',
+    const r = await alice.post('/api/looks', { chain: 2, title: ' Coral reef ',
       layers: [{ modules: [{ ref: 'embers', code: 'ignored' }] }] });
     assert.equal(r.status, 201);
     const look = r.json.look;
@@ -45,7 +45,8 @@ describe('looks', () => {
     assert.equal('versions' in look, false);
     assert.deepEqual(look.layers, [{ id: 'l1', title: '', modules: [{ id: 'm1', kind: 'source', title: 'Rising embers',
       ref: 'embers', code: EMBERS, params: {} }], blend: 'add', level: 1 }], 'no groups: the rig\'s root');
-    const tagged = await alice.post('/api/looks', { title: 'Portable', layers: [layer({ tags: ['rose', 'rose'] })] });
+    const tagged = await alice.post('/api/looks', { chain: 2, title: 'Portable', layers: [layer({ tags: ['rose',
+      'rose'] })] });
     assert.deepEqual(tagged.json.look.layers[0].tags, ['rose']);
 
     const bads = [
@@ -66,18 +67,18 @@ describe('looks', () => {
       { title: 'x', layers: [layer(), layer()] },
     ];
     for (const body of bads) {
-      const res = await alice.post('/api/looks', body);
+      const res = await alice.post('/api/looks', { chain: 2, ...body });
       assert.equal(res.status, 400, JSON.stringify(body).slice(0, 120));
       assert.ok(res.json.error);
     }
     const eight = Array.from({ length: 8 }, (_, i) => layer({ id: `l${i}`, blend: ['add', 'over', 'max',
       'multiply'][i % 4], level: i / 7 }));
-    assert.equal((await alice.post('/api/looks', { title: 'Eight', layers: eight })).status, 201);
+    assert.equal((await alice.post('/api/looks', { chain: 2, title: 'Eight', layers: eight })).status, 201);
   });
 
   test('ownership, sharing, gallery', async () => {
-    const a1 = (await alice.post('/api/looks', { title: 'First', layers: [layer()] })).json.look;
-    const a2 = (await alice.post('/api/looks', { title: 'Second', layers: [layer()] })).json.look;
+    const a1 = (await alice.post('/api/looks', { chain: 2, title: 'First', layers: [layer()] })).json.look;
+    const a2 = (await alice.post('/api/looks', { chain: 2, title: 'Second', layers: [layer()] })).json.look;
 
     // Private: invisible to others.
     assert.equal((await bob.get(`/api/looks/${a1.id}`)).status, 404);
@@ -118,7 +119,8 @@ describe('looks', () => {
   });
 
   test('reviewed is curator-only', async () => {
-    const look = (await alice.post('/api/looks', { title: 'Review me', layers: [layer()], shared: true })).json.look;
+    const look = (await alice.post('/api/looks', { chain: 2, title: 'Review me', layers: [layer()],
+      shared: true })).json.look;
     assert.equal(look.shared, true);
 
     assert.equal((await alice.put(`/api/looks/${look.id}`, { reviewed: true })).status, 403);
@@ -140,13 +142,13 @@ describe('looks', () => {
     assert.equal((await carol.put(`/api/looks/${look.id}`, { title: 'Curated', reviewed: true })).status, 404);
 
     // New code from the owner clears the review, and the bake of the old code.
-    const edited = await alice.put(`/api/looks/${look.id}`, { layers: [layer({ level: 0.3 })] });
+    const edited = await alice.put(`/api/looks/${look.id}`, { chain: 2, layers: [layer({ level: 0.3 })] });
     assert.equal(edited.json.look.reviewed, false);
     assert.equal(edited.json.look.bake, undefined);
     assert.equal((await carol.put(`/api/looks/${look.id}`, { reviewed: true })).status, 409);
     // So does a new tempo on a look that moves to the beat. The old tempo is kept in the version.
     const beat = { speed: { mod: 'lfo', unit: 'beats' } };
-    await alice.put(`/api/looks/${look.id}`, { layers: [layer({ params: beat })] });
+    await alice.put(`/api/looks/${look.id}`, { chain: 2, layers: [layer({ params: beat })] });
     assert.equal((await alice.post(`/api/looks/${look.id}/bake`)).status, 202);
     await app.bakes.idle();
     assert.equal((await carol.put(`/api/looks/${look.id}`, { reviewed: true })).status, 200);
@@ -156,17 +158,18 @@ describe('looks', () => {
       [false, undefined, 120]);
 
     // A curator cannot review a private look of someone else.
-    const priv = (await alice.post('/api/looks', { title: 'Private', layers: [layer()] })).json.look;
+    const priv = (await alice.post('/api/looks', { chain: 2, title: 'Private', layers: [layer()] })).json.look;
     assert.equal((await carol.put(`/api/looks/${priv.id}`, { reviewed: true })).status, 404);
     // But can review their own, once baked.
-    const own = (await carol.post('/api/looks', { title: 'Carol own', layers: [layer()] })).json.look;
+    const own = (await carol.post('/api/looks', { chain: 2, title: 'Carol own', layers: [layer()] })).json.look;
     assert.equal((await carol.post(`/api/looks/${own.id}/bake`)).status, 202);
     await app.bakes.idle();
     assert.equal((await carol.put(`/api/looks/${own.id}`, { reviewed: true })).json.look.reviewed, true);
   });
 
   test('moderation: a member sees approved looks; a curator hides one until they unhide it', async () => {
-    const look = (await alice.post('/api/looks', { title: 'Moderate me', layers: [layer()], shared: true })).json.look;
+    const look = (await alice.post('/api/looks', { chain: 2, title: 'Moderate me', layers: [layer()],
+      shared: true })).json.look;
     const inGallery = async (who) => (await who.get('/api/looks?scope=gallery')).json.looks
       .some((l) => l.id === look.id);
     assert.deepEqual([await inGallery(bob), await inGallery(carol)], [false, true]);
@@ -191,10 +194,10 @@ describe('looks', () => {
   });
 
   test('bake: queued render, frames download, flicker blocks review', async () => {
-    const strobe = (await alice.post('/api/looks', { title: 'Strobe!  "x"',
+    const strobe = (await alice.post('/api/looks', { chain: 2, title: 'Strobe!  "x"',
       layers: [layer({ params: { strobe: 1 } })], shared: true })).json.look;
     // What no other look has baked: the same render would take those frames instead of baking.
-    const calm = (await alice.post('/api/looks', { title: 'Calm', layers: [layer({ params: { calm: 1 } })] }))
+    const calm = (await alice.post('/api/looks', { chain: 2, title: 'Calm', layers: [layer({ params: { calm: 1 } })] }))
       .json.look;
     assert.equal((await alice.get(`/api/looks/${calm.id}/frames`)).status, 404, 'nothing baked yet');
 
@@ -238,7 +241,7 @@ describe('looks', () => {
 
     // Editing the code drops the bake and its frames.
     assert.equal((await alice.get(`/api/looks/${calm.id}`)).json.look.bake.ok, true);
-    await alice.put(`/api/looks/${calm.id}`, { layers: [layer({ level: 0.5 })] });
+    await alice.put(`/api/looks/${calm.id}`, { chain: 2, layers: [layer({ level: 0.5 })] });
     assert.equal((await alice.get(`/api/looks/${calm.id}/frames`)).status, 404);
     // Deleting the look deletes its frames.
     const file = path.join(fx.tmp, 'data-main', 'frames', `${strobe.id}.fseq`);
@@ -248,7 +251,7 @@ describe('looks', () => {
   });
 
   test('a curator approves a flashing bake only with a reason, which stays on the look', async () => {
-    const look = (await alice.post('/api/looks', { title: 'Finale', shared: true,
+    const look = (await alice.post('/api/looks', { chain: 2, title: 'Finale', shared: true,
       layers: [layer({ params: { strobe: 1, finale: 1 } })] })).json.look;
     assert.equal((await alice.post(`/api/looks/${look.id}/bake`)).status, 202);
     await app.bakes.idle();
@@ -272,11 +275,11 @@ describe('looks', () => {
 
     assert.equal((await put(carol, { reviewed: false })).json.look.flashOverride, undefined);
     await put(carol, { reviewed: true, flashOverride: 'The finale, announced and fenced off.' });
-    const edited = await put(alice, { layers: [layer({ level: 0.4 })] });
+    const edited = await put(alice, { chain: 2, layers: [layer({ level: 0.4 })] });
     assert.equal(edited.json.look.reviewed, false);
     assert.equal(edited.json.look.flashOverride, undefined, 'new code needs a fresh review');
     // A look without flashing is approved as before; a reason given anyway is not kept.
-    const calm = (await alice.post('/api/looks', { title: 'Calm finale', shared: true,
+    const calm = (await alice.post('/api/looks', { chain: 2, title: 'Calm finale', shared: true,
       layers: [layer({ params: { finale: 1 } })] })).json.look;
     await alice.post(`/api/looks/${calm.id}/bake`);
     await app.bakes.idle();
@@ -286,7 +289,8 @@ describe('looks', () => {
   });
 
   test('a failed flicker check from any box blocks review', async () => {
-    const look = (await alice.post('/api/looks', { title: 'Fleet strobe', layers: [layer()], shared: true })).json.look;
+    const look = (await alice.post('/api/looks', { chain: 2, title: 'Fleet strobe', layers: [layer()],
+      shared: true })).json.look;
     app.store.looks.update(look.id, {
       bake: { source: 'fleet-box', status: 'done', ok: false, analysis: { flicker: { ok: false, maxHz: 8,
         flaggedSeconds: [2, 3], regions: ['cathedral'] } } },
@@ -305,7 +309,7 @@ describe('without a render box', () => {
       reason }), render: assert.fail } });
     try {
       const alice = await signup(app, 'nobox');
-      const look = (await alice.post('/api/looks', { title: 'x', layers: [layer()] })).json.look;
+      const look = (await alice.post('/api/looks', { chain: 2, title: 'x', layers: [layer()] })).json.look;
       const r = await alice.post(`/api/looks/${look.id}/bake`);
       assert.equal(r.status, 503);
       assert.equal(r.json.error, reason);

@@ -10,7 +10,7 @@ async function account(context, origin, username, titles = []) {
   const call = api(context, origin);
   await signupIn(context.request, origin, username);
   for (const title of titles) {
-    const { look } = await call('POST', '/api/looks', { title, layers: [] });
+    const { look } = await call('POST', '/api/looks', { chain: 2, title, layers: [] });
     await call('PUT', `/api/looks/${look.id}`, { shared: true });
   }
 }
@@ -51,7 +51,8 @@ for (const width of [390, 1366]) {
     await expect(page.locator('.card', { hasText: 'Rose bloom' })).toHaveCount(0);
 
     await test.step('a look is shared from its My looks card, and stops', async () => {
-      await page.context().request.post(`${studio.origin}/api/looks`, { data: { title: 'Own sky', layers: [] } });
+      await page.context().request.post(`${studio.origin}/api/looks`,
+        { data: { title: 'Own sky', chain: 2, layers: [] } });
       await page.goto(`${studio.origin}/looks`);
       const own = page.locator('.card', { hasText: 'Own sky' });
       await expect(own.locator('.tag')).toHaveCount(0);

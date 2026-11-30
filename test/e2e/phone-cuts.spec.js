@@ -14,7 +14,8 @@ for (const width of [360, 390, 430]) {
     await expect(page.locator('.auth-lede')).toBeHidden();
     await expect(page.getByRole('textbox', { name: 'Username', exact: true })).toBeVisible();
     await signupIn(page.request, studio.origin, `cuts-${width}`);
-    const { look } = await api(page, studio.origin)('POST', '/api/looks', { title: 'Phone performance', layers: [{
+    const { look } = await api(page, studio.origin)('POST', '/api/looks', { chain: 2, title: 'Phone performance',
+      layers: [{
       id: 'rose', title: 'Rose', modules: [
         { id: 'bars', title: 'Bars', kind: 'source', ref: 'bars', code: code('bars') },
         { id: 'hue', title: 'Hue shift', kind: 'filter', ref: 'hue-shift', code: code('hue-shift') },

@@ -176,7 +176,7 @@ describe('the bake cache and re-baking evicted frames, through the API', () => {
     'content-type': 'application/json' }, body: body && JSON.stringify(body) });
 
   test('a look that renders what another baked takes its frames without baking', async () => {
-    const make = async (title) => (await (await call('POST', '/api/looks', { title, layers: [glowLayer()] }))
+    const make = async (title) => (await (await call('POST', '/api/looks', { chain: 2, title, layers: [glowLayer()] }))
       .json()).look;
     const first = await make('First');
     assert.equal((await call('POST', `/api/looks/${first.id}/bake`, {})).status, 202);
@@ -199,7 +199,7 @@ describe('the bake cache and re-baking evicted frames, through the API', () => {
   });
 
   test('evicted frames are baked again when asked for, keeping the bake (and its review)', async () => {
-    const evict = { title: 'Evict me', layers: [glowLayer({ k: 1 })] };
+    const evict = { title: 'Evict me', chain: 2, layers: [glowLayer({ k: 1 })] };
     const { look } = await (await call('POST', '/api/looks', evict)).json();
     await call('POST', `/api/looks/${look.id}/bake`, {});
     await app.bakes.idle();

@@ -137,7 +137,7 @@ describe('the JSON API on the wire', () => {
     const layer = (id) => ({ id, modules: [{ id: 'a', kind: 'source', ref: 'streaks' }] });   // a read fills its code
     const layers = [layer('l1'), layer('l2')];
     const look = await fetch(`${base}/api/looks`, { method: 'POST', headers: { cookie, 'content-type':
-      'application/json' }, body: JSON.stringify({ title: 'Long', layers }) })
+      'application/json' }, body: JSON.stringify({ title: 'Long', chain: 2, layers }) })
       .then((r) => r.json());
     const url = `/api/looks/${look.look.id}`;
     const br = await get(url, { cookie, 'accept-encoding': 'gzip, br' });

@@ -14,7 +14,7 @@ async function account(browser, origin, name, options) {
   await expect(page.locator('#user-menu-btn')).toBeAttached();
   await page.getByRole('button', { name: 'Not now' }).click({ timeout: 3000 }).catch(() => {});
   for (const [title, shared] of [['Mine', false], ['Ours', true]]) {
-    const r = await page.request.post(`${origin}/api/looks`, { data: { title, shared, layers: [] } });
+    const r = await page.request.post(`${origin}/api/looks`, { data: { title, shared, chain: 2, layers: [] } });
     expect(r.status()).toBe(201);
   }
   if (options.isMobile) await page.locator('#nav-toggle').click();

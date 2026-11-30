@@ -71,7 +71,7 @@ POST   /api/looks    { title, summary?, layers, duration?, bpm?, globals?, autom
 GET    /api/looks/:id                         → { look }             mine, or approved (a curator: shared)
 PUT    /api/looks/:id { title?, summary?, layers?, duration?, bpm?, globals?, automation?, shared?, reviewed?,
                      hidden?, flashOverride?, chain?, restoredFrom?, versionName? } → { look }  owner only
-                                              (reviewed, hidden: a curator, 403 for anyone else); layers without chain: 2 converted; applied to the look as
+                                              (reviewed, hidden: a curator, 403 for anyone else); layers need chain: 2 (400); applied to the look as
                                               stored once its refs are checked, so overlapping saves each keep a version
 GET    /api/looks/:id/versions                → { versions: [versionListed] }  the owner's: "Versions" in
                                               spec/looks, as are the two below

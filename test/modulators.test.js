@@ -60,7 +60,8 @@ describe('one level', () => {
     assert.equal(r.success, false);
     assert.match(r.error.issues[0].message, /macros\.b follows a, which is not a macro without a mod/);
     assert.equal(Globals.safeParse({ macros: { e: { value: 0, mod: { mod: 'envelope' } } } }).success, false);
-    const ok = Globals.parse({ macros: { storm: { value: 1, max: 4 }, w: { ...wobble, mod: { ...wobble.mod,
+    const ok = Globals.parse({ macros: { storm: { value: 1, max: 4 }, energy: { value: 0.5 }, w: { ...wobble,
+      mod: { ...wobble.mod,
       pace: 'storm', amount: 'energy' } } } });
     assert.equal(ok.macros.w.mod.pace, 'storm', 'a modulator keeps its mod');
   });

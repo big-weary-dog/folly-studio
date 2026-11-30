@@ -84,7 +84,7 @@ describe('the tutorial matches the app', () => {
     assert.deepEqual([...recipes.keys()], [id]);
     const look = practiceLook(recipes.get(id)!, library, rig);
     assert.ok(look, 'a module or palette it names is not in the library');
-    const saved = LookCreate.safeParse(look);
+    const saved = LookCreate.safeParse({ ...look, chain: 2 });   // as the Studio saves it
     assert.ok(saved.success, saved.error?.message);
     assert.equal(look.id, undefined, 'never one of the person\'s looks');
   });

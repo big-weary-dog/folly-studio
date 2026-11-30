@@ -15,7 +15,7 @@ for (const width of [390, 1366]) {
     await page.setViewportSize({ width, height: width < 600 ? 844 : 768 });
     const call = api(page, studio.origin);
     await signupIn(page.request, studio.origin, `baking-admin-${width}`);
-    const { look } = await call('POST', '/api/looks', { title: `Wash ${width}`,
+    const { look } = await call('POST', '/api/looks', { chain: 2, title: `Wash ${width}`,
       duration: 2, layers: [{ id: 'l1', title: 'Sea', groups: ['cathedral'],
         modules: [{ id: 'm1', kind: 'source', ref: 'colour-wash' }] }] });
 

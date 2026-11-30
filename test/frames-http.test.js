@@ -79,7 +79,7 @@ const account = async (name) => ({ cookie: (await signup(app, name, 'correct hor
 
 /** A baked look of alice's (frames from `seed`), encoded for the wire: the look, its hash, its URLs. */
 async function bakedLook(seed, extra = {}) {
-  const body = { title: 'Wire', layers: [seeded(seed)], ...extra };
+  const body = { title: 'Wire', chain: 2, layers: [seeded(seed)], ...extra };
   const look = (await send(alice, 'POST', '/api/looks', body)).json.look;
   assert.equal((await send(alice, 'POST', `/api/looks/${look.id}/bake`)).status, 202);
   await app.bakes.idle();
@@ -176,7 +176,8 @@ describe('streaming frames', () => {
     assert.equal(JSON.parse(wait.body).pending, true);
     await app.frames.idle();
     assert.equal((await get(alice, `/api/looks/${look.id}/frames/wire`)).status, 302);
-    const none = (await send(alice, 'POST', '/api/looks', { title: 'Unbaked', layers: [seeded(5)] })).json.look;
+    const none = (await send(alice, 'POST', '/api/looks', { chain: 2, title: 'Unbaked',
+      layers: [seeded(5)] })).json.look;
     assert.equal((await get(alice, `/api/looks/${none.id}/frames/wire`)).status, 404);
   });
 
@@ -188,7 +189,8 @@ describe('streaming frames', () => {
     assert.equal((await send(alice, 'DELETE', `/api/looks/${one.look.id}`)).status, 200);
     assert.ok(existsSync(path.join(folder, 'manifest.json')), 'still used by the other look');
     assert.equal((await get(alice, `${two.base}0`)).status, 200);
-    assert.equal((await send(alice, 'PUT', `/api/looks/${two.look.id}`, { layers: [seeded(7)] })).status, 200);
+    assert.equal((await send(alice, 'PUT', `/api/looks/${two.look.id}`, { chain: 2, layers: [seeded(7)] })).status,
+      200);
     assert.ok(!existsSync(folder), 'new code dropped the bake, and its chunks');
     assert.equal((await get(alice, `${two.base}0`)).status, 404);
   });

@@ -6,8 +6,7 @@ import { z } from 'zod';
 import PALETTES from '../../public/data/palettes.json' with { type: 'json' };
 import {
   BLENDS, CHAIN_KINDS, DIRECTIONS, macroNameOk, MAX_CLIPS, MAX_DURATION, MAX_LANES, MAX_MACROS, MAX_POINTS,
-  OLD_DIRECTIONS, OLD_GLOBALS, PALETTE_ROLES, type Picture, pictureProblem,
-  SOURCE_BLENDS, TRANSITIONS, upgradeGlobals,
+  PALETTE_ROLES, type Picture, pictureProblem, SOURCE_BLENDS, TRANSITIONS,
 } from '../../core/pattern-core.ts';
 import { attachedTo, flatModules } from '../tree.ts';
 
@@ -56,7 +55,7 @@ const Clip = z.object({
   start: seconds('start'), end: seconds('end'), fadeIn: seconds('fadeIn').default(0),
   fadeOut: seconds('fadeOut').default(0),
   transition: z.strictObject({ kind: oneOf('transition.kind', TRANSITIONS),
-    direction: oneOf('transition.direction', [...DIRECTIONS, ...OLD_DIRECTIONS]).optional(),
+    direction: oneOf('transition.direction', DIRECTIONS).optional(),
     softness: num(0.001, 1, 'transition.softness must be a number from 0.001 to 1.').optional(),
   }, { error: 'transition must be { kind, direction?, softness? }.' }).optional(),
 }, { error: 'must be an object.' }).refine((c) => c.end > c.start, 'end must be after start.');
@@ -190,25 +189,13 @@ const Layer = z.looseObject({
   }
 }).transform(({ id, title, modules, groups, tags, blend, level, clips, ...flags }) => {
   // Small UI flags the client may add (enabled, solo) are kept; anything bulky is dropped, and so are `code`, `params`
-  // and `ref` (what plays is the modules') and `palette`, a role remap from before every source had one colour pick
-  // (dropRemaps).
+  // and `ref` (what plays is the modules') and `palette`, a role remap from before every source had one colour pick.
   const extra = Object.fromEntries(Object.entries(flags).filter(([k, v]) => !DROPPED.has(k) && k.length <= 64
     && (typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v))
       || (typeof v === 'string' && v.length <= 200))).slice(0, 16));
   return { id, title, modules, ...(groups ? { groups } : {}),
     ...(tags.length ? { tags: [...new Set(tags)] } : {}), blend, level, ...(clips?.length ? { clips } : {}), ...extra };
 });
-
-/** Layers without `palette`, a role remap from before every source had one colour pick; the same array when none
- * had one (a stored look keeps its identity unless something changed). */
-export function dropRemaps<T>(layers: T[]): T[] {
-  const has = (l: unknown) => !!l && typeof l === 'object' && 'palette' in l;
-  return layers.some(has) ? layers.map((l) => {
-    if (!has(l)) return l;
-    const { palette: _, ...rest } = l as T & { palette: unknown };
-    return rest as T;
-  }) : layers;
-}
 
 /** A look's layers, bottom first (defaults: blend add, level 1, no groups (the rig's root), ids l1, l2, …). */
 export const Layers = z.array(Layer, { error: 'layers must be an array.' })
@@ -250,10 +237,10 @@ export const follows = (b: z.infer<typeof Binding>) => (b.mod === 'global' ? [b.
   ? [b.amount, b.pace].filter((n) => n !== undefined) : []);
 const MACRO_RULE = 'a name is a lowercase letter, then letters, digits or _, and not palette or bpm.';
 
-/** Globals from before read as now: energy a macro (OLD_GLOBALS), Live Play's `live` dropped. */
+/** Globals without Live Play's `live`. */
 const oldGlobals = (g: unknown): unknown => {
   if (!g || typeof g !== 'object' || Array.isArray(g)) return g;
-  const { live: _, ...now } = upgradeGlobals({ globals: g as Globals }).globals as Globals & { live?: unknown };
+  const { live: _, ...now } = g as Globals & { live?: unknown };
   return now;
 };
 /** A look's globals (all optional): a palette, macros. null clears them. */
@@ -288,18 +275,16 @@ const lane = ({ min, max }: Range) => {
 
 /**
  * A look's automation for these globals: { name: [[t, v], …] } for the look's macros, points sorted by time (0–600 s,
- * to the ms; one per time), values in the macro's range; lanes of the old globals but energy are dropped. null clears
- * it.
+ * to the ms; one per time), values in the macro's range. null clears it.
  */
 export function automationFor(globals: { macros?: Record<string, Range> } | null | undefined) {
   const ranges: Record<string, Range> = { ...globals?.macros };
   const lanes = Object.fromEntries(Object.entries(ranges).map(([name, r]) => [name, lane(r).optional()]));
-  return z.preprocess((a) => (a && typeof a === 'object' && !Array.isArray(a) ? Object.fromEntries(Object.entries(a)
-    .filter(([n]) => n === 'energy' || !OLD_GLOBALS.includes(n))) : a), z.strictObject(lanes,
+  return z.strictObject(lanes,
     { error: (iss) => (iss.code === 'unrecognized_keys' ? `automation.${String(iss.keys[0]).slice(0, 40)}: automate `
       + "one of the look's macros." : 'automation must be an object of lanes.') })
     .refine((a) => Object.keys(a).length <= MAX_LANES, `At most ${MAX_LANES} automation lanes.`)
-    .nullable());
+    .nullable();
 }
 
 export const Duration = seconds('duration', 1);

@@ -28,8 +28,8 @@ describe('people', () => {
 
   test('only admins see People; it lists each account with its role, looks and shared looks', async () => {
     const bea = await signup(app, 'bea');
-    await bea.post('/api/looks', { title: 'Mine', layers: [layer()] });
-    await bea.post('/api/looks', { title: 'Ours', layers: [layer()], shared: true });
+    await bea.post('/api/looks', { chain: 2, title: 'Mine', layers: [layer()] });
+    await bea.post('/api/looks', { chain: 2, title: 'Ours', layers: [layer()], shared: true });
     assert.equal((await bea.get('/api/admin/accounts')).status, 403);
     assert.equal((await cat.get('/api/admin/accounts')).status, 403, 'curators too');
     const list = await accounts();
@@ -83,7 +83,7 @@ describe('people', () => {
     const { routes } = lookRoutes({ store, auth, bakes: {}, dropFrames: async () => {},
       codeGate: { check: () => gate } });
     const user = await auth.signup({ username: 'hal', password: 'correct horse' });
-    const save = routes['POST /looks']({ user, body: { title: 'Late', layers: [layer()], shared: true } },
+    const save = routes['POST /looks']({ user, body: { title: 'Late', chain: 2, layers: [layer()], shared: true } },
       { code() {} });
     await removeAccount({ store, auth, dropFrames: async () => {} }, user.id);
     open();
@@ -93,7 +93,7 @@ describe('people', () => {
 
   test('deleting takes the account and its looks; an admin changes nothing of their own', async () => {
     const fay = await signup(app, 'fay');
-    const look = (await fay.post('/api/looks', { title: 'Gone', layers: [layer()], shared: true })).json.look;
+    const look = (await fay.post('/api/looks', { chain: 2, title: 'Gone', layers: [layer()], shared: true })).json.look;
     assert.equal((await ada.del(`/api/admin/accounts/${fay.user.id}`)).status, 200);
     assert.equal((await fay.get('/api/me')).json.user, null);
     assert.equal((await ada.get(`/api/looks/${look.id}`)).status, 404);

@@ -57,7 +57,7 @@ describe('the API look', () => {
   });
 
   test('globals: a palette by name filled in, colours lower-cased, macros defaulted and rounded', () => {
-    const out = globals({ palette: { name: 'mine', low: ['#FF0000'] }, hue: 0.1234567891,
+    const out = globals({ palette: { name: 'mine', low: ['#FF0000'] },
       macros: { storm: { value: 0.1234567891 }, wind: { min: -2, max: 2 } } });
     assert.deepEqual(out, { globals: { palette: { name: 'mine', low: ['#ff0000'], body: [], accent: [],
       high: [] }, macros: { storm: { value: 0.123457, min: 0, max: 1 }, wind: { value: -2, min: -2, max: 2 } } } });
@@ -66,6 +66,7 @@ describe('the API look', () => {
     assert.equal(globals({ palette: { low: ['red'] } }), "globals.palette.low must be up to 16 '#rrggbb' colours.");
     assert.equal(globals({ macros: { storm: { value: 2 } } }), 'Macro storm: value must be a number from min to max.');
     assert.deepEqual(globals(null), { globals: null }, 'null clears them');
+    assert.equal(globals({ energy: 0.5 }), 'globals.energy is not a global.', 'nor one from before macros');
   });
 
   test("an old look's Live Play offers load and are dropped", () => {
@@ -89,8 +90,7 @@ describe('the API look', () => {
       { automation: { energy: [[0, 0.2], [10, 1]], storm: [[0, 3]] } });
     assert.equal(lanes({ energy: [[1.0001, 0], [1, 1]] }, storm), 'automation.energy: two points at 1 s.');
     assert.equal(lanes({ storm: [[0, 0]] }), "automation.storm: automate one of the look's macros.");
-    assert.deepEqual(lanes({ speed: [[0, 1]], level: [[0, 0]], hue: [[0, 0]], saturation: [[0, 1]] }),
-      { automation: {} }, "an old look's lanes on the removed globals are ignored");
+    assert.equal(lanes({ speed: [[0, 1]] }), "automation.speed: automate one of the look's macros.");
     assert.equal(lanes(Object.fromEntries(Array.from({ length: 17 }, (_, i) => [`m${i}`, [[0, 0]]])),
       { macros: Object.fromEntries(Array.from({ length: 17 }, (_, i) => [`m${i}`, { min: 0, max: 1 }])) }),
     'At most 16 automation lanes.');

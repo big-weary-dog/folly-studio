@@ -85,7 +85,7 @@ describe('look writes', () => {
 
   test('are limited per account: past the limit 429 with Retry-After; reads and other accounts go on', async () => {
     const ann = await signup(app, 'limit-ann'), bo = await signup(app, 'limit-bo');
-    const made = await ann.post('/api/looks', { title: 'One', layers: [layer()] });
+    const made = await ann.post('/api/looks', { chain: 2, title: 'One', layers: [layer()] });
     assert.equal(made.status, 201);
     const id = made.json.look.id;
     assert.equal((await ann.put(`/api/looks/${id}`, { title: 'Two' })).status, 200);
@@ -95,6 +95,6 @@ describe('look writes', () => {
     assert.ok(Number(over.headers.get('retry-after')) > 0);
     assert.equal((await ann.get(`/api/looks/${id}`)).status, 200);
     assert.equal((await ann.get('/api/looks?scope=mine')).json.looks.length, 1);
-    assert.equal((await bo.post('/api/looks', { title: 'Mine', layers: [layer()] })).status, 201);
+    assert.equal((await bo.post('/api/looks', { chain: 2, title: 'Mine', layers: [layer()] })).status, 201);
   });
 });

@@ -17,40 +17,12 @@ type MacroMod = NonNullable<NonNullable<Globals['macros']>[string]['mod']>;
 export const MAX_MACROS = 16;
 export const MAX_LANES = 16;
 export const MAX_POINTS = 256;
-/** Globals looks once had: still read (energy becomes a macro), never kept. */
-export const OLD_GLOBALS: readonly string[] = Object.freeze(['speed', 'level', 'hue', 'saturation', 'energy']);
 const MACRO_NAME = /^[a-z][A-Za-z0-9_]{0,31}$/;
 /** May `name` be a macro: not one of G's own, nor anything every object has? */
 export const macroNameOk = (name: unknown): name is string => typeof name === 'string' && MACRO_NAME.test(name)
   && name !== 'palette' && name !== 'bpm' && !(name in Object.prototype);
 
 type Loaded = { globals?: Globals | null, automation?: Automation | null, layers?: unknown };
-/** Does anything in v follow energy: a binding (or a macro's), or code reading G.energy? */
-const followsEnergy = (v: unknown): boolean => (typeof v === 'string' ? /\bG\.energy\b/.test(v)
-  : Array.isArray(v) ? v.some(followsEnergy) : isObj(v) && ((isBinding(v)
-    && (v.mod === 'global' ? v.name === 'energy' : v.mod === 'lfo' && (v.amount === 'energy' || v.pace === 'energy')))
-    || Object.values(v).some(followsEnergy)));
-
-/** A look as it plays now: the old globals dropped, and energy, once a global, a macro on the looks that depend on it
- * (store, automate or follow it; its stored value, else 0.5). Looks are read this way, never rewritten. */
-export function upgradeGlobals<T extends Loaded>(look: T): T {
-  const src = isObj(look.globals) ? look.globals as Globals & Record<string, unknown> : null;
-  const lanes = isObj(look.automation) ? look.automation : null;
-  if (!OLD_GLOBALS.some((k) => (src && k in src) || (lanes && k !== 'energy' && k in lanes))
-    && (src?.macros?.energy || !(lanes?.energy || followsEnergy(src?.macros) || followsEnergy(look.layers)))) {
-    return look;
-  }
-  const { speed: _s, level: _l, hue: _h, saturation: _t, energy, ...g } = src ?? {};
-  const { speed: _a, level: _b, hue: _c, saturation: _d, ...automation } = lanes ?? {};
-  const wants = isNum(energy) || !!lanes?.energy || followsEnergy(g.macros) || followsEnergy(look.layers);
-  const macros = isObj(g.macros) ? g.macros : {};
-  if (wants && !macros.energy && Object.keys(macros).length < MAX_MACROS) {
-    g.macros = { energy: { value: isNum(energy) ? clamp(energy) : 0.5, min: 0, max: 1 }, ...macros };
-  }
-  return { ...look, ...src ? { globals: g } : g.macros ? { globals: g } : {},
-    ...lanes ? { automation: Object.keys(automation).length ? automation : null } : {} };
-}
-
 /** Lenient: a palette, macros: [{ name, value, min, max }]. */
 export function normalizeGlobals(g?: Globals | null) {
   const src: Globals = isObj(g) ? g : {};
@@ -118,10 +90,10 @@ function lanesOf(automation: Automation | null | undefined, g: ReturnType<typeof
   return lanes;
 }
 
-/** A look's globals and automation for renderFrame (upgradeGlobals: as it plays now). */
+/** A look's globals and automation for renderFrame. */
 export function prepareLook(look?: Loaded & { bpm?: number | null } | null) {
-  const now = look ? upgradeGlobals(look) : look, g = normalizeGlobals(now?.globals);
-  const lanes = lanesOf(now?.automation, g), bpm = isNum(look?.bpm) && look.bpm > 0 ? look.bpm : 120;
+  const g = normalizeGlobals(look?.globals);
+  const lanes = lanesOf(look?.automation, g), bpm = isNum(look?.bpm) && look.bpm > 0 ? look.bpm : 120;
   const G: G = { bpm, palette: paletteColours(g.palette) || paletteColours(DEFAULT_PALETTE)! };
   for (const m of g.macros) G[m.name] = m.value;
   Object.seal(G);

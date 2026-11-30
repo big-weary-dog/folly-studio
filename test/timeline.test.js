@@ -212,25 +212,26 @@ describe('the API: duration and bpm', () => {
     const box = fakeBox();
     const app = await startApp(box, 'api');
     try {
-      const plain = (await app.call('POST', '/api/looks', { title: 'Plain', layers: [{ ...WASH }] })).json.look;
+      const plain = (await app.call('POST', '/api/looks', { chain: 2, title: 'Plain',
+        layers: [{ ...WASH }] })).json.look;
       assert.equal(plain.duration, 30, 'a look without one runs 30 s');
       assert.equal('bpm' in plain, false);
 
       const bads = [{ duration: 0.5 }, { duration: 601 }, { duration: '30' }, { duration: null }];
       bads.push({ bpm: 39 }, { bpm: 241 }, { bpm: '120' });
       for (const bad of bads) {
-        const r = await app.call('POST', '/api/looks', { title: 'Bad', layers: [{ ...WASH }], ...bad });
+        const r = await app.call('POST', '/api/looks', { chain: 2, title: 'Bad', layers: [{ ...WASH }], ...bad });
         assert.equal(r.status, 400, JSON.stringify(bad));
         assert.match(r.json.error, /duration must be|bpm must be/);
       }
       const clipped = { ...WASH, clips: [{ start: 1, end: 2 }] };
-      const timed = { title: 'Timed', layers: [clipped], duration: 12.5, bpm: 128 };
+      const timed = { title: 'Timed', chain: 2, layers: [clipped], duration: 12.5, bpm: 128 };
       const look = (await app.call('POST', '/api/looks', timed)).json.look;
       assert.equal(look.duration, 12.5);
       assert.equal(look.bpm, 128);
       assert.deepEqual(look.layers[0].clips, [{ start: 1, end: 2, fadeIn: 0, fadeOut: 0 }]);
       const crossing = [{ ...WASH, clips: [{ start: 0, end: 2 }, { start: 1, end: 3 }] }];
-      const overlap = await app.call('PUT', `/api/looks/${look.id}`, { layers: crossing });
+      const overlap = await app.call('PUT', `/api/looks/${look.id}`, { chain: 2, layers: crossing });
       assert.equal(overlap.status, 400);
       assert.match(overlap.json.error, /Layer 1: clips overlap/);
 

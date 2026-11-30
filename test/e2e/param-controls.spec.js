@@ -29,7 +29,7 @@ for (const [device, settings] of Object.entries(SIZES)) {
       };
       for (const name of Object.keys(names)) {
         const { look: { id } } = await call('POST', '/api/looks',
-          { ...look, layers: look.layers.filter((l) => l.id === name) });
+          { ...look, chain: 2, layers: look.layers.filter((l) => l.id === name) });
         await page.goto(`${studio.origin}/studio/${id}`);
         await page.locator('.layer-name:visible', { hasText: new RegExp(`^${name}$`) }).click();
         if (device === 'phone') await page.locator('.phone-module-picker').click();

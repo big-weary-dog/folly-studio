@@ -54,17 +54,18 @@ test('library only: an earlier Noise imports by its ref, as playable code; what 
     assert.equal(repeated.json.imported, 'unchanged');
     const badLane = await ann.put(`/api/looks/${imported.json.look.id}`, { automation: { archAccent: [[0, 1]] } });
     assert.equal(badLane.status, 400, 'ordinary edits still reject unknown automation lanes');
-    const badValue = await ann.post('/api/looks', { ...body, automation: { breath: [[0, 2]] } });
+    const badValue = await ann.post('/api/looks', { chain: 2, ...body, automation: { breath: [[0, 2]] } });
     assert.equal(badValue.status, 400, 'a present macro lane still validates its range');
-    const edited = await ann.post('/api/looks', { ...body, origin: 'edited', layers: layers(`${oldNoise}\n// x`) });
+    const edited = await ann.post('/api/looks', { chain: 2, ...body, origin: 'edited',
+      layers: layers(`${oldNoise}\n// x`) });
     assert.equal(edited.status, 201, edited.text);
     assert.equal(edited.json.look.layers[0].modules[0].code, current, 'an edited copy naming noise plays noise');
     const unnamed = layers(oldNoise);
     delete unnamed[0].modules[0].ref;
-    const old = await ann.post('/api/looks', { ...body, origin: 'unnamed', layers: unnamed });
+    const old = await ann.post('/api/looks', { chain: 2, ...body, origin: 'unnamed', layers: unnamed });
     assert.equal(old.status, 400, 'an earlier copy naming nothing is refused');
     assert.match(old.json.error, /ref must name a library entry/);
-    const gone = await ann.post('/api/looks', { ...body, origin: 'gone', layers: [{ ...unnamed[0], modules: [
+    const gone = await ann.post('/api/looks', { chain: 2, ...body, origin: 'gone', layers: [{ ...unnamed[0], modules: [
       { id: 'm1', ref: 'tendril', title: 'Tendril', kind: 'source', params: {} }] }] });
     assert.equal(gone.status, 403, gone.text);
     assert.equal(gone.json.error, 'Layer 1 (Noise)\'s Tendril names tendril, which the library does not have.');

@@ -2,7 +2,7 @@
 // DOM, no globals touched. It runs in the sandbox's worker (Vite builds it in), in the boxes, from its source (the
 // render box's realm takes it as one script: src/core-script.ts), and in the Node tests on our own library patterns.
 export type { Colour, RGB } from './colour.ts';
-export { DIRECTIONS, OLD_DIRECTIONS } from './directions.ts';
+export { DIRECTIONS } from './directions.ts';
 export type { Direction } from './directions.ts';
 export { DEFAULT_PALETTE, PALETTE_ROLES } from './palette.ts';
 export type { PaletteColours, PaletteHex, PaletteRole } from './palette.ts';
@@ -18,8 +18,7 @@ export { pictureProblem, readPicture } from './picture.ts';
 export type { Picture } from './picture.ts';
 export type { PickBlend } from './picks.ts';
 export {
-  automationAt, macroNameOk, MAX_LANES, MAX_MACROS, MAX_POINTS, normalizeGlobals, OLD_GLOBALS, prepareLook,
-  upgradeGlobals,
+  automationAt, macroNameOk, MAX_LANES, MAX_MACROS, MAX_POINTS, normalizeGlobals, prepareLook,
 } from './globals.ts';
 export type { G, PreparedLook, Values } from './globals.ts';
 export { isBinding } from './modulate.ts';
