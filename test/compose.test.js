@@ -7,7 +7,6 @@ import { describe, test } from 'vitest';
 
 import {
   automationAt, compileLayer, DEFAULT_PALETTE, PALETTE_ROLES, prepareLook, prepareScene, renderFrame,
-  upgradeGlobals,
 } from '../core/pattern-core.ts';
 import { libraryCode as lib } from './fixtures/patterns.js';
 import { prepared } from './fixtures/layers.js';
@@ -112,7 +111,8 @@ describe('param bindings', () => {
 describe('globals and automation', () => {
   test('G carries energy, macros and the palette; pal() and palette() read the palette roles', () => {
     const carnival = palettes.palettes.find((p) => p.name === 'carnival');
-    const look = prepareLook({ globals: { energy: 0.25, palette: carnival, macros: { storm: { value: 0.75 } } } });
+    const look = prepareLook({ globals: { palette: carnival,
+      macros: { storm: { value: 0.75 }, energy: { value: 0.25 } } } });
     const code = 'function pixel(p, t, P, G) {\n'
       + '  return p.k ? pal("accent", 1) : [G.energy, G.storm, G.palette.low.length];\n}';
     const L = layerOf({ id: 'a', modules: [src('m', code)] });
@@ -127,35 +127,10 @@ describe('globals and automation', () => {
   test('automation interpolates, holds at its ends, and drives G', () => {
     const pts = [[2, 0], [4, 1]];
     assert.deepEqual([0, 2, 3, 4, 9].map((t) => automationAt(pts, t)), [0, 0, 0.5, 1, 1]);
-    const look = prepareLook({ automation: { energy: pts } });
+    const look = prepareLook({ globals: { macros: { energy: { value: 0.5, min: 0, max: 1 } } },
+      automation: { energy: pts } });
     const L = layerOf({ id: 'a', modules: [src('m', 'function pixel(p, t, P, G) { return G.energy; }')] });
     assert.ok(Math.abs(frame([L], 3, look).rgb[0] - 0.5) < 1e-6);
-  });
-
-  test('an old look with speed, level, hue and saturation renders as one without them', () => {
-    const tee = 'function pixel(p, t, P, G) { return [t / 100, G.energy, 0.5]; }';
-    const layers = [{ id: 'a', modules: [src('m', tee)] }], L = layerOf(layers[0]);
-    const old = { globals: { energy: 0.3, speed: 2, level: 0.5, hue: 0.2, saturation: 0 },
-      automation: { speed: [[0, 1], [9, 2]], level: [[0, 0]] }, layers };
-    const now = { globals: { macros: { energy: { value: 0.3, min: 0, max: 1 } } }, layers };
-    for (const t of [0, 3, 9]) {
-      assert.deepEqual([...frame([L], t, prepareLook(old)).rgb], [...frame([L], t, prepareLook(now)).rgb]);
-    }
-    assert.ok(Math.abs(frame([L], 9, prepareLook(old)).rgb[0] - 0.09) < 1e-6, 'pattern time is show time');
-    assert.equal(upgradeGlobals(now), now, 'a look with nothing old is left alone');
-  });
-
-  test('energy is a macro on the looks that use it, and new looks have none', () => {
-    const macro = (look) => upgradeGlobals(look).globals?.macros?.energy;
-    assert.equal(macro({ globals: {} }), undefined);
-    assert.equal(macro({ layers: [{ code: 'function pixel() { return [1, 0, 0]; }' }] }), undefined);
-    assert.deepEqual(macro({ globals: { energy: 0.8 } }), { value: 0.8, min: 0, max: 1 });
-    assert.deepEqual(macro({ automation: { energy: [[0, 0.2]] } }), { value: 0.5, min: 0, max: 1 });
-    const bound = { mod: 'global', name: 'energy', from: 0, to: 2 };
-    assert.ok(macro({ layers: [{ modules: [{ params: { v: bound } }] }] }));
-    assert.ok(macro({ layers: [{ code: 'function pixel(p, t, P, G) { return [G.energy, 0, 0]; }' }] }));
-    const own = { value: 0.1, min: 0, max: 2 };
-    assert.equal(macro({ globals: { energy: 0.8, macros: { energy: own } } }), own, 'its own macro stays');
   });
 
   test('a param bound to energy follows the knob and its lane', () => {
@@ -163,13 +138,14 @@ describe('globals and automation', () => {
       function pixel(p, t, P) { return [P.v / 2, 0, 0]; }`;
     const layer = { id: 'a', modules: [src('m', code, { params: { v: { mod: 'global', name: 'energy', from: 0,
       to: 2 } } })] };
-    const look = prepareLook({ globals: { energy: 0.25 }, automation: { energy: [[0, 0], [4, 1]] }, layers: [layer] });
+    const look = prepareLook({ globals: { macros: { energy: { value: 0.25, min: 0, max: 1 } } },
+      automation: { energy: [[0, 0], [4, 1]] }, layers: [layer] });
     assert.ok(Math.abs(frame([layerOf(layer)], 2, look).rgb[0] - 0.5) < 1e-6);
   });
 });
 
 test('a composed look renders the same bytes every time, and reports its cost', () => {
-  const look = { globals: { energy: 0.4, palette: palettes.palettes[0], macros: { storm: { value: 0.5 } } },
+  const look = { globals: { palette: palettes.palettes[0], macros: { storm: { value: 0.5 }, energy: { value: 0.4 } } },
     automation: { energy: [[0, 0.2], [10, 1]] } };
   const modules = [src('met', lib('single-strand')), src('cl', lib('clouds'), { as: 'input' }), { id: 'mask',
     kind: 'filter', input: 'cl', code: lib('mask'), params: { cutoff: { mod: 'global', name: 'energy', from: 0.6,

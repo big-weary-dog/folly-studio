@@ -119,9 +119,7 @@ export function resolveParams(schema: ParamSchema | undefined, overrides: unknow
     } else if (d.type === 'toggle') {
       P[key] = !!v;
     } else if (d.type === 'choice') {
-      // round, saved before clockwise, stays for the code saved with it (toward() reads it as clockwise)
-      const old = v === 'round' && d.options.includes('clockwise');
-      P[key] = typeof v === 'string' && (d.options.includes(v) || old) ? v : d.value;
+      P[key] = typeof v === 'string' && d.options.includes(v) ? v : d.value;
     } else if (d.type === 'picture') {
       P[key] = readPicture(v) ?? d.value;
     } else if (d.type === 'text') {

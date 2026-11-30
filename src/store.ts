@@ -1,9 +1,8 @@
-// JSON-file document store: a file per collection (collection-file.ts), loaded at start (each document through its
-// collection's upgrade, written back once if one changed), kept in memory, written atomically, each collection's
-// writes serialized and coalesced (a failed one tried again until it lands), by the one process holding the
-// folder's lock (store-lock.ts) until close(). Each document's JSON is kept from its last change, so a write joins
-// them and bytes() sums them. Objects handed out are copies; create() adds id, createdAt and updatedAt; update() is
-// shallow, and undefined deletes a key.
+// JSON-file document store: a file per collection (collection-file.ts), loaded at start as stored, kept in memory,
+// written atomically, each collection's writes serialized and coalesced (a failed one tried again until it lands), by
+// the one process holding the folder's lock (store-lock.ts) until close(). Each document's JSON is kept from its last
+// change, so a write joins them and bytes() sums them. Objects handed out are copies; create() adds id, createdAt and
+// updatedAt; update() is shallow, and undefined deletes a key.
 
 import { randomBytes } from 'node:crypto';
 import { promises as fsp } from 'node:fs';
@@ -35,10 +34,6 @@ export type Store = { users: Collection<StoredUser>, sessions: Collection<Sessio
 
 const COLLECTIONS = ['users', 'sessions', 'looks'] as const;
 type Item = Doc & Record<string, unknown>;
-type Upgrade = (doc: Item) => Item;
-/** Each collection's documents as stored by an older version → as this one reads them (the same object when one
- * needs nothing). */
-type Upgrades = { looks?: (look: StoredLook) => StoredLook };
 /** How a collection's documents are handed out (`read`, given a copy) and kept (`write`, given the document to put),
  * each changing it in place: a look's code comes from the library and is never kept (src/library-refs.ts). */
 type View = { read(doc: Item): Item, write(doc: Item): Item };
@@ -47,13 +42,13 @@ type Views = { looks?: View };
 const newId = () => randomBytes(12).toString('base64url');
 const copy = <T>(v: T): T => (v === undefined || v === null ? v : structuredClone(v));
 
-export async function createStore(dataDir: string, { log = console, upgrade = {}, views = {} }: {
-  log?: Pick<Log, 'error'>, upgrade?: Upgrades, views?: Views } = {}) {
+export async function createStore(dataDir: string, { log = console, views = {} }: {
+  log?: Pick<Log, 'error'>, views?: Views } = {}) {
   await fsp.mkdir(dataDir, { recursive: true });
-  // Before anything is read, or written back by an upgrade.
+  // Before anything is read.
   const lock = await lockDataDir(dataDir);
   const states = await Promise.all(COLLECTIONS.map((name) => openCollection(path.join(dataDir, `${name}.json`), log,
-    upgrade[name as keyof Upgrades] as Upgrade | undefined, views[name as keyof Views]))).catch(async (err) => {
+    views[name as keyof Views]))).catch(async (err) => {
     await lock.release();
     throw err;
   });
@@ -81,7 +76,7 @@ export async function createStore(dataDir: string, { log = console, upgrade = {}
   return store;
 }
 
-async function openCollection(file: string, log: Pick<Log, 'error'>, upgrade?: Upgrade, view?: View) {
+async function openCollection(file: string, log: Pick<Log, 'error'>, view?: View) {
   const { read, write }: View = view ?? { read: (d) => d, write: (d) => d };
   // What a filter sees: a document as handed out (its versions left out), so it agrees with what the caller gets.
   const seen = view ? ({ versions: _, ...item }: Item) => read(copy(item as Item)) : (item: Item) => item;
@@ -90,12 +85,7 @@ async function openCollection(file: string, log: Pick<Log, 'error'>, upgrade?: U
     map.set(item.id, item);
     json.set(item.id, JSON.stringify(item));
   };
-  let upgraded = false;
-  for (const item of await readDocs<Item>(file)) {
-    const now = upgrade ? upgrade(item) : item;
-    upgraded ||= now !== item;
-    put(now);
-  }
+  for (const item of await readDocs<Item>(file)) put(item);
   const writer = collectionWriter(file, () => [...json.values()], log);
   const { schedule } = writer;
 
@@ -159,6 +149,5 @@ async function openCollection(file: string, log: Pick<Log, 'error'>, upgrade?: U
     },
   };
 
-  if (upgraded) schedule();
   return { api, ...writer };
 }

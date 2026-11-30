@@ -63,27 +63,18 @@ below.
   `composite`: no code, its `layers` 1–4 sub-layers, each a chain of its own that counts as one source to the chain
   round it (spec/library "Composites"); ids are unique across a layer's sub-layers too. Every layer has `modules`: one
   without plays nothing.
-- **chain**: `2`, the one rule (spec/library "Modules"). Without it a warp bends every module after it, on through blurs and
-  trails, so a look without `chain: 2` (stored, or a body to `POST`/`PUT` without it) is converted once on its way
-  in (`src/chain-order.ts`, by the code its refs name), exactly wherever it can be: warps leading a stage move to its end, reversed; a stage
-  after a stage end gets copies of the warps it read; two sources bent differently turn over (the first goes
-  `under`, or adds or maxes as the second did); otherwise a warp stop (a blur of radius 0, `ref: 'blur'`) splits the
-  stage. Where it cannot (more than 8 modules, or trails reading a pixel a warp changed), each warp moves to the end of
-  its stage and the summary says which layers changed. Trails that do not declare their stage (`ref: 'trails'`)
-  get `const stage = 'history'`. Stored looks are converted at start (their versions too); a bake of an exact
-  conversion keeps its place.
-- **Blur**: a layer's blur is its `blur` modules (spec/library "Spatial modules"); new layers start sharp. A stored
-  `soften` (`{ radius, mode }`, from before) is what `tools/rewrite-looks.ts` turns into a trailing `blur` module of
-  that radius and mode, `amount` 1 (radius 0: dropped); the core reads no `soften`.
+- **chain**: `2`, the one rule (spec/library "Modules"): a warp bends the modules above it, up to its stage's end.
+  Every body to `POST /api/looks`, and every `PUT` with `layers`, says `chain: 2`; one without it (a look from before
+  the rule) is refused with a 400 naming `chain`.
+- **Blur**: a layer's blur is its `blur` modules (spec/library "Spatial modules"); new layers start sharp.
 - **Colours** (spec/library "Palettes"): a colour param's value is a pick string (≤ 200 characters, not checked: a bad one plays
   the default, as a bad hex does), `[r, g, b]`, or `{ pick, blend?, range?, rotate? }` (checked: tokens, `step`
   or `smooth`, two numbers 0..1, a number 0..1 or a binding). A layer's `palette`, a role remap the core does not read,
-  is dropped on the way in and from stored looks at start (`dropRemaps`).
+  is dropped on the way in.
 - **Globals** (all optional): `palette` as role lists (≤ 16 `#rrggbb` each; a bare name from
   `data/palettes.json` is filled in on save; default `chapel`); `macros` ≤ 16, names
-  `[a-z][A-Za-z0-9_]{0,31}` but `palette` and `bpm`, `{ value, min = 0, max = 1, mod? }`. A stored look's `speed`,
-  `level`, `hue`, `saturation` (lanes, live names) are ignored; its `energy` is read as a macro `energy`
-  (its value, else 0.5) where stored, automated or followed (`upgradeGlobals`, on read; never rewritten). A macro with a `mod` (an LFO
+  `[a-z][A-Za-z0-9_]{0,31}` but `palette` and `bpm`, `{ value, min = 0, max = 1, mod? }`. Any other global (`speed`,
+  `level`, `hue`, `saturation` or `energy`, from before macros), or a lane of one, is refused, naming it. A macro with a `mod` (an LFO
   or a stored tempo binding, never offered, spec/library "Param bindings"; never the envelope) is a **modulator**: it moves by itself each
   frame, `value` its value when the mod is lifted, and params bound to it (`{ mod: 'global', name }`) follow it in
   step. Each frame a lane wins over the mod, the mod over the value. One level only: a modulator follows faders
@@ -103,8 +94,8 @@ below.
 
 ### Library only
 
-Stored looks hold library modules alone (spec/frames "Library only"). Every data folder was brought under this rule
-once, by hand; ARCHIVE.md says where the step that did it is kept.
+Stored looks hold library modules alone (spec/frames "Library only"), in the shape above: every data folder was
+brought to it once, by hand, so the server reads stored looks as they are, converting nothing.
 
 ### Timeline
 
@@ -169,7 +160,8 @@ Several looks go in one file as `{ "looks": [look file] }` (`folly-looks-mine-<d
   plays is a new version and what the importer had, edits made since the last import included, stays in its History
   (spec/looks "Versions"); it keeps its sharing, and its review as any such save does. One that already reads and
   plays as the file is **unchanged**. Any other look is **added**: the importer's, unshared, keeping the `origin`. A
-  look without `chain` is converted as any such `POST` is (SPEC "Looks"). One look refused (400, or past the 256 KB
+  file from before the current shape (no `chain: 2`, an old global) is refused as any such `POST` is (SPEC
+  "Looks"). One look refused (400, or past the 256 KB
   body) does not stop the rest: the page says how many were added, updated and unchanged, and names each one that
   failed, with the server's reason.
 

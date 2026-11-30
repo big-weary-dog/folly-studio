@@ -8,7 +8,7 @@ import { api, expect, SIZES, signupIn, test } from './studio.js';
 async function approvedLook(browser, studio, owner) {
   const context = await browser.newContext();
   await signupIn(context.request, studio.origin, owner);
-  const { look } = await api(context, studio.origin)('POST', '/api/looks', { title: `Shared by ${owner}`,
+  const { look } = await api(context, studio.origin)('POST', '/api/looks', { chain: 2, title: `Shared by ${owner}`,
     shared: true, layers: [{ id: 'l1', title: 'Wash', groups: ['cathedral'], blend: 'add', level: 1,
       modules: [{ id: 'm1', kind: 'source', ref: 'colour-wash' }] }] });
   studio.app.store.looks.update(look.id, { reviewed: true });

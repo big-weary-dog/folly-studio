@@ -13,10 +13,12 @@ const palette = (body) => ({ low: ['#120a2a'], body: [body], accent: ['#ffb070']
 async function savedThrice(page, origin, user) {
   await signupIn(page.request, origin, user);
   const call = api(page, origin);
-  const { look } = await call('POST', '/api/looks', { title: 'Embers', summary: 'Earlier words', layers: [layer(1)],
+  const { look } = await call('POST', '/api/looks', { chain: 2, title: 'Embers', summary: 'Earlier words',
+    layers: [layer(1)],
     globals: { palette: palette('#c0281e') } });
-  await call('PUT', `/api/looks/${look.id}`, { layers: [layer(0.6)], globals: { palette: palette('#2ec060') } });
-  await call('PUT', `/api/looks/${look.id}`, { title: 'New embers', summary: 'Later words',
+  await call('PUT', `/api/looks/${look.id}`, { chain: 2, layers: [layer(0.6)],
+    globals: { palette: palette('#2ec060') } });
+  await call('PUT', `/api/looks/${look.id}`, { title: 'New embers', summary: 'Later words', chain: 2,
     layers: [layer(0.8)], globals: { palette: palette('#3060f0') } });
   await page.goto(`${origin}/studio/${look.id}`);
   return look.id;

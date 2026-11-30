@@ -48,23 +48,26 @@ describe('as the server runs (no test options; the data and environment asking f
 
   test('a module plays its ref, whatever code it carries; one naming none is refused (400), and a ref the library '
     + 'lacks (403)', async () => {
-    let r = await ann.post('/api/looks', { title: 'New', layers: modules(undefined, { code: NEW }) });
+    let r = await ann.post('/api/looks', { chain: 2, title: 'New', layers: modules(undefined, { code: NEW }) });
     assert.equal(r.status, 400);
     assert.equal(r.json.error, 'Layer 1, module 1: ref must name a library entry.');
-    r = await ann.post('/api/looks', { title: 'Old shape', layers: [{ id: 'l1', ref: 'embers', code: LIBRARY }] });
+    r = await ann.post('/api/looks', { chain: 2, title: 'Old shape', layers: [{ id: 'l1', ref: 'embers',
+      code: LIBRARY }] });
     assert.equal(r.status, 400, 'a layer of its own code, without modules');
-    r = await ann.post('/api/looks', { title: 'Gone', layers: modules('gone') });
+    r = await ann.post('/api/looks', { chain: 2, title: 'Gone', layers: modules('gone') });
     assert.equal(r.status, 403);
     assert.equal(r.json.error, 'Layer 1 (Sea)\'s Mine names gone, which the library does not have.');
-    r = await ann.post('/api/looks', { title: 'Named', layers: modules('embers', { code: NEW }), shared: true });
+    r = await ann.post('/api/looks', { chain: 2, title: 'Named', layers: modules('embers', { code: NEW }),
+      shared: true });
     assert.equal(r.status, 201, 'naming a library module, it is that module');
     assert.equal(r.json.look.layers[0].modules[0].code, LIBRARY);
     const embers = r.json.look.id;
-    r = await ann.post('/api/looks', { origin: embers, title: 'Embers', layers: modules('gone') });
+    r = await ann.post('/api/looks', { chain: 2, origin: embers, title: 'Embers', layers: modules('gone') });
     assert.equal(r.status, 403, 'an import overruling a look is checked as an edit is');
     const old = app.store.looks.create({ owner: ann.user.id, title: 'Old', layers: modules('gone'), versions: [] });
     assert.equal((await ann.put(`/api/looks/${old.id}`, { duration: 30 })).status, 403, 'no change');
-    assert.equal((await ann.put(`/api/looks/${old.id}`, { layers: modules('embers') })).status, 200, 'but a repair');
+    assert.equal((await ann.put(`/api/looks/${old.id}`, { chain: 2, layers: modules('embers') })).status, 200,
+      'but a repair');
   });
 
   test('a stored composite keeps its \'\' code: the same layers saved again are no change, its review kept',
@@ -81,17 +84,17 @@ describe('as the server runs (no test options; the data and environment asking f
   });
 
   test('a composite\'s sub-layers are checked as a layer\'s modules are; code on it is ignored', async () => {
-    let r = await ann.post('/api/looks', { title: 'Grouped', layers: comp('embers') });
+    let r = await ann.post('/api/looks', { chain: 2, title: 'Grouped', layers: comp('embers') });
     assert.equal(r.status, 201, r.text);
     const grouped = r.json.look.id;
-    r = await ann.post('/api/looks', { origin: grouped, title: 'Grouped', layers: comp('embers') });
+    r = await ann.post('/api/looks', { chain: 2, origin: grouped, title: 'Grouped', layers: comp('embers') });
     assert.ok([200, 201].includes(r.status), `an import: ${r.text}`);
-    r = await ann.post('/api/looks', { title: 'Sneaky', layers: comp('gone') });
+    r = await ann.post('/api/looks', { chain: 2, title: 'Sneaky', layers: comp('gone') });
     assert.equal(r.status, 403);
     assert.match(r.json.error, /Layer 1 \(Sea\)'s Inner names gone/);
-    r = await ann.put(`/api/looks/${grouped}`, { layers: comp('gone') });
+    r = await ann.put(`/api/looks/${grouped}`, { chain: 2, layers: comp('gone') });
     assert.equal(r.status, 403, 'an edit putting an unknown ref in a composite too');
-    r = await ann.post('/api/looks', { title: 'Coded', layers: comp('embers', NEW) });
+    r = await ann.post('/api/looks', { chain: 2, title: 'Coded', layers: comp('embers', NEW) });
     assert.equal(r.status, 201, r.text);
     assert.equal(r.json.look.layers[0].modules[0].code, '', 'its own code is not kept');
   });

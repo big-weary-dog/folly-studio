@@ -10,7 +10,7 @@ for (const width of [390, 1366]) {
     await page.setViewportSize({ width, height: width < 600 ? 844 : 768 });
     const call = api(page, studio.origin), username = `describe-${width}`;
     await signupIn(page.request, studio.origin, username);
-    const { look } = await call('POST', '/api/looks', { title: `Ember drift ${width}`, layers: [] });
+    const { look } = await call('POST', '/api/looks', { chain: 2, title: `Ember drift ${width}`, layers: [] });
     await call('PUT', `/api/looks/${look.id}`, { shared: true });
 
     await page.goto(`${studio.origin}/studio/${look.id}`);

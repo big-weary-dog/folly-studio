@@ -87,9 +87,10 @@ describe('your account', () => {
 
   test('deleting the account takes its looks, shared ones too, and signs it out; others\' looks stay', async () => {
     const dee = await signup(app, 'acct-dee'), eve = await signup(app, 'acct-eve');
-    const mine = (await dee.post('/api/looks', { title: 'Mine', layers: [layer()] })).json.look;
-    const shared = (await dee.post('/api/looks', { title: 'Shared', layers: [layer()], shared: true })).json.look;
-    const copy = (await eve.post('/api/looks', { title: 'Shared', layers: [layer()] })).json.look;
+    const mine = (await dee.post('/api/looks', { chain: 2, title: 'Mine', layers: [layer()] })).json.look;
+    const shared = (await dee.post('/api/looks', { chain: 2, title: 'Shared', layers: [layer()],
+      shared: true })).json.look;
+    const copy = (await eve.post('/api/looks', { chain: 2, title: 'Shared', layers: [layer()] })).json.look;
     const gone = await dee.del('/api/me', { password: 'correct horse' });
     assert.equal(gone.status, 200);
     assert.ok(gone.setCookie.some((c) => c.startsWith('studio_session=;')));

@@ -216,11 +216,11 @@ describe('render box', () => {
     try {
       const own = await signup(app, 'owner');
       const cur = await signup(app, 'cur');
-      const strobe = (await own.post('/api/looks', { title: 'Strobe', layers: [lib('strobe', STROBE)],
+      const strobe = (await own.post('/api/looks', { chain: 2, title: 'Strobe', layers: [lib('strobe', STROBE)],
         shared: true })).json.look;
-      const calm = (await own.post('/api/looks', { title: 'Calm', layers: [lib('colour-wash', STILL)],
+      const calm = (await own.post('/api/looks', { chain: 2, title: 'Calm', layers: [lib('colour-wash', STILL)],
         shared: true })).json.look;
-      const small = (await own.post('/api/looks', { title: 'Spirelets', layers: [lib('colour-wash', STILL),
+      const small = (await own.post('/api/looks', { chain: 2, title: 'Spirelets', layers: [lib('colour-wash', STILL),
         lib('strobe', STROBE, { id: 'l2', groups: ['spirelets'] })], shared: true })).json.look;
       assert.equal((await own.post(`/api/looks/${small.id}/bake`, {})).status, 202);
       assert.equal((await own.post(`/api/looks/${strobe.id}/bake`, {})).status, 202);

@@ -119,7 +119,7 @@ export function api(context, origin) {
 /** Signs `user` up in the page's context, saves `body` as their look and opens it in the Studio: the look as saved. */
 export async function openLook(page, studio, user, body) {
   await signupIn(page.context().request, studio.origin, user);
-  const { look } = await api(page.context(), studio.origin)('POST', '/api/looks', body);
+  const { look } = await api(page.context(), studio.origin)('POST', '/api/looks', { chain: 2, ...body });
   await page.goto(`${studio.origin}/studio/${look.id}`);
   return look;
 }

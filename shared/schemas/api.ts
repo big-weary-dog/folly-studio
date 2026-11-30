@@ -7,8 +7,9 @@ import { ROLES, type Role } from '../policy.ts';
 import type { Tour } from './tour.ts';
 import { type Automation, Bpm, Duration, Globals, type Layer, Layers, LookTitle, Summary } from './look.ts';
 
-/** A body's `chain`: 2 when its chains follow the one rule; without it they are converted (SPEC "Looks"). */
-const Chain = z.literal(2, { error: 'chain must be 2 (warps bend what is above them).' }).optional();
+/** A body's `chain`: 2, its chains follow the one rule; a look from before it is refused (SPEC "Looks"). */
+const CHAIN_RULE = 'chain must be 2 (warps bend what is above them): a look from before it is not taken.';
+const Chain = z.literal(2, { error: CHAIN_RULE });
 
 const bool = (name: string) => z.boolean({ error: `${name} must be true or false.` });
 const { usernameMin: USERNAME_MIN, usernameMax: USERNAME_MAX, passwordMin: PASSWORD_MIN,
@@ -56,11 +57,11 @@ export const LookPatch = z.object({
   title: LookTitle.optional(), summary: Summary.optional(), shared: bool('shared').optional(),
   bpm: Bpm.optional(), layers: Layers.optional(), duration: Duration.optional(), globals: Globals.optional(),
   automation: z.unknown().optional(), reviewed: bool('reviewed').optional(), hidden: bool('hidden').optional(),
-  chain: Chain,
+  chain: Chain.optional(),
   flashOverride: z.string({ error: REASON }).trim().min(3, { error: REASON }).max(500, { error: REASON }).optional(),
   restoredFrom: z.number({ error: 'restoredFrom must be a version number.' }).int().min(1).optional(),
   versionName: VersionName.optional(),
-});
+}).refine((b) => b.layers === undefined || b.chain === 2, { path: ['chain'], error: CHAIN_RULE });
 /** PUT /api/looks/:id/versions/:n: name a version (it is kept), or `null` to unname it. */
 export const VersionNamePatch = z.object({ name: VersionName.nullable() });
 export const LooksQuery = z.object({

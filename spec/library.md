@@ -130,9 +130,8 @@ right left back front out in clockwise counterclockwise along petal ring`, and `
 coordinate, 0..1 across the layer: `up` ly, `down` 1 − ly, `right` lz (the viewer's right), `left` 1 − lz, `back` lx
 (front to back), `front` 1 − lx, `out` r, `in` 1 − r, `clockwise` a (as seen from the front), `counterclockwise` 1 −
 a, `along` u, `petal` (sector + 0.5) / 16 and `ring` (ring − 0.5) / 7: a step a petal (clockwise) or a ring (heart to
-rim) on the rose, `clockwise` and `out` off it. A clip's wipe reads them too. `round` (`OLD_DIRECTIONS`) is read as
-`clockwise` by `toward`, a clip's wipe and a choice whose options have `clockwise`, and never offered; a library
-module's `upgrade` maps it. A free angle off it, where one makes sense, is an `angle` param in turns.
+rim) on the rose, `clockwise` and `out` off it. A clip's wipe reads them too. A library module's `upgrade` maps a
+`round` it once saved to `clockwise`. A free angle off it, where one makes sense, is an `angle` param in turns.
 A centre is a location, not an orientation: the `anchor` warp moves it.
 
 ## Modules: a layer is a chain
@@ -527,7 +526,7 @@ distances `d`, nearest first; Int32Array, Int32Array, Float32Array; cached on th
 `renderFrame(scene, preparedLayers, t, out?, look?, result?) → { rgb, errors }` (an optional previous result reuses
 its object and errors array, clearing errors each frame; level × `layerEnvelope`, or a wipe's
 `transitionWeight` per pixel; skips layers at 0; allocation-free per layer; sets each prepared layer's `ms`, its time this frame), `normalizeGlobals(globals)`, `automationAt(points, t)`, `PALETTE_ROLES`,
-`DEFAULT_PALETTE`, `MODULE_KINDS`, `OLD_GLOBALS`, `upgradeGlobals(look)`,
+`DEFAULT_PALETTE`, `MODULE_KINDS`,
 `toChannels(scene, rgb, out?) → Uint8Array(frame channels)` (in the rig's colour order, the colours as previewed:
 bakes), the output transform (Light and output; `core/light.ts`, the only module besides the views' `core/preview-light.ts`
 that reads the settings'

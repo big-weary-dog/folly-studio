@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { compileModule, type LayerInput, upgradeGlobals } from '../core/pattern-core.ts';
+import { compileModule, type LayerInput } from '../core/pattern-core.ts';
 import { type Automation, automationFor, Bpm, Duration, Globals } from '../shared/schemas/look.ts';
 
 type Entry = { name: string, kind: string, code: string };
@@ -36,9 +36,8 @@ export function resolveLook(look: BenchLook): BenchLook {
     if (!e) throw new Error(`layer ${i + 1}, module ${j + 1}: no library module ${m.ref}`);
     return { ...m, id: m.id ?? `m${j + 1}`, kind: e.kind, code: e.code } as typeof m;
   }) }));
-  const now = upgradeGlobals(look);    // looks from before: energy a macro, the old globals gone
-  const globals = Globals.nullable().parse(now.globals ?? null);
-  return { ...look, layers, globals, automation: automationFor(globals).parse(now.automation ?? null),
+  const globals = Globals.nullable().parse(look.globals ?? null);
+  return { ...look, layers, globals, automation: automationFor(globals).parse(look.automation ?? null),
     duration: Duration.parse(look.duration ?? 30), bpm: Bpm.parse(look.bpm ?? null) ?? undefined };
 }
 
@@ -56,9 +55,13 @@ export function libraryLooks(): BenchLook[] {
     const layers = p.layers!.map((l) => ({ blend: 'add', level: 1, ...l }));
     looks.push({ id: `preset:${p.name}`, title: p.name, layers, globals: p.globals ?? null });
   }
-  // Stacks: what a busy show layers up.
-  const stack = (...ids: string[]) => ({ id: `stack:${ids.join('+')}`, title: 'stack',
-    layers: ids.flatMap((id) => (looks.find((l) => l.id === id || l.id === `preset:${id}`)!.layers)) });
+  // Stacks: what a busy show layers up, with the macros of the looks it stacks.
+  const stack = (...ids: string[]) => {
+    const parts = ids.map((id) => looks.find((l) => l.id === id || l.id === `preset:${id}`)!);
+    const macros = Object.assign({}, ...parts.map((l) => l.globals?.macros));
+    return { id: `stack:${ids.join('+')}`, title: 'stack', layers: parts.flatMap((l) => l.layers),
+      globals: Object.keys(macros).length ? { macros } : null };
+  };
   looks.push(stack('plasma', 'rain', 'rose-chase'), stack('aurora', 'fireflies', 'sparkle', 'bars'));
   return looks;
 }

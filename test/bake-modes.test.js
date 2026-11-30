@@ -124,7 +124,7 @@ describe('through the API', () => {
     assert.match((await admin.put('/api/admin/baking', { mode: 'sometimes' })).json.error, /on, throttled or off/);
     assert.equal((await admin.put('/api/admin/baking', { mode: 'on', customCode: true })).status, 400, 'no other keys');
     assert.equal((await admin.put('/api/admin/baking', { mode: 'off' })).json.mode, 'off');
-    const look = (await member.post('/api/looks', { title: 'x', layers: [layer()] })).json.look;
+    const look = (await member.post('/api/looks', { chain: 2, title: 'x', layers: [layer()] })).json.look;
     const r = await member.post(`/api/looks/${look.id}/bake`);
     assert.equal(r.status, 503);
     assert.equal(r.json.error, 'An admin turned baking off.');

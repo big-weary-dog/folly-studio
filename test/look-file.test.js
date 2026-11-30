@@ -104,7 +104,7 @@ describe('look files', () => {
     r = await importFiles([file('own.json', lookFile(look, look)), file('sea.json', lookFile(sea, sea))]);
     assert.deepEqual([r.unchanged, r.added], [2, 0]);
     const bob = await signup(app, 'bob');
-    const theirs = await bob.post('/api/looks', { ...lookFile(sea, sea), title: 'Bob’s' });
+    const theirs = await bob.post('/api/looks', { chain: 2, ...lookFile(sea, sea), title: 'Bob’s' });
     assert.equal(theirs.json.imported, 'added');
     assert.equal((await ada.get(`/api/looks/${sea.id}`)).json.look.title, 'Sea');
     r = await importFiles([file('bad.json', { ...home, origin: '../x' })]);
